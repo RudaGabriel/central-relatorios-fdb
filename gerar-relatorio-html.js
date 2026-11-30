@@ -1,11 +1,11 @@
 /**
  * gerar-relatorio-html.js
- * @version 3.39.1
+ * @version 3.40.0
  * @author Ruda Gabriel
  * @description Gerador de relatório HTML (subprocesso spawnado pelo servidor). SOMENTE LEITURA.
  * @changelog (único, exclusivo desta versão — sem acumular histórico de versões anteriores)
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   3.39.1 - 2026-11-30 - Textos da ajuda de horário: o exemplo 0*:4* deixa de sugerir um intervalo contínuo.
+ *   3.40.0 - 2026-11-30 - Teto da soma com @ (@5000): as maiores vendas filtradas que somam até 5000, junto dos demais filtros.
  */
 
 (function() {
@@ -13,7 +13,7 @@
     // Embutida no HTML gerado (comentário + atributo data-*) para rastreabilidade:
     // suporte técnico consegue identificar qual versão do script gerou um relatório
     // específico sem precisar abrir o gerar-relatorio-html.js.
-    const SCRIPT_VERSION = "3.39.1";
+    const SCRIPT_VERSION = "3.40.0";
     // Lista-mestra dos temas. id = valor de data-theme no HTML e de "fdb_theme" salvo no navegador;
     // ordem = ordem no menu e no "próximo tema". O CSS de cada id é o bloco [data-theme="id"] do <style>
     // (variáveis) mais, nos temas de estilo, as regras html[data-theme="id"] (forma: cantos, bordas,
@@ -5291,6 +5291,7 @@ const _casaHorario = (termo, x, exigeDoisPontos) => {
 const consultaPareceValor=raw=>{
     const s=String(raw||"").trim();
     if(!s||s.startsWith("="))return false;
+    if(/@\d/.test(s))return false; // "@" com número que não virou teto (ex.: @0): fica como texto, nunca como valor
     if(_ehTermoHorario(s,true))return false; // horário (08:26, >14:00, 08:00-12:00) nunca é valor
     const sx=semWS(s).toUpperCase();
     if(!sx)return false;
@@ -5303,9 +5304,28 @@ const consultaPareceValor=raw=>{
     return false;
 };
 
+// Teto da soma (@N): "@" + valor, fora de aspas, até o fim, "+", espaço ou ")". Colado (gerencial@5000)
+// ou separado (+@5000). Com mais de um, vale o menor. Valor zero ou inválido não é teto (fica como texto).
+const extrairTeto=s=>{
+    let texto="", teto=null, emAspas=false;
+    for(let i=0;i<s.length;i++){
+        const ch=s[i];
+        if(ch==='"'){ emAspas=!emAspas; texto+=ch; continue; }
+        if(!emAspas&&ch==="@"){
+            const m=s.slice(i+1).match(/^([0-9][0-9.,]*)(?=$|[+\s)])/);
+            const v=m?soNumeroBr(m[1]):null;
+            if(v!==null&&v>0){ teto=teto===null?v:Math.min(teto,v); i+=m[1].length; continue; }
+        }
+        texto+=ch;
+    }
+    return{texto,teto};
+};
 const parseBusca=raw=>{
-    const s=String(raw||"").trim().replace(/\[1p\]/gi,"[proibidos]").replace(/\[-p\]/gi,"[-proibidos]");
-    if(!s)return{inc:"",ign:[],proibidos:false,proibidosModo:0};
+    let s=String(raw||"").trim().replace(/\[1p\]/gi,"[proibidos]").replace(/\[-p\]/gi,"[-proibidos]");
+    // Buscas de soma (=ALVO, >MIN=ALVO) não recebem teto: nelas o "@" não é reconhecido.
+    let teto=null;
+    if(!/^=|^>=?[\d,.]+=\d/.test(s)){ const _t=extrairTeto(s); s=_t.texto; teto=_t.teto; }
+    if(!s)return{inc:"",ign:[],proibidos:false,proibidosModo:0,teto};
     let inc=s,ign=[],proibidos=false,proibidosModo=0,temColchetes=false,mm;
     const rx=/\[([^\]]*)\]/g;
     const pushTerm=t=>{
@@ -5321,7 +5341,7 @@ const parseBusca=raw=>{
     if(temColchetes||proibidosModo)inc=inc.replace(/\[[^\]]*\]/g," ").trim();
     const m=inc.match(/^(.*)\((.*)\)\s*$/);
     if(m){ inc=String(m[1]||"").trim(); for(const p of String(m[2]||"").split(","))pushTerm(p); }
-    return{inc:inc.trim(),ign,proibidos,proibidosModo};
+    return{inc:inc.trim(),ign,proibidos,proibidosModo,teto};
 };
 
 const isDig=ch=>ch>="0"&&ch<="9";
@@ -5542,6 +5562,7 @@ const valorOk=(q,total)=>{
 
 const parseSomaQuery=raw=>{
     const s=semWS(String(raw||""));
+    if(s.indexOf("@")>=0)return null; // o teto (@N) não se combina com a soma (=ALVO): sem resultado, em vez de número errado
     if(!s.startsWith("=")&&!s.match(/^(>=?)\d/))return null;
     // Suporta =ALVO>MIN ou =ALVO>=MIN: soma exata alvo com filtro mínimo por venda
     const mComMin=s.match(/^=([0-9,.]+)(>=?)([0-9,.]+)$/);
@@ -5586,7 +5607,28 @@ const vendaTemProibido=x=>{
     return false;
 };
 
+// Teto da soma (@N): entram as maiores vendas filtradas que cabem no limite (mesma ordem do =ALVO).
+const calcTetoSel=teto=>{
+    const chave="@"+teto+"|"+qAtual+"|"+vendAtual+"|"+tipoBusca;
+    if(chave===somaKey&&somaSel&&somaSel.modo==="ate")return;
+    somaKey=chave;
+    // Candidatos: passam nos filtros comuns (tipo, vendedor, colchetes, +termos e valor por venda).
+    // O contexto sai sem o teto e fora do cache da lista (_passaFiltroCtxCache), que segue valendo para a tela.
+    const ctxC=_construirCtxFiltro(qAtual,vendAtual,true);
+    const itens=[];
+    for(let i=0;i<DADOS.vendas.length;i++){
+        const x=DADOS.vendas[i];
+        const v=Number(x.total||0); if(!Number.isFinite(v)||v<=0)continue;
+        if(passaFiltroFast(x,i,ctxC))itens.push({i,v});
+    }
+    itens.sort((a,b)=>b.v-a.v);
+    const sel=new Set(); let soma=0; const lim=teto+0.005;
+    for(const it of itens)if(soma+it.v<=lim){soma+=it.v;sel.add(it.i);}
+    somaSel={alvo:teto,tol:0,soma,sel,modo:"ate"};
+};
 const calcSomaSel=()=>{
+    const tetoQ=parseBusca(qAtual).teto;
+    if(tetoQ!==null){ calcTetoSel(tetoQ); return; }
     const p=parseSomaQuery(qInc||qAtual);
     if(!p){somaSel=null;somaKey="";return;}
     const key=(vendAtual||"")+"|"+p.alvo+"|"+p.tol+"|"+(p.minPorVenda||"");
@@ -5620,7 +5662,7 @@ const calcSomaSel=()=>{
 // não do item — ou seja, para um dia com 3000 vendas e uma busca com "+"/OR/
 // campo:, o MESMO parsing de texto rodava 3000 vezes seguidas produzindo
 // sempre o mesmo resultado. Hoisting: computa uma vez aqui, reusa por item.
-const _construirCtxFiltro = (rawQuery, vend) => {
+const _construirCtxFiltro = (rawQuery, vend, semTeto) => {
     const p = parseBusca(rawQuery);
     const q = String(p.inc || "").trim();
     const ctx = {
@@ -5630,9 +5672,12 @@ const _construirCtxFiltro = (rawQuery, vend) => {
         ign: p.ign || [],
         q,
         ehSoma: false,
+        teto: null,
         incParts: [],
         excParts: []
     };
+    // Teto da soma (@N): a lista mostra só a seleção de calcSomaSel; semTeto = contexto dos candidatos.
+    if (!semTeto && p.teto !== null) { ctx.teto = p.teto; ctx.ehSoma = true; return ctx; }
     if (!q) return ctx;
 
     // ── Detecta query de soma/combinação (=VALOR , =VALOR*TOL , >MIN=ALVO) ──
@@ -5713,10 +5758,11 @@ const passaFiltroFast = (x, i, ctx) => {
         }
     }
 
-    if (!ctx.q) return true;
-
-    // ── Query de soma/combinação já identificada em _construirCtxFiltro ──
+    // ── Query de soma (=ALVO, >MIN=ALVO ou teto @N) já identificada em _construirCtxFiltro ──
+    // Vem antes de "!ctx.q": o teto sozinho (@5000) tem a consulta vazia e não pode liberar todas as vendas.
     if (ctx.ehSoma) return !!(somaSel && somaSel.sel && somaSel.sel.has(i));
+
+    if (!ctx.q) return true;
 
     // ── incParts/excParts já divididos em _construirCtxFiltro (uma vez
     // por busca, não por item) ────────────────────────────────────────────
@@ -5976,7 +6022,9 @@ const _updateCount = (total_filtradas, soma_total, completo) => {
     const _countEl = qs("#count"); if (!_countEl) return;
     const q2 = String(qAtual || "").trim();
     let txt;
-    if (somaSel && q2.startsWith("=")) {
+    if (somaSel && somaSel.modo === "ate") {
+        txt = total_filtradas + " vendas ― soma " + fmt(soma_total) + " ― até " + fmt(somaSel.alvo);
+    } else if (somaSel && q2.startsWith("=")) {
         txt = total_filtradas + " vendas ― soma " + fmt(soma_total) + " ― alvo " + fmt(somaSel.alvo) + (somaSel.tol ? (" ± " + fmt(somaSel.tol)) : "");
     } else {
         txt = total_filtradas + " vendas ― " + fmt(soma_total);
@@ -6854,6 +6902,8 @@ const AJUDA_CORINGAS=[
     ["< ou <=","Menor que / Menor ou igual. Ex: <150  Ex com exclusão: <150-granel"],
     ["100-200","Intervalo de valores (de 100 até 200, inclusive)"],
     ["=151 ou =151*5","Combinação de vendas que somam até 151. Com tolerância: =151*5 (±5)"],
+    ["","Teto da soma"],
+    ["@5000","Entram as maiores vendas filtradas que somam até 5000, sem passar do limite. Pode vir colado (>150+gerencial@5000) ou separado por + (>150+gerencial+@5000). Vendas de valor zero ou negativo não entram."],
     ["","Coringas numéricos (parte inteira)"],
     ["*","1 ou mais dígitos e/ou vírgula — corresponde ao início do valor. Ex: 15* → 15,00 / 150,00 / 1500,00"],
     ["/","1 ou mais dígitos antes da vírgula — busca dentro da parte inteira. Ex: /15/ → 115,90 / 2150,00"],

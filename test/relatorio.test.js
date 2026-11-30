@@ -857,6 +857,62 @@ test("busca: horário (08:26, 9:35, 0*:4*, 1?:00, faixas, >14:00, exclusões e h
     assert.ok(T.ajuda.some(([t, d]) => t === "" && d === "Horário (HH:MM)"), "seção Horário na ajuda");
 });
 
+test("busca: teto da soma (@5000) — as maiores vendas filtradas que cabem no limite, depois dos filtros comuns", () => {
+    // Mesmo método do servidor: carrega os trechos ==BUSCA-COMUM== do gerador e roda a busca real.
+    const fonte = fs.readFileSync(path.join(__dirname, "..", "gerar-relatorio-html.js"), "utf8");
+    const blocos = [...fonte.matchAll(/\/\* ==BUSCA-COMUM==[^\n]*\n([\s\S]*?)\/\* ==\/BUSCA-COMUM== \*\//g)].map(m => m[1]);
+    const vm = require("node:vm"), mem = {};
+    const ctx = { window: {}, console, document: { getElementById: () => null }, localStorage: { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } } };
+    const js = "(function(){\nvar DADOS = { vendas: [] };\n" + blocos.join("\n") +
+        "\nwindow.__T = { indexar: function(d){ DADOS = d; _indexarVendas(); },\n" +
+        " ctx: function(q){ tipoBusca = 'todos'; vendAtual = ''; qAtual = String(q || ''); qInc = parseBusca(qAtual).inc;\n" +
+        "   var c = _construirCtxFiltro(qAtual, ''); if (c.ehSoma) { somaKey = ''; calcSomaSel(); } return c; },\n" +
+        " passa: function(x, i, c){ return passaFiltroFast(x, i, c); } };\n})();";
+    vm.createContext(ctx); vm.runInContext(js, ctx);
+    const T = ctx.window.__T;
+    // [numero, total, tipo, pagamento] na ordem de DADOS: a, b, c, d, e, f, g
+    const linhas = [
+        ["a", 400, "gerencial", "DINHEIRO"], ["b", 250, "gerencial", "PIX"], ["c", 180, "gerencial", "DINHEIRO"],
+        ["d", 120, "gerencial", "PIX"], ["e", 90, "gerencial", "DINHEIRO"], ["f", 600, "nfce", "PIX"], ["g", 160, "gerencial", "PIX"]
+    ];
+    const dados = linhas.map(([numero, total, tipo, pag]) => ({
+        numero, hora: "10:00:00", total, vendedor: "A", tipo, pagamentos: pag, itens: "", caixa: "001",
+        cliente: "", natureza: "", modelo: tipo === "nfce" ? 65 : 99, is_recebimento: false, dt: "2026-11-30", _dtKey: "2026-11-30"
+    }));
+    T.indexar({ vendas: dados });
+    const ids = q => { const c = T.ctx(q); return dados.filter((x, i) => T.passa(x, i, c)).map(x => x.numero); };
+    const exp = (q, esperado) => assert.deepStrictEqual(ids(q), esperado, "busca: " + q);
+
+    // Regressões: comparação por venda, soma exata e soma até o alvo seguem iguais
+    exp(">150", ["a", "b", "c", "f", "g"]);
+    exp("<150", ["d", "e"]);
+    exp("100-200", ["c", "d", "g"]);
+    exp("=400", ["a"]);
+    exp("=1000", ["a", "f"]);
+    // Maiores primeiro, enquanto a soma couber: f (600) + a (400) = 1000
+    exp(">150@1000", ["a", "f"]);
+    exp(">150@700", ["f"]);
+    exp(">150@599", ["a", "c"]);
+    exp(">150@599,99", ["a", "c"]);
+    exp(">150@1.000", ["a", "f"]);
+    // Filtros comuns antes do teto: valor por venda, tipo, exclusão de colchetes
+    exp(">150+gerencial@1000", ["a", "b", "c", "g"]);
+    exp(">150+gerencial@500", ["a"]);
+    exp(">150[dinheiro]@1000", ["b", "f"]);
+    exp("tipo:ger@100000", ["a", "b", "c", "d", "e", "g"]);
+    // Teto sozinho; teto menor que todas as vendas; teto maior que o total
+    exp("@700", ["e", "f"]);
+    exp("@10", []);
+    exp("@100000", ["a", "b", "c", "d", "e", "f", "g"]);
+    // Teto separado por +; com dois tetos, vale o menor
+    exp(">150+@599", ["a", "c"]);
+    exp(">150@1000+@599", ["a", "c"]);
+    // Sem número válido o "@" continua texto; com "=" (soma exata) ele não vira teto
+    exp("@abc", []);
+    exp(">150@0", []);
+    exp("=1000@500", []);
+});
+
 // ---------------------------------------------------------------------------
 test("gerador: proibidos colados em outro formato viram um termo por linha", () => {
     const html = gerar(montarPasta());

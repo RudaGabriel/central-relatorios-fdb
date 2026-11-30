@@ -8,7 +8,7 @@ Versões em uso hoje:
 | Arquivo | Versão |
 |---|---|
 | [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.34.0 |
-| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.39.1 |
+| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.40.0 |
 | [`api.ps1`](#apips1) | 1.8.0 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.2 |
 | [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.0 |
@@ -420,6 +420,20 @@ Antes o servidor gravava o número cru do banco ("061449") e o gerador "61449" �
 ## `gerar-relatorio-html.js`
 
 Gerador do relatório.
+
+### 3.40.0 — 2026-11-30
+
+**Teto da soma (`@5000`).** A busca aceita um limite para a soma das vendas filtradas. Entram as maiores vendas que cabem no limite, sem passar dele, na mesma ordem do `=151` (maiores primeiro, enquanto a soma couber). Os demais filtros (tipo, vendedor, colchetes, `+termos` e valor por venda) valem antes do limite. O sinal escolhido foi o `@`, porque o `<` já é usado na comparação de valor por venda. Exemplos:
+
+- `>150+gerencial@5000`: vendas acima de 150 do tipo gerencial, até o total de 5000.
+- `>150+gerencial+@5000`: o mesmo, com o limite separado por `+`.
+- Com mais de um limite, vale o menor. Vendas de valor zero ou negativo não entram na seleção.
+- A linha de resumo mostra a soma e o limite: `N vendas — soma R$ X — até R$ 5.000,00`.
+
+**Correções.**
+
+- `=1000@500` (soma exata com `@`) deixou de ser lido como `=1000500`. Agora não traz vendas.
+- `>150@0` deixou de ser lido como `>1500`: o `@` sem um limite válido é tratado como texto.
 
 ### 3.39.1 — 2026-11-30
 

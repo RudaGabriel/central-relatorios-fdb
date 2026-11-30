@@ -1,7 +1,6 @@
 /* paineis/painel.js — Central de Relatórios FDB · conteúdo comum dos painéis de tela única.
- * @version 1.9.1
- *   1.9.1 - 2026-11-19 - Etiquetas de filtro com ícone SVG de remover (sem o símbolo de texto) e o texto completo
- *                        na dica quando a etiqueta é encurtada.
+ * @version 1.9.2
+ *   1.9.2 - 2026-11-30 - Subtítulo da janela Coringas com horário (a lista de coringas vem da busca compartilhada com o clássico).
  * Histórico completo das versões: CHANGELOG.md no repositório.
  * Usa o motor (ENG) para os dados reais e o ao vivo. Cada tema só posiciona e estiliza os blocos
  * (ids): #kpis, #tipos, #pagtos, #caixas, #horas, #produtos, #conv, #vends, #cab, #feed, #rod,
@@ -1154,7 +1153,7 @@
   // Coringas da busca (a mesma lista do relatório clássico).
   function abrirAjuda(){
     const B = window.BUSCA, es = E().esc; if (!B || !Array.isArray(B.ajuda)) { semRecurso("Coringas"); return; }
-    janela({id: "jAjuda", titulo: "Coringas disponíveis", sub: "Use no campo de busca para filtrar por valor e/ou excluir termos.", cls: "edLarga",
+    janela({id: "jAjuda", titulo: "Coringas disponíveis", sub: "Use no campo de busca para filtrar por valor, horário e/ou excluir termos.", cls: "edLarga",
       corpo: `<div class="edAjuda">${B.ajuda.map(([k, v]) => k ? `<div class="edAjL"><code>${es(k)}</code><span>${es(v)}</span></div>` : `<div class="edAjS">${es(v)}</div>`).join("")}</div>`});
   }
   // Gerar por período: abre este mesmo painel com o intervalo (?i=&f=), como o clássico abre /periodo.

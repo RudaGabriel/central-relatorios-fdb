@@ -1,13 +1,11 @@
 /**
  * gerar-relatorio-html.js
- * @version 3.39.0
+ * @version 3.39.1
  * @author Ruda Gabriel
  * @description Gerador de relatório HTML (subprocesso spawnado pelo servidor). SOMENTE LEITURA.
  * @changelog (único, exclusivo desta versão — sem acumular histórico de versões anteriores)
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   3.39.0 - 2026-11-30 - Busca por horário (08:26, 9:35, 0*:4*, 1?:00, 08:00-12:00, >14:00, -08:26, [08:26], hora:14),
- *            com a seção "Horário" nos coringas; ">=N" volta a comparar valores (antes não trazia vendas).
- *            Vale no relatório clássico e nos painéis de tela única (mesmo trecho compartilhado).
+ *   3.39.1 - 2026-11-30 - Textos da ajuda de horário: o exemplo 0*:4* deixa de sugerir um intervalo contínuo.
  */
 
 (function() {
@@ -15,7 +13,7 @@
     // Embutida no HTML gerado (comentário + atributo data-*) para rastreabilidade:
     // suporte técnico consegue identificar qual versão do script gerou um relatório
     // específico sem precisar abrir o gerar-relatorio-html.js.
-    const SCRIPT_VERSION = "3.39.0";
+    const SCRIPT_VERSION = "3.39.1";
     // Lista-mestra dos temas. id = valor de data-theme no HTML e de "fdb_theme" salvo no navegador;
     // ordem = ordem no menu e no "próximo tema". O CSS de cada id é o bloco [data-theme="id"] do <style>
     // (variáveis) mais, nos temas de estilo, as regras html[data-theme="id"] (forma: cantos, bordas,
@@ -5234,7 +5232,7 @@ const temDigito=s=>{ for(const ch of s)if(ch>="0"&&ch<="9")return true; return f
 // O termo de horário sempre tem ":" (para não virar valor numérico: 9:35 não é 935).
 //   08:26             → exatamente 08:26
 //   9:35              → 09:35 (hora ou minuto com um dígito vale com zero à frente)
-//   0*:4*             → hora que começa com 0 e minuto que começa com 4 (00:40 a 09:49)
+//   0*:4*             → hora que começa com 0 e minuto que começa com 4 (ex.: 00:40, 03:49, 09:45)
 //   1?:00             → ? vale um dígito (10:00 a 19:00 em ponto)
 //   08:               → só a hora 08, qualquer minuto (enquanto se digita o minuto)
 //   08:00-12:00       → faixa, inclusive; se o início for depois do fim, passa da meia-noite
@@ -6881,7 +6879,7 @@ const AJUDA_CORINGAS=[
     ["","Horário (HH:MM)"],
     ["08:26","Horário exato. Ex: 08:26 encontra as vendas feitas às 08:26"],
     ["9:35","Hora ou minuto com um dígito vale com zero à frente. Ex: 9:35 é o mesmo que 09:35"],
-    ["0*:4*","Coringas no horário. Ex: 0*:4* são as vendas da hora que começa com 0 e minuto que começa com 4 (00:40 a 09:49)"],
+    ["0*:4*","Coringas no horário. Ex: 0*:4* são as vendas da hora que começa com 0 e minuto que começa com 4 (ex.: 00:40, 03:49, 09:45)"],
     ["1?:00","? vale um dígito. Ex: 1?:00 são as vendas das 10:00 às 19:00 em ponto"],
     ["08:00-12:00","Faixa de horários, inclusive. Se o início for depois do fim, a faixa passa da meia-noite. Ex: 22:00-02:00"],
     [">14:00 ou >=14:00","Depois do horário, ou a partir dele. Também < e <=. Ex: >=14:00"],

@@ -8,7 +8,7 @@ Versões em uso hoje:
 | Arquivo | Versão |
 |---|---|
 | [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.34.0 |
-| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.39.0 |
+| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.39.1 |
 | [`api.ps1`](#apips1) | 1.8.0 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.2 |
 | [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.0 |
@@ -421,6 +421,10 @@ Antes o servidor gravava o número cru do banco ("061449") e o gerador "61449" �
 
 Gerador do relatório.
 
+### 3.39.1 — 2026-11-30
+
+**Textos da ajuda de horário.** O exemplo do coringa `0*:4*` deixa de sugerir um intervalo contínuo. Ele pega só os minutos 40 a 49 de cada hora, das 00 às 09, e não todos os horários entre 00:40 e 09:49. A ajuda (Coringas) passa a usar os horários 00:40, 03:49 e 09:45 como exemplo. A busca não muda.
+
 ### 3.39.0 — 2026-11-30
 
 **Busca por horário.** A busca do relatório clássico e dos painéis de tela única passa a entender o horário da venda (campo `hora`). Os formatos vão no campo de busca, sempre com dois-pontos, para não se confundirem com valores:
@@ -438,9 +442,9 @@ Gerador do relatório.
 
 - `hora:08` deixou de trazer também as vendas do minuto 08 (por exemplo, 09:08). Antes a busca procurava o texto no horário e não respeitava a hora.
 - `>=100` (e os demais `>=` sem um segundo `=`) voltou a trazer vendas. Antes caía na busca de soma e não mostrava nenhuma.
-- Horários não são mais lidos como valor numérico: `9:35` era lido como `935`, e `>14:00` como "maior que 1400".
+- Horários com comparação ou faixa deixaram de ser lidos como valor numérico: `>14:00` era lido como "maior que 1400" e `08:00-12:00` como a faixa de 800 a 1200.
 
-As buscas de valor, de texto, com `+`, `|`, `[proibidos]` e de tipo continuam iguais.
+Fora essas correções, as buscas de valor, de texto, com `+`, `|`, `[proibidos]` e de tipo continuam iguais.
 
 ### 3.38.0 — 2026-11-18
 

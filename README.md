@@ -7,7 +7,7 @@
 **Criado e mantido por Ruda Gabriel**
 
 <img alt="servidor: v2.34.0" src="https://img.shields.io/badge/servidor-v2.34.0-2563EB?style=flat">
-<img alt="gerador: v3.39.0" src="https://img.shields.io/badge/gerador-v3.39.0-2563EB?style=flat">
+<img alt="gerador: v3.39.1" src="https://img.shields.io/badge/gerador-v3.39.1-2563EB?style=flat">
 <img alt="bandeja: v1.9.2" src="https://img.shields.io/badge/bandeja-v1.9.2-2563EB?style=flat">
 <img alt="plataforma: Windows 10 | 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nd2hpdGUnPjxyZWN0IHg9JzMnIHk9JzMnIHdpZHRoPSc4JyBoZWlnaHQ9JzgnLz48cmVjdCB4PScxMycgeT0nMycgd2lkdGg9JzgnIGhlaWdodD0nOCcvPjxyZWN0IHg9JzMnIHk9JzEzJyB3aWR0aD0nOCcgaGVpZ2h0PSc4Jy8%2BPHJlY3QgeD0nMTMnIHk9JzEzJyB3aWR0aD0nOCcgaGVpZ2h0PSc4Jy8%2BPC9zdmc%2B&logoColor=white">
 <img alt="idioma: pt-BR" src="https://img.shields.io/badge/idioma-pt--BR-16A34A?style=flat">
@@ -261,7 +261,7 @@ Cada celular ou computador tem as **suas** preferências. Quando um muda, os out
 <a id="busca"></a>
 ## Busca e filtros
 
-A caixa de busca aceita filtros combináveis; a ajuda completa fica no botão **Ajuda**. Os botões **Todos / Gerencial / NFC-e / NF-e** restringem o tipo. Horários usam dois-pontos (`08:26`, `9:35`, `0*:4*`, `08:00-12:00`): sem os dois-pontos, o número é tratado como valor. A busca dos [painéis de tela única](#paineis) é a mesma, com os mesmos resultados.
+A caixa de busca aceita filtros combináveis; a ajuda completa fica no botão **Ajuda**. Os botões **Todos / Gerencial / NFC-e / NF-e** restringem o tipo. Horários usam dois-pontos (`08:26`, `9:35`, `0*:4*`, `08:00-12:00`). Sem os dois-pontos, o texto não é reconhecido como horário: a busca o trata como valor em reais ou como texto comum. A busca dos [painéis de tela única](#paineis) é a mesma, com os mesmos resultados.
 
 | Coringa | Significado | Exemplo |
 |---|---|---|
@@ -276,7 +276,7 @@ A caixa de busca aceita filtros combináveis; a ajuda completa fica no botão **
 | `[a,~b,=c]` | Lista de exclusão (token, contém, exato) | `[granel,~entrega,=pix]` |
 | `[proibidos]` / `[-proibidos]` | Oculta / isola vendas com itens proibidos | `[-p]` |
 | `08:26` · `9:35` | Horário exato (hora ou minuto com um dígito vale com zero: `9:35` é `09:35`) | `08:26` |
-| `0*:4*` · `1?:00` | Coringas no horário (`*` para qualquer quantidade de dígitos, `?` para um) | `0*:4*` (00:40 a 09:49) |
+| `0*:4*` · `1?:00` | Coringas no horário (`*` para qualquer quantidade de dígitos, `?` para um) | `0*:4*` (ex.: 00:40, 03:49, 09:45) |
 | `08:00-12:00` | Faixa de horários, inclusive (se o início for depois do fim, passa da meia-noite) | `22:00-02:00` |
 | `>14:00` · `>=14:00` · `<14:00` · `<=14:00` | Depois, a partir, antes ou até um horário | `>14:00` |
 | `-08:26` · `[08:26]` | Exclui as vendas de um horário | `[0*:4*]` |
@@ -504,7 +504,7 @@ Tudo vai para **`relatorio.log`**, na pasta do sistema, no formato `[DD-MM-AAAA]
 | `[DEBUG]` · `[SISTEMA]` | Detalhes (com `"logDebug": true`) · demais mensagens |
 
 ```
-[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.34.0 | Gerador v3.39.0
+[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.34.0 | Gerador v3.39.1
 [07-10-2026] [08:00:06] [BANCO] Índices: NFCE.DATA, PAGAMENT.DATA — ok (consultas rápidas).
 [07-10-2026] [12:43:31] [VENDAS] FastPoll: Gerencial: vendas 30 → 31 (↑ +1) ... → regerando.
 ```

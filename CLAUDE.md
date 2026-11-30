@@ -53,3 +53,15 @@
   mudou na tela, no computador e no celular.
 - **Pull requests:** depois de abrir o PR e com os testes verdes, **fazer o merge
   automaticamente** (pedido do dono do repositório) — não esperar aprovação manual.
+
+## Ciclo de verificação
+
+Antes de entregar qualquer tarefa: 1) rode os testes e o lint; 2) releia o que mudou e compare com o pedido; 3) se algo falhar, corrija e verifique novamente; 4) só entregue quando tudo passar, com um resumo do que foi conferido.
+
+O projeto ainda não tem lint configurado. Até que tenha, use `node --check` nos arquivos JavaScript alterados e informe no resumo que não há lint.
+
+Use o Opus para planejar e os agentes Haiku / Sonnet (`executor`, `revisor`) para executar as tarefas menores em paralelo. Os agentes e a skill estão em:
+
+- `.claude/agents/executor.md`: executa uma tarefa pequena e bem definida (modelo Haiku);
+- `.claude/agents/revisor.md`: revisa o trabalho feito por outros agentes, apenas lendo (modelo Sonnet);
+- `.claude/skills/verificar/SKILL.md`: o ciclo de verificação acima, em passos.

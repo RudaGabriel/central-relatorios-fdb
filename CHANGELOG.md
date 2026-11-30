@@ -8,7 +8,7 @@ Versões em uso hoje:
 | Arquivo | Versão |
 |---|---|
 | [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.34.0 |
-| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.38.0 |
+| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.39.0 |
 | [`api.ps1`](#apips1) | 1.8.0 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.2 |
 | [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.0 |
@@ -25,7 +25,7 @@ Versões em uso hoje:
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.0.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.5.0 |
-| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.9.1 |
+| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.9.2 |
 | [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.12.0 |
 | [`paineis/comum.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
 | [`paineis/corpo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.3.0 |
@@ -420,6 +420,27 @@ Antes o servidor gravava o número cru do banco ("061449") e o gerador "61449" �
 ## `gerar-relatorio-html.js`
 
 Gerador do relatório.
+
+### 3.39.0 — 2026-11-30
+
+**Busca por horário.** A busca do relatório clássico e dos painéis de tela única passa a entender o horário da venda (campo `hora`). Os formatos vão no campo de busca, sempre com dois-pontos, para não se confundirem com valores:
+
+- `08:26`: horário exato. `9:35` é o mesmo que `09:35` (hora ou minuto com um dígito vale com zero à frente).
+- `0*:4*` e `1?:00`: coringas no horário (`*` para qualquer quantidade de dígitos, `?` para um dígito).
+- `08:00-12:00`: faixa de horários, inclusive. Se o início for depois do fim, a faixa passa da meia-noite (`22:00-02:00`).
+- `>14:00`, `>=14:00`, `<14:00` e `<=14:00`: depois, a partir, antes ou até o horário.
+- `-08:26` e `[08:26]`: excluem as vendas desse horário.
+- `08:` (só a hora, enquanto o minuto ainda está sendo digitado): mostra a hora inteira.
+- `hora:14` e `hora:14*` filtram só pela hora, em qualquer minuto; `hora:08:26` aceita o horário completo.
+- A ajuda (Coringas) ganha a seção "Horário (HH:MM)".
+
+**Correções.**
+
+- `hora:08` deixou de trazer também as vendas do minuto 08 (por exemplo, 09:08). Antes a busca procurava o texto no horário e não respeitava a hora.
+- `>=100` (e os demais `>=` sem um segundo `=`) voltou a trazer vendas. Antes caía na busca de soma e não mostrava nenhuma.
+- Horários não são mais lidos como valor numérico: `9:35` era lido como `935`, e `>14:00` como "maior que 1400".
+
+As buscas de valor, de texto, com `+`, `|`, `[proibidos]` e de tipo continuam iguais.
 
 ### 3.38.0 — 2026-11-18
 
@@ -1445,6 +1466,13 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.16.0 — 2026-11-30
+
+**Busca por horário nos painéis.** (1.16.0 é a versão da pasta; `painel.js` 1.9.2. Os demais arquivos da pasta não mudam.)
+
+- A busca dos painéis usa a mesma regra de horário do relatório clássico (`08:26`, `9:35`, `0*:4*`, `08:00-12:00`, `>14:00`, `-08:26`, `hora:14`), porque o trecho compartilhado é o mesmo. Nenhum código próprio.
+- O subtítulo da janela Coringas menciona horário.
 
 ### 1.15.0 — 2026-11-19
 

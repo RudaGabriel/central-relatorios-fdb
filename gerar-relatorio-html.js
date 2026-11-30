@@ -1,13 +1,13 @@
 /**
  * gerar-relatorio-html.js
- * @version 3.38.0
+ * @version 3.39.0
  * @author Ruda Gabriel
  * @description Gerador de relatório HTML (subprocesso spawnado pelo servidor). SOMENTE LEITURA.
  * @changelog (único, exclusivo desta versão — sem acumular histórico de versões anteriores)
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   3.38.0 - 2026-11-18 - Cópias (textoCopiaLista, textoCopiaGerencial), coringas da busca (AJUDA_CORINGAS), duplicatas
- *            e auto-teste da tela compartilhados com os painéis de tela única; o endereço "/?cfgAparelho=" (bandeja)
- *            passa a abrir no painel escolhido sem perder o aparelho.
+ *   3.39.0 - 2026-11-30 - Busca por horário (08:26, 9:35, 0*:4*, 1?:00, 08:00-12:00, >14:00, -08:26, [08:26], hora:14),
+ *            com a seção "Horário" nos coringas; ">=N" volta a comparar valores (antes não trazia vendas).
+ *            Vale no relatório clássico e nos painéis de tela única (mesmo trecho compartilhado).
  */
 
 (function() {
@@ -15,7 +15,7 @@
     // Embutida no HTML gerado (comentário + atributo data-*) para rastreabilidade:
     // suporte técnico consegue identificar qual versão do script gerou um relatório
     // específico sem precisar abrir o gerar-relatorio-html.js.
-    const SCRIPT_VERSION = "3.38.0";
+    const SCRIPT_VERSION = "3.39.0";
     // Lista-mestra dos temas. id = valor de data-theme no HTML e de "fdb_theme" salvo no navegador;
     // ordem = ordem no menu e no "próximo tema". O CSS de cada id é o bloco [data-theme="id"] do <style>
     // (variáveis) mais, nos temas de estilo, as regras html[data-theme="id"] (forma: cantos, bordas,
@@ -5229,9 +5229,71 @@ const soNumeroBr=raw=>{
 };
 const limparPadraoValor=p=>{ let o=""; for(const ch of semWS(p)){ if((ch>="0"&&ch<="9")||ch==="*"||ch==="/"||ch==="?"||ch===","||ch===".")o+=ch; } return o.split(".").join(""); };
 const temDigito=s=>{ for(const ch of s)if(ch>="0"&&ch<="9")return true; return false; };
+
+// ── HORÁRIO DA VENDA (campo hora: HH:MM ou HH:MM:SS) ─────────────────────────
+// O termo de horário sempre tem ":" (para não virar valor numérico: 9:35 não é 935).
+//   08:26             → exatamente 08:26
+//   9:35              → 09:35 (hora ou minuto com um dígito vale com zero à frente)
+//   0*:4*             → hora que começa com 0 e minuto que começa com 4 (00:40 a 09:49)
+//   1?:00             → ? vale um dígito (10:00 a 19:00 em ponto)
+//   08:               → só a hora 08, qualquer minuto (enquanto se digita o minuto)
+//   08:00-12:00       → faixa, inclusive; se o início for depois do fim, passa da meia-noite
+//   >14:00 >=14:00    → depois / a partir do horário (também < e <=)
+//   hora:14           → no campo hora:, só a hora (qualquer minuto); hora:08:26 também vale
+const _reHoraOp     = /^(>=?|<=?)(\d{1,2}):(\d{1,2})$/;
+const _reHoraFaixa  = /^(\d{1,2}):(\d{1,2})-(\d{1,2}):(\d{1,2})$/;
+const _reHoraPartes = /^([0-9*?]{1,2})(:([0-9*?]{0,2}))?$/;
+const _reParteHora  = Object.create(null);
+// Uma parte (hora ou minuto) do termo contra os dois dígitos da venda.
+const _casaParteHora = (p, s) => {
+    let re = _reParteHora[p];
+    if (!re) {
+        const base = p.length === 1 ? (p === "?" ? "0?" : (/^\d$/.test(p) ? "0" + p : p)) : p;
+        re = _reParteHora[p] = new RegExp("^" + base.replace(/\?/g, "\\d").replace(/\*/g, "\\d*") + "$");
+    }
+    return re.test(s);
+};
+// true se o termo tem forma de horário. exigeDoisPontos: sem ":" (ex.: "14") não é horário.
+const _ehTermoHorario = (t, exigeDoisPontos) => {
+    const s = String(t || "").trim();
+    if (_reHoraOp.test(s) || _reHoraFaixa.test(s)) return true;
+    const p = _reHoraPartes.exec(s);
+    return !!p && (!exigeDoisPontos || p[2] !== undefined);
+};
+// Hora da venda como partes; null quando a venda não tem horário válido.
+const _horaDaVenda = x => {
+    const m = /^(\d{1,2}):(\d{2})/.exec(String(x && x.hora || "").trim());
+    return m ? { h: m[1].padStart(2, "0"), m: m[2], min: Number(m[1]) * 60 + Number(m[2]) } : null;
+};
+// true/false para um termo de horário contra a venda x; null se o termo não for de horário.
+const _casaHorario = (termo, x, exigeDoisPontos) => {
+    const t = String(termo || "").trim();
+    if (!_ehTermoHorario(t, exigeDoisPontos)) return null;
+    const v = _horaDaVenda(x);
+    if (!v) return false; // venda sem horário nunca casa
+    const op = _reHoraOp.exec(t), fx = _reHoraFaixa.exec(t);
+    const horaValida = (h, m) => Number(h) <= 23 && Number(m) <= 59; // horário impossível (ex.: 14:75) nunca casa
+    if (fx) {
+        if (!horaValida(fx[1], fx[2]) || !horaValida(fx[3], fx[4])) return false;
+        const a = Number(fx[1]) * 60 + Number(fx[2]), b = Number(fx[3]) * 60 + Number(fx[4]);
+        return a <= b ? (v.min >= a && v.min <= b) : (v.min >= a || v.min <= b);
+    }
+    if (op) {
+        if (!horaValida(op[2], op[3])) return false;
+        const lim = Number(op[2]) * 60 + Number(op[3]);
+        if (op[1] === ">") return v.min > lim;
+        if (op[1] === ">=") return v.min >= lim;
+        if (op[1] === "<") return v.min < lim;
+        return v.min <= lim;
+    }
+    const p = _reHoraPartes.exec(t);
+    return _casaParteHora(p[1], v.h) && (!p[3] || _casaParteHora(p[3], v.m));
+};
+
 const consultaPareceValor=raw=>{
     const s=String(raw||"").trim();
     if(!s||s.startsWith("="))return false;
+    if(_ehTermoHorario(s,true))return false; // horário (08:26, >14:00, 08:00-12:00) nunca é valor
     const sx=semWS(s).toUpperCase();
     if(!sx)return false;
     if(sx.startsWith(">=")||sx.startsWith("<=")||sx.startsWith(">")||sx.startsWith("<"))return true;
@@ -5357,6 +5419,8 @@ const _CAMPO_ALIAS = {
 const matchCampo = (alias, valor, x) => {
     const chave = _CAMPO_ALIAS[String(alias || "").toLowerCase()];
     if (!chave) return null; // alias desconhecido → busca geral
+    // hora: aceita a hora (hora:14, hora:14*) ou o horário (hora:08:26, hora:>14:00, hora:08:00-12:00)
+    if (chave === "hora") { const rh = _casaHorario(String(valor || "").trim(), x, false); if (rh !== null) return rh; }
     const v = normP(String(valor || ""));
     const c = normP(String(x[chave] || ""));
     return matchGlobAncorado(v, c);
@@ -5385,6 +5449,7 @@ const splitRespeitandoAspas = (str, sep) => {
 //   2. Frase exata  ( "ração gato" )
 //   3. Prefixo de modo  ( ~cont , =exato )
 //   4. Campo específico  ( vendedor:FULANO , item:*RACAO* )
+//   4b. Horário         ( 08:26 , 0*:4* , >14:00 , 08:00-12:00 )
 //   5. Valor numérico   ( >100 , 50-200 , 1* )
 //   6. Glob textual     ( *RACAO* , RACAO* )
 //   7. Exato / Contém / Token  (comportamento original)
@@ -5417,6 +5482,9 @@ const _testTerm = (raw, x, totalNum, getHay, getToks) => {
         const r = matchCampo(it.slice(0, cIdx), it.slice(cIdx + 1).trim(), x);
         if (r !== null) return r; // null = alias desconhecido → cai para etapas abaixo
     }
+
+    // 4b. HORÁRIO — só com ":" no termo (08:26, 9:35, 0*:4*, 08:00-12:00, >14:00)
+    if (it.indexOf(":") >= 0) { const rh = _casaHorario(it, x, true); if (rh !== null) return rh; }
 
     // 5. VALOR NUMÉRICO (operadores >, <, >=, <=, R$, intervalo, coringa numérico)
     if (consultaPareceValor(it)) return valorOk(it, totalNum) === true;
@@ -5570,10 +5638,10 @@ const _construirCtxFiltro = (rawQuery, vend) => {
     if (!q) return ctx;
 
     // ── Detecta query de soma/combinação (=VALOR , =VALOR*TOL , >MIN=ALVO) ──
+    // Soma: "=ALVO" ou ">MIN=ALVO". Um ">=N" sem segundo "=" é comparação de valor (antes caía aqui e não trazia nenhuma venda).
     const _qs = semWS(q);
     ctx.ehSoma = _qs.startsWith("=")
-        || (/^>=?\d/.test(_qs) && _qs.indexOf("=") > 0)
-        || /^>=?[\d,.]+=[\d]/.test(_qs);
+        || /^>=?[\d,.]+=\d/.test(_qs);
     if (ctx.ehSoma) return ctx; // soma não usa incParts/excParts
 
     // ── Divide por + respeitando "frases entre aspas" ────────────────────
@@ -5628,6 +5696,11 @@ const passaFiltroFast = (x, i, ctx) => {
     if (ign.length) {
         for (const o of ign) {
             const term = normP(o?.t || ""); if (!term) continue;
+            // Horário em colchetes ([08:26], [0*:4*], [08:00-12:00]) vale para qualquer modo
+            if (term.indexOf(":") >= 0) {
+                const rh = _casaHorario(term, x, true);
+                if (rh !== null) { if (rh) return false; continue; }
+            }
             if (o.modo === "eq") {
                 if (getHay() === term || getToks().includes(term)
                     || normP(x.vendedor||"") === term || normP(x.pagamentos||"") === term
@@ -5671,6 +5744,7 @@ const passaFiltroFast = (x, i, ctx) => {
         const cIdxFP = q1.indexOf(":");
         const temFeatureNova =
             q1.indexOf("|") >= 0 ||
+            _ehTermoHorario(q1.replace(/^~\s*/, ""), true) ||
             (cIdxFP > 0 && /^[a-zA-Z]+$/.test(q1.slice(0, cIdxFP)) && !!_CAMPO_ALIAS[q1.slice(0, cIdxFP).toLowerCase()]) ||
             (q1.indexOf("*") >= 0 && !consultaPareceValor(q1)) ||
             (q1.length >= 2 && q1[0] === '"' && q1[q1.length - 1] === '"');
@@ -6800,10 +6874,18 @@ const AJUDA_CORINGAS=[
     ["caixa:001","Filtra pelo caixa. Aliases: cx:1  caixa:001"],
     ["numero:123","Filtra pelo número do cupom/NF. Alias: num:123"],
     ["cliente:NOME","Filtra pelo nome do cliente. Alias: cli:FULANO*"],
-    ["hora:14","Filtra pelo horário. Ex: hora:14*  hora:08  (compara no campo hora)"],
+    ["hora:14","Filtra pela hora, em qualquer minuto. Ex: hora:14*  hora:08  (também aceita horário: hora:08:26)"],
     ["pag:PIX","Filtra pela forma de pagamento. Aliases: pagamento:DINHEIRO  forma:CREDITO"],
     ["nat:VENDA","Filtra pela natureza da operação. Alias: natureza:*VENDA*"],
     ["tipo:ger","Filtra pelo tipo de documento. Valores: ger / nfce / nfe"],
+    ["","Horário (HH:MM)"],
+    ["08:26","Horário exato. Ex: 08:26 encontra as vendas feitas às 08:26"],
+    ["9:35","Hora ou minuto com um dígito vale com zero à frente. Ex: 9:35 é o mesmo que 09:35"],
+    ["0*:4*","Coringas no horário. Ex: 0*:4* são as vendas da hora que começa com 0 e minuto que começa com 4 (00:40 a 09:49)"],
+    ["1?:00","? vale um dígito. Ex: 1?:00 são as vendas das 10:00 às 19:00 em ponto"],
+    ["08:00-12:00","Faixa de horários, inclusive. Se o início for depois do fim, a faixa passa da meia-noite. Ex: 22:00-02:00"],
+    [">14:00 ou >=14:00","Depois do horário, ou a partir dele. Também < e <=. Ex: >=14:00"],
+    ["-08:26 ou [08:26]","Exclui as vendas desse horário. Ex: -08:26  [0*:4*]"],
     ["","Frase exata"],
     ['"ração gato"',"Busca a frase inteira no texto da venda (vendedor, itens, pagamento etc.)"],
     ['"ND CAES"+>50',"Combina a frase exata com outros filtros usando +"],
@@ -6818,7 +6900,7 @@ const abrirAjuda=()=>{
     linhaAtual=null;
     const b=qs("#copiarModal");if(b)b.style.display="none";const b1=qs("#copiarModalGer");if(b1)b1.style.display="none";const b2=qs("#copiarModalSemItens");if(b2)b2.style.display="none";
     qs("#mTitulo").textContent="Coringas disponíveis";
-    qs("#mSub").textContent="Use no campo de busca para filtrar por valor e/ou excluir termos.";
+    qs("#mSub").textContent="Use no campo de busca para filtrar por valor, horário e/ou excluir termos.";
     const body=qs("#mBody"); body.innerHTML="";
     const _escM=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     for(const [k,v] of AJUDA_CORINGAS){

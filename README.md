@@ -575,7 +575,8 @@ No Windows: duplo clique em **`test\executar-testes.bat`**. Os 41 testes cobrem 
 | `CHANGELOG.md` | Histórico completo de versões de cada arquivo (o cabeçalho de cada arquivo traz só a versão atual) |
 | `paineis/` | Painéis de tela única (categoria de temas própria): `temas.json` (lista), `motor.js` e `painel.js` (dados e tela), `base.css` e `comum.css`, `corpo.html` e um `.html` por painel. O servidor monta cada um em `/painel/ID/` |
 | `LICENSE` | Licença: software proprietário de Ruda Gabriel, todos os direitos reservados |
-| `CLAUDE.md` | Regras do projeto para o assistente de código (idioma, somente leitura, changelog, README sempre atualizado) |
+| `CLAUDE.md` | Regras do projeto para o assistente de código (idioma, somente leitura, changelog, README sempre atualizado, ciclo de verificação) |
+| `.claude/agents/` · `.claude/skills/` | Agentes `executor` e `revisor` e a skill `verificar`, usados pelo assistente de código no ciclo de verificação |
 
 </details>
 

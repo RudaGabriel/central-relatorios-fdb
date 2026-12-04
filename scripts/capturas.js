@@ -293,23 +293,60 @@ function ipDeRede() {
 }
 
 // ── Banner ───────────────────────────────────────────────────────────────────────────────
-// HTML montado aqui, sem imagens nem fontes externas: o ícone é o próprio docs/marca/icone.svg
-// embutido, e a fonte é a do sistema. O conjunto (ícone + texto) fica centralizado na faixa. O fundo
-// usa um único degradê linear: degradês sobrepostos deixam o PNG muito maior (ruído de suavização).
-function htmlDoBanner(svgIcone) {
+// HTML montado aqui, sem fontes nem imagens externas: o ícone é o próprio docs/marca/icone.svg e as
+// telas são as capturas desta mesma execução (painel-pc.png numa janela de navegador e
+// painel-celular.png num celular), embutidas como data URI. À esquerda, a marca, o título, uma frase e
+// quatro destaques com ícones SVG no padrão do projeto. Sem as capturas (falharam ou não existem),
+// o banner sai só com o texto, centralizado.
+const ICONES_BANNER = {
+    raio: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+    escudo: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+    celular: '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
+    grade: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/>'
+};
+const iconeBanner = nome => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONES_BANNER[nome] + "</svg>";
+// Lê uma captura já gravada em docs/capturas/ como data URI (ou null, se não existir).
+function imagemDoBanner(nome) {
+    try { return "data:image/png;base64," + fs.readFileSync(path.join(PASTA_SAIDA, nome)).toString("base64"); } catch (_) { return null; }
+}
+function htmlDoBanner(svgIcone, imgPc, imgCelular) {
+    const comTelas = !!(imgPc && imgCelular);
     return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Banner</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:1280px;height:400px;overflow:hidden}
-body{display:flex;align-items:center;justify-content:center;gap:56px;padding:0 112px;color:#f8fafc;
-  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  background:linear-gradient(135deg,#0a101d 0%,#0e1830 55%,#0a1222 100%)}
-.icone{flex:none;width:176px;height:176px;border-radius:42px;display:flex;align-items:center;justify-content:center;
-  background:linear-gradient(160deg,#ffffff,#e8efff);box-shadow:0 24px 70px rgba(37,99,235,.38)}
-.icone svg{width:108px;height:108px;display:block}
-.texto{flex:0 1 auto;min-width:0}
-h1{font-size:60px;line-height:1.08;font-weight:700;letter-spacing:-.028em;text-wrap:balance}
-p{margin-top:16px;font-size:22px;line-height:1.4;color:#a9b8d3;text-wrap:balance}
-</style></head><body><div class="icone">${svgIcone}</div><div class="texto"><h1>Central de Relatórios FDB</h1><p>Relatórios de vendas do PDV em tempo real, no computador e no celular</p></div></body></html>`;
+body{position:relative;color:#f8fafc;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:linear-gradient(120deg,#070c18 0%,#0b1426 45%,#10204a 100%)}
+.texto{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}
+.texto.lado{left:64px;width:470px}
+.texto.centro{left:0;right:0;align-items:center;text-align:center}
+.marca{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.icone{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#fff;box-shadow:0 8px 24px rgba(37,99,235,.35)}
+.icone svg{width:28px;height:28px;display:block}
+.marca span{font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#93a7cc}
+h1{font-size:44px;line-height:1.06;font-weight:750;letter-spacing:-.03em}
+h1 em{font-style:normal;color:#7aa2ff}
+p{margin-top:14px;font-size:17px;line-height:1.45;color:#a9b8d3;max-width:430px}
+ul{list-style:none;display:grid;grid-template-columns:auto auto;gap:10px 22px;margin-top:22px;width:max-content}
+li{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:550;color:#dbe4f5}
+li svg{width:17px;height:17px;color:#7aa2ff;flex:none}
+.janela{position:absolute;left:600px;top:62px;width:760px;border-radius:12px;overflow:hidden;background:#e9edf3;
+  box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08)}
+.barra{height:28px;background:#1c2436;display:flex;align-items:center;padding:0 12px}
+.barra b{height:16px;width:280px;border-radius:8px;background:#2a344b;display:block;font-size:10px;font-weight:500;color:#8b9bbd;line-height:16px;padding-left:10px}
+.janela img{display:block;width:100%}
+.cel{position:absolute;left:545px;top:150px;width:150px;padding:6px;border-radius:26px;background:#0d1322;
+  box-shadow:0 26px 60px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.12)}
+.cel img{display:block;width:100%;border-radius:20px}
+</style></head><body>
+<div class="texto ${comTelas ? "lado" : "centro"}">
+ <div class="marca"><div class="icone">${svgIcone}</div><span>Relatórios do PDV</span></div>
+ <h1>Central de Relatórios <em>FDB</em></h1>
+ <p>Vendas do PDV em tempo real, por vendedor, pagamento e documento fiscal. No computador e no celular.</p>
+ <ul><li>${iconeBanner("raio")}Tempo real</li><li>${iconeBanner("escudo")}Somente leitura</li><li>${iconeBanner("celular")}Computador e celular</li><li>${iconeBanner("grade")}Painéis de tela única</li></ul>
+</div>
+${comTelas ? `<div class="janela"><div class="barra"><b>localhost:7734/painel/relevo/</b></div><img src="${imgPc}" alt=""></div>
+<div class="cel"><img src="${imgCelular}" alt=""></div>` : ""}
+</body></html>`;
 }
 
 // ── Execução ─────────────────────────────────────────────────────────────────────────────
@@ -462,11 +499,16 @@ async function principal() {
             } finally { await contexto.close(); }
         });
 
-        await capturar("banner.png", "Banner do README (1280 x 400, ícone + título)", async () => {
+        // O banner usa as capturas do painel desta execução (por isso é a última imagem).
+        await capturar("banner.png", "Banner do README (1280 x 400: marca, destaques e o painel no computador e no celular)", async () => {
+            const imgPc = gerados.some(g => g.nome === "painel-pc.png") ? imagemDoBanner("painel-pc.png") : null;
+            const imgCelular = gerados.some(g => g.nome === "painel-celular.png") ? imagemDoBanner("painel-celular.png") : null;
+            if (!imgPc || !imgCelular) avisos.push("banner.png saiu só com o texto: as capturas do painel não foram geradas nesta execução.");
             const contexto = await navegador.newContext({ viewport: { width: 1280, height: 400 }, deviceScaleFactor: 2, locale: "pt-BR" });
             try {
                 const pagina = await contexto.newPage();
-                await pagina.setContent(htmlDoBanner(svgIcone), { waitUntil: "load" });
+                await pagina.setContent(htmlDoBanner(svgIcone, imgPc, imgCelular), { waitUntil: "load" });
+                await pagina.waitForFunction(() => Array.from(document.images).every(i => i.complete && i.naturalWidth > 0));
                 await pagina.evaluate(async () => { if (document.fonts && document.fonts.ready) await document.fonts.ready; });
                 return await capturaEstavel(pagina, "banner.png", avisos);
             } finally { await contexto.close(); }

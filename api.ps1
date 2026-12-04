@@ -9,14 +9,11 @@ Interface PowerShell para interacao com API do servidor de relatorios.
 - Contem APENAS endpoints implementados no backend atual
 .REQUIREMENTS
 PowerShell 5.1+ ou 7+ | Salvar como UTF-8 sem BOM
-@version 1.8.0
+@version 1.8.1
 @author Ruda Gabriel
 @changelog
   (Historico completo das versoes: CHANGELOG.md no repositorio.)
-  1.8.0 - 2026-10-23 16:30 - Dispositivos conectados.
-    - Opcao 37 / -Endpoint dispositivos: celulares e computadores da rede com o
-      relatorio aberto agora - tipo, modelo, sistema, navegador, IP, nome do
-      aparelho, telas abertas e rotas acessadas (servidor 2.17.0+).
+  1.8.1 - 2026-12-04 - Funciona sem config.json (porta padrao 7734); opcao 8 cita o banco como xxx.FDB.
 #>
 [CmdletBinding()]
 param(
@@ -32,15 +29,30 @@ param(
 # ===========================================================================
 # 1. CARREGAMENTO SEGURO DE CONFIG
 # ===========================================================================
+# config.json e criado pelo proprio sistema (nao vem no repositorio): ausente, sem
+# "porta" ou ilegivel, o cliente usa os padroes (porta 7734) em vez de parar.
 function Get-ConfigSegura {
     param([string]$Path)
-    if (-not (Test-Path $Path)) { throw "ERRO: config.json nao encontrado em '${Path}'" }
+    $padrao = [pscustomobject]@{ porta = 7734; appName = ""; maquinaIP = "" }
+    if (-not (Test-Path $Path)) {
+        Write-Host "[CONFIG] config.json ainda nao existe em '${Path}' - usando a porta padrao 7734." -ForegroundColor DarkGray
+        return $padrao
+    }
     try {
-        $raw = Get-Content $Path -Raw -Encoding UTF8
+        $raw = ([System.IO.File]::ReadAllText($Path, [System.Text.Encoding]::UTF8)).TrimStart([char]0xFEFF)
         $cfg = $raw | ConvertFrom-Json -ErrorAction Stop
-        if ($null -eq $cfg.porta) { throw "config.json invalido: falta 'porta'" }
+        if ($null -eq $cfg -or -not ($cfg -is [System.Management.Automation.PSCustomObject])) { return $padrao }
+        $p = 0
+        if (-not ([int]::TryParse([string]$cfg.porta, [ref]$p)) -or $p -lt 1 -or $p -gt 65535) {
+            $cfg | Add-Member -NotePropertyName porta -NotePropertyValue 7734 -Force
+        } else {
+            $cfg | Add-Member -NotePropertyName porta -NotePropertyValue $p -Force
+        }
         return $cfg
-    } catch { throw "Falha ao parsear config.json: $($_.Exception.Message)" }
+    } catch {
+        Write-Host "[CONFIG] Nao foi possivel ler o config.json ($($_.Exception.Message)) - usando a porta padrao 7734." -ForegroundColor Yellow
+        return $padrao
+    }
 }
 
 $Config = Get-ConfigSegura -Path $ConfigPath
@@ -603,7 +615,7 @@ function Mostrar-Menu {
     Write-Host " 5. proibidos (POST) | Atualizar lista (array de strings)"
     Write-Host " 6. config (GET)     | Ler configuracoes ativas"
     Write-Host " 7. config (POST)    | Alterar appName, pollInterval, etc."
-    Write-Host " 8. salvar-fdb       | Definir caminho do SMALL.FDB"
+    Write-Host " 8. salvar-fdb       | Definir caminho do banco (xxx.FDB)"
     Write-Host " 9. abrir-picker     | Abrir seletor nativo do Windows"
     Write-Host "10. navigate-hoje    | Focar abas em / (hoje)"
     Write-Host "11. navigate-config  | Focar abas em /#config"

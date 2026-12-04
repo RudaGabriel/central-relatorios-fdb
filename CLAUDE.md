@@ -20,8 +20,10 @@
 - **Exemplos neutros:** placeholders, exemplos, testes e documentação sem nomes de
   pessoas, clientes, lojas ou marcas (ex.: "Celular do Caixa 1", VENDEDOR A, FULANO).
 - **Projeto autônomo:** sem menções a outros projetos nem citações de terceiros; o
-  sistema de origem é chamado de "PDV" (só o arquivo `SMALL.FDB` e as pastas de
-  instalação ficam no código, porque são necessários para achar o banco). Os únicos
+  sistema de origem é chamado de "PDV". O nome real do arquivo do banco e as pastas de
+  instalação ficam só no código que procura o banco (`_fdbCandidatos` no servidor); em
+  telas, mensagens, comentários, README, CHANGELOG, commits e PRs o banco é citado como
+  `xxx.FDB`. Os únicos
   créditos são do autor, Ruda Gabriel (README, `LICENSE`, `package.json`, cabeçalhos).
 - **Informações sempre atuais:** a cada mudança, procurar e corrigir no projeto
   inteiro o que ficou desatualizado — README (badges, versões, contagem de testes,
@@ -49,6 +51,9 @@
   dinheiro à direita, textos longos à esquerda; colunas da direita juntas, sem espaços vazios
   entre elas (o espaço que sobra vai para a coluna de texto). Nada desalinhado entre linhas,
   colunas ou campos lado a lado.
+- **Arquivos criados pelo sistema fora do git:** `config.json`, `relatorio.log`, caches,
+  preferências, ícones, fotos e `pin-segredo.key` são criados na instalação e ficam no
+  `.gitignore`; nunca são versionados (o lint acusa). O código funciona sem eles.
 - **Arquivos do Windows:** `iniciar-tray.ps1`, `api.ps1` e os `.vbs` ficam 100% ASCII
   (acentos no tray como `\uXXXX`, convertidos por `L()`); preservar BOM/CRLF onde existir.
 - **Antes de entregar:** `npm test` verde; validar no navegador (Playwright) o que
@@ -60,7 +65,7 @@
 
 Antes de entregar qualquer tarefa: 1) rode os testes e o lint; 2) releia o que mudou e compare com o pedido; 3) se algo falhar, corrija e verifique novamente; 4) só entregue quando tudo passar, com um resumo do que foi conferido.
 
-O lint é `npm run lint` (`scripts/lint.js`, sem dependências): sintaxe de todo JavaScript, arquivos do Windows 100% ASCII, CRLF nos `.bat`/`.vbs`, ausência de emojis e `config.json` sem usuário e senha do banco. Os testes são `npm test` (Node.js 22+), divididos por assunto em `test/*.test.js`. Os dois rodam também no GitHub a cada envio (`.github/workflows/testes.yml`).
+O lint é `npm run lint` (`scripts/lint.js`, sem dependências): sintaxe de todo JavaScript, arquivos do Windows 100% ASCII, CRLF nos `.bat`/`.vbs`, ausência de emojis e nenhum arquivo criado automaticamente pelo sistema (`config.json`, logs, caches, ícones, fotos, chave do PIN) versionado. Os testes são `npm test` (Node.js 22+), divididos por assunto em `test/*.test.js`. Os dois rodam também no GitHub a cada envio (`.github/workflows/testes.yml`).
 
 ## Delegação entre modelos (pedido do dono do repositório)
 

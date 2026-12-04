@@ -13,8 +13,9 @@
 //  3. CRLF: todo .bat e todo .vbs termina cada linha com CRLF (nenhum LF sozinho);
 //  4. emoji: nenhum arquivo de texto (.js, .md, .html, .css, .json, .ps1, .bat, .vbs)
 //     contém emoji (faixas U+1F300 a U+1FAFF, U+2600 a U+27BF, U+2B50, U+2705 e U+274C);
-//  5. config.json versionado com fbUser e fbPass vazios (evita enviar a senha do banco
-//     por engano; o valor encontrado nunca é exibido).
+//  5. arquivos criados automaticamente pelo sistema (config.json, relatorio.log, caches,
+//     preferências, ícones, fotos e a chave do PIN) fora do repositório: eles guardam dados
+//     da loja, como o caminho do banco e a senha do Firebird, e nunca são versionados.
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
@@ -32,7 +33,7 @@ const MAX_LOCAIS = 5;
 
 const problemas = [];
 const avisos = [];
-const feitas = { sintaxe: 0, ascii: 0, crlf: 0, emoji: 0, config: 0 };
+const feitas = { sintaxe: 0, ascii: 0, crlf: 0, emoji: 0, automaticos: 0 };
 
 const problema = (tipo, texto) => problemas.push("[" + tipo + "] " + texto);
 const caminho = f => path.join(RAIZ, f);
@@ -133,25 +134,17 @@ function verificarEmoji(arquivos) {
     }
 }
 
-function verificarConfig(arquivos) {
-    if (!arquivos.includes("config.json")) {
-        avisos.push("config.json não está versionado; a verificação de credenciais foi ignorada");
-        return;
-    }
-    feitas.config++;
-    const txt = ler("config.json", "config", "utf8");
-    if (txt === null) return;
-    let cfg;
-    try { cfg = JSON.parse(txt.replace(/^﻿/, "")); }
-    catch (e) { problema("config", "config.json: JSON inválido (" + e.message + "); não foi possível conferir fbUser e fbPass"); return; }
-    if (cfg === null || typeof cfg !== "object" || Array.isArray(cfg)) {
-        problema("config", "config.json: o conteúdo deveria ser um objeto JSON; não foi possível conferir fbUser e fbPass");
-        return;
-    }
-    for (const campo of ["fbUser", "fbPass"]) {
-        const v = cfg[campo];
-        if (v !== undefined && v !== null && String(v) !== "") {
-            problema("config", "config.json: " + campo + " está preenchido (o valor não é exibido); deixe o campo vazio antes de enviar o arquivo ao repositório");
+// Arquivos e pastas que o próprio sistema cria na pasta de instalação (todos no .gitignore).
+const CRIADOS_PELO_SISTEMA = ["config.json", "relatorio.log", "hora-fixada-cache.json", "preferencias-aparelhos.json",
+    "favicon.png", "logo-painel.png", "pin-segredo.key", "fotos-vendedores/"];
+
+function verificarCriadosPeloSistema(arquivos) {
+    for (const alvo of CRIADOS_PELO_SISTEMA) {
+        feitas.automaticos++;
+        const achados = arquivos.filter(f => alvo.endsWith("/") ? f.startsWith(alvo) : f === alvo);
+        if (achados.length) {
+            problema("automaticos", locais(achados) + ": criado automaticamente pelo sistema e não deve ser versionado; " +
+                "remova-o do repositório com \"git rm --cached\" (o arquivo da pasta continua) e mantenha-o no .gitignore");
         }
     }
 }
@@ -168,7 +161,7 @@ function principal() {
     verificarAscii(presentes);
     verificarCrlf(presentes);
     verificarEmoji(presentes);
-    verificarConfig(presentes);
+    verificarCriadosPeloSistema(versionados);
 }
 
 try {
@@ -181,6 +174,6 @@ for (const a of avisos) console.log("aviso: " + a);
 for (const p of problemas) console.log("ERRO " + p);
 const total = Object.keys(feitas).reduce((soma, k) => soma + feitas[k], 0);
 console.log("  sintaxe (node --check): " + feitas.sintaxe + " | somente ASCII: " + feitas.ascii + " | CRLF: " + feitas.crlf +
-    " | sem emoji: " + feitas.emoji + " | config.json sem credenciais: " + feitas.config);
+    " | sem emoji: " + feitas.emoji + " | criados pelo sistema fora do git: " + feitas.automaticos);
 console.log("lint: " + total + " verificações, " + problemas.length + (problemas.length === 1 ? " problema" : " problemas"));
 process.exitCode = problemas.length ? 1 : 0;

@@ -1,10 +1,11 @@
 /* paineis/painel.js — Central de Relatórios FDB · conteúdo comum dos painéis de tela única.
- * @version 1.9.2
- *   1.9.2 - 2026-11-30 - Subtítulo da janela Coringas com horário (a lista de coringas vem da busca compartilhada com o clássico).
+ * @version 1.10.0
+ *   1.10.0 - 2026-12-04 - Botão Atualizar na barra do topo (também no período) e ações de atalho "Atualizar os dados" e
+ *                         "Abrir no celular", como no relatório clássico.
  * Histórico completo das versões: CHANGELOG.md no repositório.
  * Usa o motor (ENG) para os dados reais e o ao vivo. Cada tema só posiciona e estiliza os blocos
  * (ids): #kpis, #tipos, #pagtos, #caixas, #horas, #produtos, #conv, #vends, #cab, #feed, #rod,
- * #filtros, os botões [data-aba] e o botão #btnTema. */
+ * #filtros, os botões [data-aba] e os botões #btnTema, #btnAtualizar (criado aqui) e #btnCfg. */
 (function(){
   "use strict";
   const cfg = window.PAINEL_CFG || {};
@@ -745,6 +746,7 @@
     {v: "click:#aAjuda", r: "Ajuda de coringas"}, {v: "click:#aLimpar", r: "Limpar filtros"},
     {v: "click:#btnTema", r: "Abrir menu de temas"}, {v: "tema:proximo", r: "Próximo tema (alternar)"},
     {v: "tema:anterior", r: "Tema anterior"}, {v: "click:#btnModalPeriodo", r: "Gerar por período"},
+    {v: "click:#atualizar", r: "Atualizar os dados"}, {v: "click:#btnCelular", r: "Abrir no celular (QR code)"},
     {v: "radio:tipoBusca:todos", r: "Tipo: Todos"}, {v: "radio:tipoBusca:gerencial", r: "Tipo: Gerencial"},
     {v: "radio:tipoBusca:nfce", r: "Tipo: NFC-e"}, {v: "radio:tipoBusca:nfe", r: "Tipo: NF-e"}
   ];
@@ -1045,6 +1047,8 @@
     if (COPIA_ACAO[v]) { copiar(COPIA_ACAO[v]); return true; }
     if (v === "click:#aAjuda") { abrirAjuda(); return true; }
     if (v === "click:#btnModalPeriodo") { abrirPeriodo(); return true; }
+    if (v === "click:#atualizar") { atualizar(); return true; }
+    if (v === "click:#btnCelular") { abrirQr(); return true; }
     if (v === "click:#aLimpar") { const b = $("#btnLimpar"); if (b && !b.disabled) b.click(); return true; }
     if (v === "click:#aProibidos") { abrirEdCfg("", "proibidos"); return true; }
     if (v === "click:#btnTema") { abrirMenu(); return true; }
@@ -1215,12 +1219,42 @@
       if (b.dataset.qr === "copiar") { const u = j.J("#jQrUrl").textContent; if (u) { copiarTexto(u); E().toast("<b>Copiado</b> · Endereço do relatório: " + E().esc(u)); } }
       else mostrar(b.dataset.qr); });
   }
-  // Atualizar: refaz o relatório de hoje (mesma rota do botão Atualizar do clássico), sem recarregar a página.
+  // ── Atualizar (v1.10.0): lê o banco novamente, como o botão Atualizar do relatório clássico ──
+  // Hoje: /atualizar descarta o relatório de hoje guardado no servidor; período: /atualizar?i=&f=
+  // (servidor 2.36.0+) descarta só aquele período. Depois, o motor busca os dados novos sem
+  // recarregar a página (filtros, busca e rolagem ficam como estão). O botão fica girando até a
+  // carga terminar (PAINEL.carregou), com limite de 90 s.
+  const ehPeriodo = () => (E().FONTE || "/").indexOf("/periodo?") === 0;
+  let atualizando = 0;
+  function atualizarFim(){
+    atualizando = 0; const b = $("#btnAtualizar");
+    if (b) { b.disabled = false; b.classList.remove("girando"); b.removeAttribute("aria-busy"); }
+  }
   async function atualizar(){
-    const en = E();
-    if (/[?&]i=\d{4}-\d{2}-\d{2}/.test(location.search)) { en.toast("<b>Atualizar</b> · Este painel mostra um período. Use Gerar por período → Voltar para hoje."); return; }
-    try { await fetch("/atualizar", {cache: "no-store", credentials: "same-origin", redirect: "manual"}); } catch (e) {}
-    en.toast("<b>Atualizar</b> · Atualizando os dados de hoje…"); en.recarregarDados();
+    const en = E(); if (!en) return;
+    if (atualizando && Date.now() - atualizando < 90000) return;
+    atualizando = Date.now(); const b = $("#btnAtualizar"), meu = atualizando;
+    if (b) { b.disabled = true; b.classList.add("girando"); b.setAttribute("aria-busy", "true"); }
+    const per = ehPeriodo(), url = per ? "/atualizar" + en.FONTE.slice("/periodo".length) : "/atualizar";
+    let ok = true;
+    try { const r = await fetch(url, {cache: "no-store", credentials: "same-origin", redirect: "manual"}); ok = r.type === "opaqueredirect" || r.ok || (r.status >= 300 && r.status < 400); }
+    catch (e) { ok = false; }
+    if (!ok) { atualizarFim(); en.toast("<b>Atualizar</b> · Falha na conexão com o servidor. Tente novamente."); return; }
+    en.toast("<b>Atualizar</b> · " + (per ? "Atualizando os dados do período…" : "Atualizando os dados de hoje…"));
+    en.recarregarDados();
+    setTimeout(() => { if (atualizando === meu) atualizarFim(); }, 90000);
+  }
+  const ICO_ATU = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>';
+  // O botão entra na barra do topo de todos os painéis, logo antes de Configurações.
+  function botaoAtualizar(){
+    if ($("#btnAtualizar")) return;
+    const cfgB = $("#btnCfg"), nav = (cfgB && cfgB.parentNode) || $(".top .lk") || $(".lk"); if (!nav) return;
+    const b = document.createElement("button"); b.type = "button"; b.id = "btnAtualizar";
+    b.title = ehPeriodo() ? "Atualizar os dados deste período (lê o banco novamente)" : "Atualizar os dados de hoje (lê o banco novamente)";
+    b.setAttribute("aria-label", "Atualizar os dados");
+    b.innerHTML = ICO_ATU + '<span class="lkTxt">Atualizar</span>';
+    b.addEventListener("click", e => { e.stopPropagation(); atualizar(); });
+    nav.insertBefore(b, cfgB && cfgB.parentNode === nav ? cfgB : null);
   }
   // ── Duplicatas: as mesmas escolhas (salvas neste navegador) do relatório clássico ────────
   const ROT_ESC = {fiscal: d => "manter apenas " + window.BUSCA.duplicatas.rotDoc(d), todas: () => "manter as duas", gerencial: d => "manter apenas a " + window.BUSCA.duplicatas.rotOrigem(d)};
@@ -1298,7 +1332,8 @@
     const es = E().esc, dup = dupLista(), al = autoTodos.filter(a => a.nivel !== "info").length;
     const per = /[?&]i=\d{4}-\d{2}-\d{2}/.test(location.search);
     return `<button type="button" data-fer="periodo">Gerar por período</button>` +
-      (per ? `<button type="button" data-fer="hoje">Voltar para hoje</button>` : `<button type="button" data-fer="atualizar">Atualizar os dados de hoje</button>`) +
+      `<button type="button" data-fer="atualizar">${per ? "Atualizar os dados do período" : "Atualizar os dados de hoje"}</button>` +
+      (per ? `<button type="button" data-fer="hoje">Voltar para hoje</button>` : "") +
       `<button type="button" data-fer="qr" class="cfgSoPc">Abrir no celular (QR code)</button>` +
       (dup.todas.length ? `<button type="button" data-fer="dup">Duplicatas (${es(dup.todas.length)}${dup.pend.length ? ", " + es(dup.pend.length) + " pendente" + (dup.pend.length === 1 ? "" : "s") : ""})</button>` : "") +
       `<button type="button" data-fer="auto">Auto-teste${al ? " (" + es(al) + (al === 1 ? " alerta" : " alertas") + ")" : ""}</button>`;
@@ -1309,6 +1344,7 @@
   }
   // Dados novos (motor): auto-teste e, na primeira carga, as duplicatas pendentes (como no clássico).
   function carregou(dados){
+    if (atualizando) atualizarFim();
     autoCalcular(dados);
     if (dupRender) dupRender();
     if (!dupAuto) { dupAuto = true; if (dupLista().pend.length && !edAberta() && !janelaAberta() && !$("#ov.on")) setTimeout(() => abrirDuplicatas(""), 600); }
@@ -1354,7 +1390,7 @@
 
   function temaInit(){
     if (TM.atual && ehPainel(TM.atual)) salvarPainel(TM.atual); // o painel aberto passa a ser o escolhido
-    cfgInit(); teclasInit(); ferramentasInit();
+    cfgInit(); teclasInit(); ferramentasInit(); botaoAtualizar();
     const b = $("#btnTema"); if (!b) return;
     b.addEventListener("click", e => { e.stopPropagation(); if (menu && menu.classList.contains("on")) fecharMenu(); else abrirMenu(); });
     document.addEventListener("click", e => { if (menu && menu.classList.contains("on") && !menu.contains(e.target)) fecharMenu(); });

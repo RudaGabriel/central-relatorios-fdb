@@ -1,11 +1,11 @@
 /**
  * gerar-relatorio-html.js
- * @version 3.40.1
+ * @version 3.41.0
  * @author Ruda Gabriel
  * @description Gerador de relatório HTML (subprocesso spawnado pelo servidor). SOMENTE LEITURA.
  * @changelog (único, exclusivo desta versão — sem acumular histórico de versões anteriores)
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   3.40.1 - 2026-12-04 - Transação somente leitura correta no driver 0.x; texto de busca e vendedor conhecido sem duplicação.
+ *   3.41.0 - 2026-12-04 - Atualizar refaz o próprio período; ações de atalho "Atualizar os dados" e "Abrir no celular".
  */
 
 (function() {
@@ -13,7 +13,7 @@
     // Embutida no HTML gerado (comentário + atributo data-*) para rastreabilidade:
     // suporte técnico consegue identificar qual versão do script gerou um relatório
     // específico sem precisar abrir o gerar-relatorio-html.js.
-    const SCRIPT_VERSION = "3.40.1";
+    const SCRIPT_VERSION = "3.41.0";
     // Lista-mestra dos temas. id = valor de data-theme no HTML e de "fdb_theme" salvo no navegador;
     // ordem = ordem no menu e no "próximo tema". O CSS de cada id é o bloco [data-theme="id"] do <style>
     // (variáveis) mais, nos temas de estilo, as regras html[data-theme="id"] (forma: cantos, bordas,
@@ -3570,7 +3570,7 @@ tbody tr:hover .tdItemDesc { color: var(--danger, #e55); border-color: var(--dan
 <button id="proibidos" class="btn btnLabel btnProibidos" type="button" data-tip="Aplicar filtro [proibidos] — ocultar vendas com itens proibidos" aria-label="Filtrar proibidos"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>Proibidos</button>
 <button id="btnDuplicatas" class="btn btnLabel" type="button" style="display:none" data-tip="Ver gerenciais que foram automaticamente ocultadas nesta geração por já terem virado NFC-e/NF-e" aria-label="Ver duplicatas"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Duplicatas <span id="badgeDuplicatas" style="opacity:.75"></span></button>
 <button id="btnAutoteste" class="btn btnLabel" type="button" style="display:none" data-tip="Resultado do auto-teste desta atualização: totais, duplicidades e leitura do banco" aria-label="Ver auto-teste"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>Auto-teste <span id="badgeAutoteste" style="opacity:.85"></span></button>
-<button id="atualizar" class="btn btnLabel" type="button" data-tip="Recarregar relatório do dia atual" aria-label="Atualizar"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>Atualizar</button>
+<button id="atualizar" class="btn btnLabel" type="button" data-tip="Ler o banco novamente e atualizar este relatório" aria-label="Atualizar"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>Atualizar</button>
 <button id="btnCelular" class="btn btnLabel" type="button" data-tip="Abrir este relatório no celular: mostra um QR code para escanear com a câmera" aria-label="Abrir no celular (QR code)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>Celular</button>
 <button id="btnTema" class="btn btnLabel" type="button" data-tip="Escolher tema de cores" aria-label="Escolher tema de cores" aria-haspopup="menu" aria-expanded="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>Tema<svg class="tmChev" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
 <button id="btnModalPeriodo" class="btn btnLabel" type="button" data-tip="Gerar relatório para um intervalo de datas" aria-label="Gerar por período"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>Por período</button>
@@ -7464,6 +7464,8 @@ const ACOES_DISPONIVEIS = [
     { value: "tema:proximo",              label: "Próximo tema (alternar)" },
     { value: "tema:anterior",             label: "Tema anterior" },
     { value: "click:#btnModalPeriodo",    label: "Gerar por período" },
+    { value: "click:#atualizar",          label: "Atualizar os dados" },
+    { value: "click:#btnCelular",         label: "Abrir no celular (QR code)" },
     { value: "radio:tipoBusca:todos",     label: "Tipo: Todos" },
     { value: "radio:tipoBusca:gerencial", label: "Tipo: Gerencial" },
     { value: "radio:tipoBusca:nfce",      label: "Tipo: NFC-e" },
@@ -7532,8 +7534,15 @@ document.addEventListener("keydown", function _tpHandler(e) {
     toast("Atalho " + String(_entrada.tecla||""), _cmd || (_temAcao ? "Ação executada." : "Busca limpa."));
 });
 
+// Atualizar: no relatório de período, refaz o próprio período (/atualizar?i=&f=, servidor 2.36.0+);
+// nos demais, o de hoje.
 qs("#atualizar")?.addEventListener("click", () => {
-    window.location.href = "/atualizar";
+    let destino = "/atualizar";
+    try {
+        const p = new URLSearchParams(location.search), i = p.get("i") || "", f = p.get("f") || "", ok = v => /^\d{4}-\d{2}-\d{2}$/.test(v);
+        if (location.pathname === "/periodo" && ok(i) && ok(f)) destino = "/atualizar?i=" + encodeURIComponent(i) + "&f=" + encodeURIComponent(f);
+    } catch (_) {}
+    window.location.href = destino;
 });
 
 qs("#btnModalPeriodo")?.addEventListener("click", () => {

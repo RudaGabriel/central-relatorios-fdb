@@ -5,13 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.35.2
+ * @version 2.36.0
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.35.2 - 2026-12-04 - Nome do banco como xxx.FDB nas telas; a seleção do banco lista só os encontrados neste computador.
+ *   2.36.0 - 2026-12-04 - /atualizar?i=&f= refaz o relatório de um período (botão Atualizar dos painéis e do período).
  */
 
 
@@ -19,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.35.2";
+const SERVER_VERSION = "2.36.0";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -6947,7 +6947,23 @@ var server=http.createServer(function(req,res){
         res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});res.end(_htmlComAparelho(ent.html, req));return;
     }
 
-    // /atualizar
+    // /atualizar — sem parâmetros, refaz o relatório de hoje. Com ?i=AAAA-MM-DD&f=AAAA-MM-DD
+    // (botão Atualizar do relatório de período e dos painéis), refaz só aquele período e
+    // volta para ele. Uma geração do período já em andamento é mantida (os dados dela já
+    // são novos), e nunca se dispara mais de uma.
+    if(rota==="/atualizar" && (parsed.searchParams.has("i") || parsed.searchParams.has("f"))){
+        var _ai = String(parsed.searchParams.get("i") || "").trim(), _af = String(parsed.searchParams.get("f") || "").trim();
+        if (!_ai) _ai = _af;
+        if (!_af) _af = _ai;
+        var _isoAt = /^\d{4}-\d{2}-\d{2}$/;
+        if (!_isoAt.test(_ai) || !_isoAt.test(_af) || !_ehDataISOValida(_ai) || !_ehDataISOValida(_af) || _ai > _af) {
+            res.writeHead(302,{"Location":"/periodo"});res.end();return;
+        }
+        var _chAt = _ai + "|" + _af, _epAt = cache[_chAt];
+        if (_epAt && !_epAt.gerando && !_epAt.matando) delete cache[_chAt];
+        logDebug("Atualizando o período " + isoParaBR(_ai) + " a " + isoParaBR(_af) + "...");
+        res.writeHead(302,{"Location":"/periodo?i=" + encodeURIComponent(_ai) + "&f=" + encodeURIComponent(_af)});res.end();return;
+    }
     if(rota==="/atualizar"){
         logDebug("Atualizando "+isoParaBR(hoje())+"...");
         var _dhAtual = hoje();

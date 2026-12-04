@@ -1,8 +1,8 @@
 /* paineis/motor.js — Central de Relatórios FDB · motor dos painéis de tela única (dados reais, somente leitura).
- * @version 1.5.0
- *   1.5.0 - 2026-11-18 - Duplicatas com as escolhas salvas do relatório clássico, recarga silenciosa dos dados
- *                        (recarregarDados), comandos da bandeja (Configurações, Gerar por período) e botão
- *                        de fechar do detalhe com ícone SVG.
+ * @version 1.6.0
+ *   1.6.0 - 2026-12-04 - Como no relatório clássico: avisos de correção de horário, conferência de reserva pelo
+ *                        /api/status (venda nova mesmo sem a conexão em tempo real), aviso de servidor fora do ar
+ *                        com retomada automática e erros da tela registrados no relatorio.log.
  * Histórico completo das versões: CHANGELOG.md no repositório.
  * Nada aqui escreve no banco: as páginas só leem o que o servidor já entrega ao relatório. */
 (function(){
@@ -249,15 +249,19 @@
   function aviso(txt){ const a = $("#estado"); if (a) { a.textContent = txt; a.style.display = txt ? "" : "none"; } }
   // silencioso: recarga pedida pelo próprio painel (escolha de duplicata, Atualizar) — as vendas que
   // entram por causa dela não contam como "venda nova" (sem aviso e sem recarregar a página).
+  // inicioCarga: instante (relógio deste aparelho) em que começou a última carga bem-sucedida;
+  // a conferência pelo /api/status compara a última mudança do servidor com ele.
+  let inicioCarga = 0;
   async function carregar(silencioso){
     if (carregando) return; carregando = true;
+    const inicio = Date.now();
     try {
       const r = await fetch(FONTE, {cache: "no-store", credentials: "same-origin"});
       const txt = await r.text();
       const m = /<script id="dados" type="application\/json">([\s\S]*?)<\/script>/.exec(txt);
       if (!m) { aviso(FONTE === "/" ? "Gerando o relatório de hoje… aguarde." : "Gerando o relatório do período… aguarde."); setTimeout(() => { carregando = false; carregar(); }, Math.min(8000, 1500 + 500 * tentativas++)); return; }
       tentativas = 0; aviso("");
-      DADOS = JSON.parse(m[1]); dataISO = String(DADOS.data || "");
+      DADOS = JSON.parse(m[1]); inicioCarga = inicio; dataISO = String(DADOS.data || "");
       if (window.BUSCA) { try { BUSCA.indexar(DADOS); proibidosIniciais(); } catch (e) {} }
       // Duplicatas: as mesmas escolhas salvas do relatório clássico (manter as duas, só o documento
       // final ou só a gerencial) valem aqui antes de montar a lista.
@@ -282,13 +286,16 @@
     }
     carregando = false;
   }
+  // Mudança detectada (SSE "reload" ou conferência pelo /api/status). "Recarregar ao detectar
+  // mudanças" (Configurações → Atualização, como no clássico): ligado, recarrega como F5;
+  // desligado, só traz as vendas novas, sem recarregar.
+  function mudou(){ if (window.PAINEL && PAINEL.recarregar && PAINEL.recarregar()) { location.reload(); return; } carregar(); }
+  let sseOk = false;
   function aoVivo(){
     let es = null, tent = 0;
     const con = () => { try { es = new EventSource("/api/events");
       es.onmessage = ev => { try { const d = JSON.parse(ev.data);
-        // "Recarregar ao detectar mudanças" (Configurações → Atualização, como no clássico):
-        // ligado, recarrega como F5; desligado, só traz as vendas novas, sem recarregar.
-        if (d.type === "reload") { if (window.PAINEL && PAINEL.recarregar && PAINEL.recarregar()) { location.reload(); return; } carregar(); }
+        if (d.type === "reload") mudou();
         // Controle remoto (api.ps1): troca de tema, navegação e aviso nas telas abertas.
         else if (d.type === "tema" && d.id) { if (window.PAINEL_TEMA) window.PAINEL_TEMA.aplicar(String(d.id), true); }
         // Bandeja → Configurações ou Gerar por período: abre a janela no painel, como no clássico.
@@ -299,12 +306,67 @@
         else if (d.type === "fotos") { if (window.PAINEL && PAINEL.fotosMudaram) PAINEL.fotosMudaram(); }
         else if (d.type === "encerrando") aviso(d.reiniciando ? "O servidor está reiniciando — reconectando…" : "O servidor de relatórios foi encerrado.");
       } catch (e) {} };
-      es.onopen = () => { tent = 0; const a = $("#estado"); if (a && /^O servidor/.test(a.textContent)) aviso(""); };
-      es.onerror = () => { try { es.close(); } catch (e) {} tent++; setTimeout(con, Math.min(30000, 2000 * tent)); };
+      // Reconectou depois de uma queda: as vendas do intervalo são buscadas na hora.
+      es.onopen = () => { const voltou = tent > 0; tent = 0; sseOk = true; const a = $("#estado"); if (a && /^(O servidor|Sem conexão)/.test(a.textContent)) aviso(""); if (voltou && !primeira) carregar(); };
+      es.onerror = () => { sseOk = false; try { es.close(); } catch (e) {} tent++; setTimeout(con, Math.min(30000, 2000 * tent)); };
     } catch (e) { setTimeout(con, 5000); } };
     con();
     setInterval(carregar, 60000); // reserva: confere a cada minuto
+    statusInit();
   }
+
+  // ── Conferência pelo /api/status (como o relatório clássico) ────────────────
+  // A cada 2,5 s com a aba visível (5 s oculta): mostra os avisos de correção de horário (o
+  // servidor os guarda por poucos segundos), percebe venda nova mesmo quando a conexão em tempo
+  // real (SSE) não funciona na rede e avisa quando o servidor sai do ar, retomando ao voltar.
+  function statusInit(){
+    let ultSeq = 0, erroDesde = 0, fora = false, ult = 0, ocupado = false;
+    const hoje = FONTE === "/";
+    const conferir = async () => {
+      if (ocupado) return; ocupado = true;
+      try {
+        const r = await fetch("/api/status", {cache: "no-store", credentials: "same-origin"});
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        const d = await r.json(), agora = Date.now();
+        erroDesde = 0;
+        if (fora) { fora = false; const a = $("#estado"); if (a && /^(O servidor|Sem conexão)/.test(a.textContent)) aviso(""); mudou(); return; }
+        let recarregar = false;
+        if (d && Array.isArray(d.correcoes)) d.correcoes.forEach(c => {
+          const sq = Number(c && c.seq) || 0; if (sq && sq <= ultSeq) return; if (sq) ultSeq = sq;
+          if (c && c.msg) toast("<b>Horário corrigido na tela</b> · " + esc(String(c.msg).slice(0, 300)));
+          if (c && c.reload) recarregar = true;
+        });
+        // Última mudança no servidor (changeTs, relógio do servidor) convertida para o relógio
+        // deste aparelho com o desvio informado em "agora".
+        if (hoje && !carregando && !primeira && d && typeof d.changeTs === "number" && typeof d.agora === "number" && isFinite(d.agora)) {
+          const mudouEm = d.changeTs - (d.agora - agora);
+          if (mudouEm > inicioCarga) recarregar = true;
+        }
+        if (recarregar && hoje) mudou();
+      } catch (e) {
+        if (!erroDesde) erroDesde = Date.now();
+        else if (!fora && Date.now() - erroDesde > 4000) { fora = true; aviso("Sem conexão com o servidor de relatórios — os dados desta tela deixaram de ser atualizados. Tentando novamente…"); }
+      } finally { ocupado = false; }
+    };
+    setInterval(() => { const a = Date.now(); if (a - ult < (document.hidden ? 5000 : 2500) - 50) return; ult = a; conferir(); }, 500);
+  }
+
+  // ── Erros da tela no relatorio.log (como no relatório clássico) ─────────────
+  // No máximo 20 por página; erros de extensões do navegador são ignorados.
+  (function(){
+    let n = 0;
+    const deExtensao = t => /(chrome|moz|safari|edge)-extension:|webkit-masked-url:/i.test(String(t || ""));
+    const enviar = o => { if (++n > 20) return;
+      try { fetch("/api/log-error", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(o), credentials: "same-origin", keepalive: true}).catch(() => {}); } catch (e) {} };
+    addEventListener("error", e => {
+      if (!e || !e.message || deExtensao(e.filename) || deExtensao(e.error && e.error.stack)) return;
+      enviar({msg: "[painel] " + String(e.message), src: String(e.filename || ""), line: e.lineno, col: e.colno, stack: e.error && e.error.stack ? String(e.error.stack).slice(0, 2000) : ""});
+    });
+    addEventListener("unhandledrejection", ev => {
+      const r = ev && ev.reason; if (deExtensao(r && r.stack)) return;
+      enviar({msg: "[painel] UnhandledRejection: " + String((r && r.message) || r), stack: r && r.stack ? String(r.stack).slice(0, 2000) : ""});
+    });
+  })();
 
   // ── Controle de desempenho (Automático / Completo / Leve) ───────────────────
   function controlePerf(){

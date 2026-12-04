@@ -1,8 +1,6 @@
 /* paineis/base.css — Central de Relatórios FDB · estrutura comum dos painéis de tela única.
-   @version 1.12.0
-     1.12.0 - 2026-11-19 - Botões do topo da lista de vendas só com o ícone quando falta espaço (lista estreita ou
-                           filtros ativos), sem cortar "Limpar filtros" e sempre alinhados à direita; etiquetas de filtro em uma
-                           linha, com reticências quando longas.
+   @version 1.13.0
+     1.13.0 - 2026-12-04 - Botão Atualizar na barra do topo, com o ícone girando enquanto os dados novos chegam.
    Histórico completo das versões: CHANGELOG.md no repositório.
    Cores e relevo vêm de cada tema (variáveis --bg, --pn, --tx, --mu, --ln, --ac, --hv, --sel). */
 *{box-sizing:border-box;margin:0;padding:0}
@@ -151,8 +149,13 @@ button{font:inherit;color:inherit}
 
 /* Menu Tema (duas categorias: painéis de tela única e temas clássicos) */
 .lk button{border:0;background:none;color:inherit;font:inherit}
-#btnTema,#btnCfg{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
-#btnCfg .ic{width:15px;height:15px;flex:none}
+#btnTema,#btnCfg,#btnAtualizar{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+#btnCfg .ic,#btnAtualizar .ic{width:15px;height:15px;flex:none}
+#btnAtualizar:disabled{cursor:progress;opacity:.75}
+#btnAtualizar.girando .ic{animation:atuGira .9s linear infinite}
+html[data-perf="leve"] #btnAtualizar.girando .ic{animation-duration:1.6s}
+@media (prefers-reduced-motion:reduce){#btnAtualizar.girando .ic{animation:none}}
+@keyframes atuGira{to{transform:rotate(360deg)}}
 #btnCfg[aria-expanded="true"] .ic{transform:rotate(45deg)}#btnCfg .ic{transition:transform .25s}
 #btnTema svg{width:11px;height:11px;transition:transform .18s}
 #btnTema[aria-expanded="true"] svg{transform:rotate(180deg)}

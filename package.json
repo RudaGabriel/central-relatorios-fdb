@@ -6,7 +6,8 @@
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "test": "node --test --test-concurrency=1 test/*.test.js",
-    "lint": "node scripts/lint.js"
+    "lint": "node scripts/lint.js",
+    "capturas": "node scripts/capturas.js"
   },
   "engines": {
     "node": ">=18"

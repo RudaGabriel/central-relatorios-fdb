@@ -37,7 +37,7 @@ Ela roda em segundo plano no Windows, com ícone na bandeja: inicia com o comput
 
 | Busca com coringas | Relatório clássico no celular | PIN de acesso (opcional) |
 |---|---|---|
-| ![Janela de ajuda com os coringas da busca: valores, horários, campos e exclusões](docs/capturas/busca-coringas.png) | <img src="docs/capturas/classico-celular.png" alt="Relatório clássico no celular, com cartões compactos e a barra fixa de ações" width="220"> | <img src="docs/capturas/pin.png" alt="Página para digitar o PIN de acesso, exibida aos aparelhos da rede quando o PIN está ligado" width="220"> |
+| ![Janela de ajuda com os coringas da busca: exclusões por colchetes e filtros por valor](docs/capturas/busca-coringas.png) | <img src="docs/capturas/classico-celular.png" alt="Relatório clássico no celular, com cartões compactos e a barra fixa de ações" width="220"> | <img src="docs/capturas/pin.png" alt="Página para digitar o PIN de acesso, exibida aos aparelhos da rede quando o PIN está ligado" width="220"> |
 
 As capturas usam dados fictícios e são geradas pelo próprio projeto (`npm run capturas`).
 
@@ -524,7 +524,7 @@ Os testes rodam **sem Firebird real**: um banco simulado em `test/mock-firebird`
 ```bash
 npm test          # 47 testes (Node.js 22 ou superior)
 npm run lint      # verificação estática, sem dependências
-npm run capturas  # refaz as imagens deste README com dados fictícios
+npm run capturas  # refaz as imagens deste README com dados fictícios (requer o Playwright: npm install --no-save playwright && npx playwright install chromium)
 ```
 
 - **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 47 testes cobrem a garantia de somente leitura, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip, o PIN de acesso e os painéis de tela única. Alguns testes de horário são pulados de propósito logo depois da meia-noite.

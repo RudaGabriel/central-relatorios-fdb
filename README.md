@@ -6,7 +6,7 @@
 
 **Criado e mantido por Ruda Gabriel**
 
-<img alt="servidor: v2.34.0" src="https://img.shields.io/badge/servidor-v2.34.0-2563EB?style=flat">
+<img alt="servidor: v2.35.0" src="https://img.shields.io/badge/servidor-v2.35.0-2563EB?style=flat">
 <img alt="gerador: v3.40.0" src="https://img.shields.io/badge/gerador-v3.40.0-2563EB?style=flat">
 <img alt="bandeja: v1.9.2" src="https://img.shields.io/badge/bandeja-v1.9.2-2563EB?style=flat">
 <img alt="plataforma: Windows 10 | 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nd2hpdGUnPjxyZWN0IHg9JzMnIHk9JzMnIHdpZHRoPSc4JyBoZWlnaHQ9JzgnLz48cmVjdCB4PScxMycgeT0nMycgd2lkdGg9JzgnIGhlaWdodD0nOCcvPjxyZWN0IHg9JzMnIHk9JzEzJyB3aWR0aD0nOCcgaGVpZ2h0PSc4Jy8%2BPHJlY3QgeD0nMTMnIHk9JzEzJyB3aWR0aD0nOCcgaGVpZ2h0PSc4Jy8%2BPC9zdmc%2B&logoColor=white">
@@ -189,6 +189,8 @@ Só são tocados processos `node`, `powershell`, `wscript` e `cscript` que citam
 - **Abrir no celular:** clique em **Celular** no topo do relatório (ou na bandeja → *Abrir no celular*) e aponte a câmera para o QR code. O celular precisa estar no **mesmo Wi-Fi**. O endereço é sempre o IP da máquina na rede (`http://IP:7734/`), e o QR code é gerado pelo próprio sistema, sem internet.
 - **Layout próprio:** a página rola inteira, cartões compactos, badges em pares "nome: valor", barra fixa com **Copiar** (todas as opções de cópia), **Vendas** (vai para a lista) e **Mais**.
 - **Quem está conectado:** cada celular ou computador que abre o relatório aparece no log (`[CONEXAO]`) e na janela *Dispositivos conectados* da bandeja — tipo, modelo, sistema, navegador, IP, **nome do aparelho** (e o apelido, se tiver), preferências e rotas acessadas.
+- **PIN de acesso (opcional):** com `pinAcesso` preenchido no `config.json`, cada celular ou computador da rede pede o PIN na primeira vez e depois lembra dele. O computador do servidor nunca pede. Sem PIN, tudo funciona como antes.
+- **Menos dados no celular:** as páginas saem compactadas (gzip) e, com a aba em segundo plano, o relatório consulta o servidor com menos frequência.
 - **Fora da loja** e **preferências por aparelho**: veja [Acesso fora da loja](#fora) e [Preferências de cada aparelho](#aparelhos).
 
 <details>
@@ -296,8 +298,9 @@ A maior parte pode ser editada pela própria tela (**Configurações**), no comp
 | `porta` | `7734` | Porta HTTP |
 | `fdbPath` / `fbHost` | automático | Caminho do `SMALL.FDB` e host do Firebird (salvos ao encontrar o banco) |
 | `fbUser` / `fbPass` | `SYSDBA` / `masterkey` | Credenciais do Firebird (passadas por variável de ambiente, nunca pela linha de comando) |
+| `pinAcesso` | `""` | PIN de acesso opcional, de 4 a 12 dígitos. Vazio: sem PIN. Com PIN, cada celular ou computador da rede digita o PIN uma vez; o computador do servidor não precisa. Vale ao reiniciar o servidor |
 | `maquinaIP` | automático | IP desta máquina na rede (atualizado a cada início) |
-| `pollInterval` | `100` | Verificação de reserva do navegador (ms, mín. 100) |
+| `pollInterval` | `100` | Verificação de reserva do navegador (ms, mín. 100). Com a aba oculta, no máximo uma verificação a cada 5 s |
 | `spawnTimeoutMs` | `120000` | Tempo máximo de geração (30 s a 600 s) — aumente para períodos longos |
 | `toastDuration` | `5000` | Duração dos avisos na tela (ms) — padrão; cada aparelho pode ter a sua |
 | `janelaCorrecaoHoraMin` | `180` | Janela da correção de horário, de 5 a 720 min ([detalhes](#horario)) |
@@ -330,6 +333,7 @@ Verificado num Firebird 3 em uso: milhares de transações observadas em `MON$TR
 - Log de erros do navegador **sem quebras de linha forjáveis**.
 - Reinício remoto, leitura do log, lista de dispositivos e abertura de programas **só da rede local** (inclui a rede privada do Tailscale). Programas: pela rede só se escolhe **um nome** da lista do `config.json` — nunca caminho ou comando livre.
 - Configurações do sistema, troca do banco e do ícone **só do computador do servidor**; os outros aparelhos mudam só as próprias preferências.
+- **PIN de acesso** opcional (`pinAcesso`): aparelhos da rede precisam do PIN; cookie protegido (`HttpOnly`), bloqueio temporário após 10 tentativas erradas e comparação em tempo constante. PIN preenchido de forma inválida bloqueia o acesso pela rede, em vez de deixá-lo aberto.
 - Pedido que chega por **túnel ou proxy** nesta máquina (`X-Forwarded-For`, `CF-Connecting-IP` etc.) nunca é tratado como o computador do servidor nem como rede local.
 - Gravação **atômica** de `config.json`, cache de horas e relatórios.
 - O instalador do Node.js confere o **SHA-256** oficial (ou a assinatura digital) antes de executar.
@@ -456,6 +460,7 @@ Tudo responde na porta configurada (padrão `7734`). O **`api.ps1`** (PowerShell
 | `/config` · `/selecionar-fdb` | GET | Páginas de configurações e de seleção do banco |
 | `/qr` · `/qr.svg` · `/api/qr` | GET | QR code do endereço desta máquina na rede (página, imagem, texto); `/qr.svg?externo=1` (nome) ou `?externo=ip` (IP) e os campos `externo`/`externoNome`/`externoIP` de `/api/qr` = endereço do Tailscale (com o nome MagicDNS, fixo) |
 | `/pronto?k=CHAVE` | GET | Estado de uma geração em andamento |
+| `/entrar` | GET/POST | Página do PIN de acesso (só quando `pinAcesso` está preenchido) |
 | `/api/status` | GET | Quantidade e total do dia, por tipo, avisos de correção, momento da última mudança (`changeTs`) e horário do servidor (`agora`) |
 | `/api/db-status` | GET | Estado da conexão com o banco |
 | `/api/events` | GET | Fluxo SSE (tempo real) |
@@ -518,8 +523,8 @@ Uma única biblioteca externa — o resto é do próprio Node.js, do Windows ou 
 
 | Parte | Tecnologia | Para quê |
 |---|---|---|
-| Servidor e gerador | **Node.js 18+** (módulos nativos `http`, `child_process`, `fs`, `crypto`, `dns`, `dgram`, `net`, `os`) | Servidor HTTP/SSE, geração em subprocesso, cookie dos aparelhos, nome dos aparelhos (mDNS/NetBIOS/DNS), detecção do banco na rede |
-| Banco | **[node-firebird](https://www.npmjs.com/package/node-firebird)** — única dependência externa, instalada automaticamente | Leitura do Firebird do PDV, só em transações somente leitura |
+| Servidor e gerador | **Node.js 18+** (módulos nativos `http`, `child_process`, `fs`, `crypto`, `dns`, `dgram`, `net`, `os`, `zlib`) | Servidor HTTP/SSE, compressão gzip, geração em subprocesso, cookie dos aparelhos e do PIN de acesso, nome dos aparelhos (mDNS/NetBIOS/DNS), detecção do banco na rede |
+| Banco | **[node-firebird](https://www.npmjs.com/package/node-firebird)** 2.21.0 — única dependência externa, com a versão fixada no `package.json` e no `package-lock.json`, instalada automaticamente | Leitura do Firebird do PDV, só em transações somente leitura |
 | Tela do relatório | **HTML5, CSS e JavaScript** puros (sem framework) | Interface, temas, busca, painel detalhado, atualização sem recarregar |
 | Tempo real | **SSE** (Server-Sent Events) + polling HTTP de reserva | Aviso de venda nova em menos de um segundo |
 | Gráficos e ícones | **SVG** gerado pelo próprio sistema; ícones no estilo **Lucide** embutidos | Painel detalhado, botões e menu da bandeja |
@@ -589,6 +594,8 @@ No Windows: duplo clique em **`test\executar-testes.bat`**. Os 42 testes cobrem 
 | Sintoma | O que fazer |
 |---|---|
 | "Banco de dados não encontrado" | Escolha o `SMALL.FDB` na página ou pela bandeja; confira se o Firebird está rodando (porta 3050) |
+| O celular ou outro computador pede um PIN | O `pinAcesso` está preenchido no `config.json`: digite o PIN (pergunte a quem administra o sistema). Para tirar o PIN, deixe `"pinAcesso": ""` e reinicie o servidor pela bandeja |
+| A página do PIN diz que ele está configurado de forma inválida | Use de 4 a 12 dígitos em `pinAcesso` no `config.json` e reinicie o servidor |
 | "Falha ao conectar" / senha incorreta | Ajuste `fbUser` e `fbPass` no `config.json` e reinicie pela bandeja |
 | Outro computador ou celular não abre | Mesmo Wi-Fi/rede? Porta 7734 no firewall (rode o instalador como administrador); confira o IP em *Ferramentas → Informações* |
 | Celular não abre fora da loja | App Tailscale ligado e na mesma conta? No computador, o Tailscale está conectado ("Run unattended")? Use o QR da aba *Fora da loja*. O nome não abre? Tente o IP mostrado logo abaixo e confira se o MagicDNS está ligado no painel |

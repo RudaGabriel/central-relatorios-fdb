@@ -7,7 +7,7 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.34.0 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.35.0 |
 | [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.40.0 |
 | [`api.ps1`](#apips1) | 1.8.0 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.2 |
@@ -18,7 +18,7 @@ Versões em uso hoje:
 | [`remover-inicializacao.bat`](#remover-inicializacaobat) | 1.0.1 |
 | [`_remover-inicializacao.ps1`](#_remover-inicializacaops1) | 1.2.0 |
 | [`_instalar-node.ps1`](#_instalar-nodeps1) | 1.3.0 |
-| [`node-firebird.bat`](#node-firebirdbat) | 1.1.1 |
+| [`node-firebird.bat`](#node-firebirdbat) | 1.2.0 |
 | [`gerar_relatorio_do_dia.bat`](#gerar_relatorio_do_diabat) | 1.4.2 |
 | [`gerar_relatorio_por_data.bat`](#gerar_relatorio_por_databat) | 1.5.0 |
 | [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.0 |
@@ -41,6 +41,17 @@ Versões em uso hoje:
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.35.0 — 2026-12-04
+
+**PIN de acesso opcional.** Com `pinAcesso` preenchido no `config.json` (de 4 a 12 dígitos), cada celular ou computador da rede digita o PIN uma vez, na página `/entrar`, e passa a ser reconhecido por um cookie protegido (`HttpOnly`, válido por um ano ou até o PIN mudar). O computador do servidor nunca pede o PIN, para a bandeja e os scripts continuarem funcionando; um pedido que chega por túnel ou proxy conta como rede. Depois de 10 tentativas erradas, o IP fica bloqueado por 10 minutos. Um PIN preenchido de forma inválida bloqueia o acesso pela rede e a página explica o motivo, em vez de deixar o sistema aberto. Sem `pinAcesso`, nada muda.
+
+**Menos dados e menos bateria no celular.**
+
+- Respostas de texto (HTML, JSON, JavaScript, CSS e SVG) com 1 KB ou mais saem compactadas com gzip quando o navegador aceita. Num painel de teste, a página passou de 271 KB para 81 KB. Respostas em fluxo (SSE), imagens e respostas pequenas seguem como antes.
+- Com a aba oculta (celular com a tela apagada, outra aba aberta), o relatório clássico consulta o servidor no máximo a cada 5 segundos. Visível, o ritmo continua o do `pollInterval`.
+
+**Correção.** Com o driver `node-firebird` 0.x, a transação de leitura era montada só com o isolamento (`[15, 17]`), sem o byte de versão nem o modo somente leitura, e o Firebird a recusava. Agora vai completa: versão, somente leitura, sem espera, READ COMMITTED e rec_version. Os drivers 1.x e 2.x já recebiam a transação certa e não mudam.
 
 ### 2.34.0 — 2026-11-18
 
@@ -1401,6 +1412,10 @@ Instalador do Node.js.
 ## `node-firebird.bat`
 
 Instalador do node-firebird.
+
+### 1.2.0 — 2026-12-04
+
+O `node-firebird` passa a ser instalado na versão fixa **2.21.0**, a mesma declarada no `package.json` e no `package-lock.json`, com `--no-save` para não alterar arquivos da pasta. Antes, cada instalação recebia a versão mais nova disponível no momento. Quando o módulo já existe, a instalação continua sendo pulada; as máquinas que já funcionam não são atualizadas à força.
 
 ### 1.1.1 — 2026-08-08 05:10
 

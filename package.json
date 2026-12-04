@@ -5,7 +5,8 @@
   "author": "Ruda Gabriel",
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
-    "test": "node --test test/relatorio.test.js"
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "lint": "node scripts/lint.js"
   },
   "engines": {
     "node": ">=18"

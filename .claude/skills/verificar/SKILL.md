@@ -9,8 +9,8 @@ Use esta skill antes de dar qualquer tarefa por concluída.
 
 ## Passos
 
-1. Rode os testes do projeto. Se não houver testes, diga isso explicitamente.
-2. Rode o lint ou o formatador do projeto. Se não houver, diga isso explicitamente e use `node --check` nos arquivos JavaScript alterados.
+1. Rode os testes do projeto: `npm test` (Node.js 22 ou superior).
+2. Rode o lint do projeto: `npm run lint`. Ele precisa terminar com "0 problemas".
 3. Releia cada arquivo alterado e compare com o pedido original, ponto por ponto.
 4. Se algo falhar, corrija a causa (não só o sintoma) e volte ao passo 1.
 5. Só entregue quando tudo passar. Inclua um resumo do que foi conferido e do que ficou pendente.

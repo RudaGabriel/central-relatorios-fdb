@@ -8,7 +8,7 @@ Versões em uso hoje:
 | Arquivo | Versão |
 |---|---|
 | [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.35.0 |
-| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.40.0 |
+| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.40.1 |
 | [`api.ps1`](#apips1) | 1.8.0 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.2 |
 | [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.1 |
@@ -22,7 +22,7 @@ Versões em uso hoje:
 | [`gerar_relatorio_do_dia.bat`](#gerar_relatorio_do_diabat) | 1.4.3 |
 | [`gerar_relatorio_por_data.bat`](#gerar_relatorio_por_databat) | 1.5.1 |
 | [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.1 |
-| [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.0.0 |
+| [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.5.0 |
 | [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.9.2 |
@@ -431,6 +431,13 @@ Antes o servidor gravava o número cru do banco ("061449") e o gerador "61449" �
 ## `gerar-relatorio-html.js`
 
 Gerador do relatório.
+
+### 3.40.1 — 2026-12-04
+
+Sem mudança na tela.
+
+- **Correção:** com o driver `node-firebird` 0.x, a transação de leitura ia só com o isolamento (`[15, 17]`), sem o byte de versão nem o modo somente leitura, e o Firebird a recusava. Agora vai completa (versão, somente leitura, sem espera, READ COMMITTED e rec_version). Os drivers 1.x e 2.x não mudam.
+- **Sem duplicação:** o texto de busca de cada venda passa a sair de uma função única (`textoBusca`), usada pela lista e pelo painel de duplicatas, e a regra de "vendedor conhecido" das reconciliações de documentos fiscais passa a ser uma só. O resultado é o mesmo de antes.
 
 ### 3.40.0 — 2026-11-30
 
@@ -1498,6 +1505,10 @@ Estes arquivos estavam com LF puro; funcionavam porque so' usam "goto", mas "cal
 ## `test/executar-testes.bat`
 
 Atalho do Windows para rodar os testes automáticos (`npm test`) com o Firebird simulado.
+
+### 1.1.0 — 2026-12-04
+
+Os testes foram divididos em vários arquivos (`test/*.test.js`, com os auxiliares em `test/apoio.js`). O atalho roda todos, um arquivo por vez (`--test-concurrency=1`), e passa a exigir o Node.js 22 ou superior, o mesmo que o instalador instala. Mantém CRLF.
 
 ### 1.0.0 — 2026-10-05 22:15
 

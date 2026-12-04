@@ -58,7 +58,7 @@
 
 Antes de entregar qualquer tarefa: 1) rode os testes e o lint; 2) releia o que mudou e compare com o pedido; 3) se algo falhar, corrija e verifique novamente; 4) só entregue quando tudo passar, com um resumo do que foi conferido.
 
-O projeto ainda não tem lint configurado. Até que tenha, use `node --check` nos arquivos JavaScript alterados e informe no resumo que não há lint.
+O lint é `npm run lint` (`scripts/lint.js`, sem dependências): sintaxe de todo JavaScript, arquivos do Windows 100% ASCII, CRLF nos `.bat`/`.vbs`, ausência de emojis e `config.json` sem usuário e senha do banco. Os testes são `npm test` (Node.js 22+), divididos por assunto em `test/*.test.js`. Os dois rodam também no GitHub a cada envio (`.github/workflows/testes.yml`).
 
 ## Delegação entre modelos (pedido do dono do repositório)
 

@@ -1,0 +1,162 @@
+"use strict";
+// Testes dos painéis de tela única (pasta paineis/): rotas do servidor, catálogo de temas
+// e menu Tema do gerador (auxiliares em test/apoio.js).
+// Uso: npm test (todos os arquivos) ou node --test test/paineis.test.js (somente este).
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("node:fs");
+const path = require("node:path");
+const { RAIZ_PROJETO, montarPasta, gerar, iniciarServidor } = require("./apoio");
+
+test("servidor: painéis de tela única — /painel/<id>/ só da lista; /demos leva para /painel/; temas nas duas categorias", { timeout: 60000 }, async () => {
+    const dir = montarPasta();
+    const srv = await iniciarServidor(dir);
+    try {
+        const get = (u) => fetch(srv.base + u, { redirect: "manual" });
+        const cat = JSON.parse(fs.readFileSync(path.join(RAIZ_PROJETO, "paineis", "temas.json"), "utf8"));
+        for (const p of cat.paineis) {
+            const r = await get("/painel/" + p.id + "/");
+            assert.strictEqual(r.status, 200, "painel " + p.id);
+            const html = await r.text();
+            assert.doesNotMatch(html, /<!--(COMUM|CORPO|MOTOR)-->/, "marcadores substituídos em " + p.id);
+            assert.match(html, /window\.FDB_TEMAS=\{"atual":"/, "lista de temas embutida em " + p.id);
+            const info = JSON.parse(html.match(/window\.FDB_TEMAS=(\{[\s\S]*?\});<\/script>/)[1]);
+            assert.strictEqual(info.atual, p.id);
+            assert.match(String(info.srv), /^\d+\.\d+\.\d+$/, "versão do servidor para os painéis (avisar quando é preciso reiniciar)");
+            assert.deepStrictEqual(info.classicos.map(t => t.id), ["ultra-dark", "light", "hud", "indigo", "executivo", "ambar", "brasa"], "temas clássicos intactos");
+            assert.strictEqual(info.paineis.length, cat.paineis.length);
+            assert.match(html, /id="btnTema"/); assert.match(html, /id="btnCfg"/, "botão Configurações em " + p.id);
+            const cab = (html.match(/<header class="top[^"]*">[\s\S]*?<\/header>/) || [""])[0];
+            assert.ok(cab.length > 0, "cabeçalho encontrado em " + p.id);
+            assert.doesNotMatch(cab, /data-perf-ctl/, "desempenho fora do cabeçalho (fica em Configurações) em " + p.id);
+            assert.strictEqual(r.headers.get("cache-control"), "no-store");
+        }
+        let r = await get("/painel/relevo");
+        assert.strictEqual(r.status, 302, "sem barra no fim redireciona"); assert.match(r.headers.get("location") || "", /\/painel\/relevo\/$/);
+        r = await get("/painel/relevo?i=2026-01-01&f=2026-01-02");
+        assert.match(r.headers.get("location") || "", /\/painel\/relevo\/\?i=2026-01-01&f=2026-01-02$/, "o período é mantido");
+        r = await get("/painel/nao-existe/"); assert.strictEqual(r.status, 404);
+        r = await get("/painel/..%2Fconfig.json"); assert.strictEqual(r.status, 404, "nada fora da lista é entregue");
+        r = await get("/painel/"); assert.strictEqual(r.status, 200); assert.match(await r.text(), /fdb_painel/, "sem id: abre o painel salvo");
+        r = await get("/demos/"); assert.strictEqual(r.status, 301); assert.match(r.headers.get("location") || "", /\/painel\/$/);
+        r = await get("/demos/01-aurora/"); assert.strictEqual(r.status, 301);
+        // /api/temas: os 7 clássicos (como antes) + os painéis, cada um com a categoria.
+        const t = await (await fetch(srv.base + "/api/temas")).json();
+        assert.deepStrictEqual(t.temas.filter(x => x.categoria === "classico").map(x => x.id), ["ultra-dark", "light", "hud", "indigo", "executivo", "ambar", "brasa"]);
+        assert.deepStrictEqual(t.temas.filter(x => x.categoria === "painel").map(x => x.id), cat.paineis.map(p => p.id));
+        const rt = await (await fetch(srv.base + "/api/navigate/tema/vidro")).json();
+        assert.strictEqual(rt.ok, true, "tema remoto aceita um painel");
+    } finally { srv.parar(); }
+    // Sem a pasta "paineis": explica em vez de quebrar.
+    const dir2 = montarPasta();
+    fs.rmSync(path.join(dir2, "paineis"), { recursive: true, force: true });
+    const srv2 = await iniciarServidor(dir2);
+    try {
+        const r = await fetch(srv2.base + "/painel/relevo/", { redirect: "manual" });
+        assert.strictEqual(r.status, 404); assert.match(await r.text(), /Painéis indisponíveis/);
+        const t = await (await fetch(srv2.base + "/api/temas")).json();
+        assert.ok(t.temas.length === 7 && t.temas.every(x => x.categoria === "classico"), "só os temas clássicos");
+    } finally { srv2.parar(); }
+});
+
+test("servidor: painéis usam a MESMA busca e os mesmos proibidos do relatório clássico; nome da loja escapado", { timeout: 60000 }, async () => {
+    const dir = montarPasta({ appName: "Loja & <Teste>", proibidos: ["AREIA"] }, {
+        nfce: [
+            { numero: "700", hora: "10:00:00", modelo: 99, total: 40, vendedor: "VENDEDOR A" },
+            { numero: "701", hora: "10:10:00", modelo: 65, total: 120, vendedor: "VENDEDOR B" },
+            { numero: "702", hora: "10:20:00", modelo: 99, total: 15, vendedor: "VENDEDOR A" },
+            // Aguardando documento fiscal (TOTAL 0 com pagamento e itens): gerencial, não recebimento
+            { numero: "703", hora: "10:30:00", modelo: 99, total: 0, vendedor: "VENDEDOR B" },
+            { numero: "704", hora: "10:40:00", modelo: 99, total: 0, vendedor: "VENDEDOR B" }
+        ],
+        pagGer: [
+            { numero: "700", forma: "03 PIX", valor: 40 },
+            { numero: "701", forma: "01 DINHEIRO", valor: 120 },
+            { numero: "702", forma: "03 PIX", valor: 15 },
+            { numero: "703", forma: "04 Cartao CREDITO", valor: 99 },
+            { numero: "704", forma: "03 PIX", valor: 30 }
+        ],
+        alt: [
+            { pedido: "700", desc: "RACAO PREMIUM 10KG", qtd: 1, total: 40 },
+            { pedido: "702", desc: "AREIA SANITARIA 4KG", qtd: 1, total: 15 },
+            { pedido: "703", desc: "PRODUTO DE TESTE 75MG", qtd: 1, total: 99 }
+        ]
+    });
+    const dados = JSON.parse(gerar(dir).match(/<script id="dados" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+    const srv = await iniciarServidor(dir);
+    try {
+        const html = await (await fetch(srv.base + "/painel/relevo/")).text();
+        assert.doesNotMatch(html, /__NOME_LOJA__/, "marcador do nome da loja substituído");
+        assert.match(html, /<b>Loja &amp; &lt;Teste&gt;<\/b>/, "nome da loja declarado e escapado no cabeçalho");
+        assert.match(html, /<img src="\/logo-painel\.png"/, "logo dos painéis (logo próprio; sem ele, o ícone do sistema)");
+        const js = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(s => s.includes("window.BUSCA = {"));
+        assert.ok(js, "busca do relatório clássico embutida no painel");
+        const vm = require("node:vm"), mem = {};
+        const ctx = { window: {}, console, document: { getElementById: () => null }, localStorage: { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } } };
+        vm.createContext(ctx); vm.runInContext(js, ctx);
+        const B = ctx.window.BUSCA;
+        B.indexar(dados); B.proibidos(["AREIA"]);
+        assert.deepStrictEqual([...B.lista()], ["AREIA"]);
+        // Janela "Editar configurações" dos painéis: mesmo formato de proibidos do clássico e teclas de atalho.
+        const fp = B.formatar("A; B\nA\n- C");
+        assert.deepStrictEqual([...fp.lista], ["A", "B", "C"], "formato dos proibidos igual ao do clássico (separadores, repetidos e marcadores)");
+        assert.strictEqual(B.maxProibidos, 500, "limite de proibidos igual ao do servidor");
+        assert.match(html, /function abrirEdCfg\(/, "janela de configurações no painel");
+        assert.match(html, /function teclasInit\(/, "teclas de atalho no painel");
+        // Ferramentas do clássico nos painéis: cópias, coringas, duplicatas e auto-teste com o mesmo código.
+        assert.ok(B.copia && B.duplicatas && B.autoteste && Array.isArray(B.ajuda) && B.ajuda.length > 20, "ferramentas expostas na busca dos painéis");
+        const txtCopia = B.copia.texto(dados.vendas.filter(v => /^0*70[01]$/.test(String(v.numero))), false, "");
+        assert.match(txtCopia, /:\n/, "cópia agrupada por vendedor");
+        assert.match(html, /function abrirDuplicatas\(/); assert.match(html, /function abrirPeriodo\(/); assert.match(html, /function abrirQr\(/);
+        const conta = (q, tipo) => { const c = B.ctx(q, tipo || "todos", ""); return dados.vendas.filter((v, i) => B.passa(v, i, c)).length; };
+        const nums = (q, tipo) => { const c = B.ctx(q, tipo || "todos", ""); return dados.vendas.filter((v, k) => B.passa(v, k, c)).map(v => String(v.numero).replace(/^0+/, "")).sort(); };
+        assert.strictEqual(conta(""), 5, "sem busca: todas");
+        assert.strictEqual(conta("racao"), 1, "termo do item");
+        assert.strictEqual(conta("-racao"), 4, "exclusão");
+        assert.strictEqual(conta(">100"), 1, "valor maior que");
+        assert.deepStrictEqual(nums("[proibidos]"), ["700", "701", "703", "704"], "[proibidos] oculta só a venda com item proibido");
+        assert.deepStrictEqual(nums("[-proibidos]"), ["702"], "[-proibidos] isola a venda com item proibido");
+        // Aguardando documento fiscal (703): aparece como Gerencial de R$ 99,00, não como recebimento.
+        const v703 = dados.vendas.find(v => /^0*703$/.test(String(v.numero)));
+        assert.ok(v703 && v703.tipo === "gerencial" && v703.total === 99, "703 é venda gerencial");
+        assert.deepStrictEqual(nums("[proibidos]", "Gerencial"), ["700", "703", "704"], "[proibidos] + Gerencial (o recebimento 704 continua no filtro Gerencial, como no clássico)");
+    } finally { srv.parar(); }
+});
+
+test("gerador: menu Tema com duas categorias — temas clássicos intactos e painéis de tela única", () => {
+    const html = gerar(montarPasta({}, { nfce: [{ numero: "500", hora: "10:00:00", modelo: 65, total: 30 }], pagGer: [{ numero: "500", forma: "03 PIX", valor: 30 }] }));
+    const cat = JSON.parse(fs.readFileSync(path.join(RAIZ_PROJETO, "paineis", "temas.json"), "utf8"));
+    assert.match(html, /var TEMAS_VALIDOS = \["ultra-dark","light","hud","indigo","executivo","ambar","brasa"\]/, "lista dos temas clássicos sem mudança");
+    assert.ok(html.includes("var PAINEIS = " + JSON.stringify(cat.paineis.map(p => p.id))), "ids dos painéis no <head>");
+    assert.match(html, /classico=1/, "?classico=1 abre o clássico sem trocar a escolha");
+    assert.match(html, /location\.protocol/, "só redireciona quando aberto pelo servidor");
+    assert.match(html, /Temas clássicos/); assert.match(html, /Painéis de tela única/);
+    // Sem a pasta "paineis" (relatório gerado fora do sistema), a categoria some e nada redireciona.
+    const dir = montarPasta({}, { nfce: [{ numero: "501", hora: "10:00:00", modelo: 65, total: 30 }], pagGer: [{ numero: "501", forma: "03 PIX", valor: 30 }] });
+    fs.rmSync(path.join(dir, "paineis"), { recursive: true, force: true });
+    assert.ok(gerar(dir).includes("var PAINEIS = [];"), "sem painéis, lista vazia");
+});
+
+test("paineis: catálogo completo e prévias dos temas clássicos iguais às cores do gerador", () => {
+    const pasta = path.join(RAIZ_PROJETO, "paineis");
+    const cat = JSON.parse(fs.readFileSync(path.join(pasta, "temas.json"), "utf8"));
+    assert.ok(cat.paineis.some(p => p.id === cat.padrao), "padrão está na lista");
+    for (const p of cat.paineis) {
+        assert.match(p.id, /^[a-z0-9-]{1,40}$/);
+        const pg = fs.readFileSync(path.join(pasta, p.id + ".html"), "utf8");
+        for (const m of ["<!--COMUM-->", "<!--CORPO-->", "<!--MOTOR-->"]) assert.strictEqual(pg.split(m).length - 1, 1, m + " uma vez em " + p.id);
+    }
+    for (const a of ["motor.js", "painel.js"]) assert.doesNotMatch(fs.readFileSync(path.join(pasta, a), "utf8"), /<\/script/i, a + " não fecha a tag");
+    for (const a of ["comum.css", "base.css"]) assert.doesNotMatch(fs.readFileSync(path.join(pasta, a), "utf8"), /<\/style/i, a + " não fecha a tag");
+    const ger = fs.readFileSync(path.join(RAIZ_PROJETO, "gerar-relatorio-html.js"), "utf8");
+    const mapa = { bg: "--bg-app", pn: "--bg-panel", ac: "--accent", tx: "--text-main" };
+    for (const id of ["ultra-dark", "light", "hud", "indigo", "executivo", "ambar", "brasa"]) {
+        const prev = cat.previasClassicos[id];
+        assert.ok(prev, "prévia do tema " + id);
+        const blocos = [...ger.matchAll(new RegExp('\\[data-theme="' + id + '"\\][^{]*\\{([^}]*)\\}', "g"))].map(m => m[1]);
+        for (const [k, v] of Object.entries(mapa)) {
+            const achado = blocos.map(b => (b.match(new RegExp(v + "\\s*:\\s*([^;]+);")) || [])[1]).find(Boolean);
+            assert.strictEqual(String(prev[k]).toLowerCase(), String(achado || "").trim().toLowerCase(), id + " " + v);
+        }
+    }
+});

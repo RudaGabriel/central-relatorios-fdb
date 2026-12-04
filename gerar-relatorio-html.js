@@ -1,11 +1,11 @@
 /**
  * gerar-relatorio-html.js
- * @version 3.40.0
+ * @version 3.40.1
  * @author Ruda Gabriel
  * @description Gerador de relatório HTML (subprocesso spawnado pelo servidor). SOMENTE LEITURA.
  * @changelog (único, exclusivo desta versão — sem acumular histórico de versões anteriores)
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   3.40.0 - 2026-11-30 - Teto da soma com @ (@5000): as maiores vendas filtradas que somam até 5000, junto dos demais filtros.
+ *   3.40.1 - 2026-12-04 - Transação somente leitura correta no driver 0.x; texto de busca e vendedor conhecido sem duplicação.
  */
 
 (function() {
@@ -13,7 +13,7 @@
     // Embutida no HTML gerado (comentário + atributo data-*) para rastreabilidade:
     // suporte técnico consegue identificar qual versão do script gerou um relatório
     // específico sem precisar abrir o gerar-relatorio-html.js.
-    const SCRIPT_VERSION = "3.40.0";
+    const SCRIPT_VERSION = "3.40.1";
     // Lista-mestra dos temas. id = valor de data-theme no HTML e de "fdb_theme" salvo no navegador;
     // ordem = ordem no menu e no "próximo tema". O CSS de cada id é o bloco [data-theme="id"] do <style>
     // (variáveis) mais, nos temas de estilo, as regras html[data-theme="id"] (forma: cantos, bordas,
@@ -1418,6 +1418,11 @@
 			    const conhecido = (v) => v !== "" && v !== "?" && !v.startsWith("(");
 			    return conhecido(x) && conhecido(y) && x !== y;
 			};
+			// Vendedor conhecido: nome efetivamente informado. Vazio, "?" e rótulos entre parênteses
+			// (como "(aguardando autorização)") não contam. As duas reconciliações finais (Gerencial →
+			// NFC-e/NF-e e NFC-e → NF-e) usam esta função para herdar o vendedor somente quando o
+			// documento fiscal não tiver um vendedor conhecido.
+			const _vendConhecido = (v) => { const t = String(v || "").trim(); return t !== "" && t !== "?" && !t.startsWith("("); };
 			// Documentos (chave do mapVendas) que já absorveram 1 gerencial nesta
 			// reconciliação — a passada final (v3.8.3) não os usa de novo.
 			const _docsQueAbsorveram = new Set();
@@ -2100,7 +2105,6 @@
 					const t = String(p || "").trim().toLowerCase();
 					return t === "" || t === "não identificado" || t === "aguardando autorização" || t === "não declarado";
 				};
-				const _vendConhecido = (v) => { const t = String(v || "").trim(); return t !== "" && t !== "?" && !t.startsWith("("); };
 				// Itens normalizados (descrição sem acento, maiúscula, 20 primeiros caracteres —
 				// ALTERACA e ITENS001 podem truncar diferente). Os DOIS lados com itens e
 				// NENHUM em comum = vendas diferentes, mesmo com valor/vendedor/horário iguais.
@@ -2201,7 +2205,6 @@
 				const _assinaturaItens = (l) => (Array.isArray(l.itensDetalhe) ? l.itensDetalhe : [])
 					.filter(_ehProduto)
 					.map((it) => _normTxt(it.desc).slice(0, 20)).filter(Boolean).sort().join("\u0001");
-				const _vendConhecido = (v) => { const t = String(v || "").trim(); return t !== "" && t !== "?" && !t.startsWith("("); };
 				const _nfces = linhas.filter((l) => l.modelo === 65 && !l.is_recebimento && Number(l.total) > 0)
 					.map((l) => ({ l, ass: _assinaturaItens(l), m: _horaParaMinutos(l.hora) }))
 					.filter((x) => x.ass !== "")
@@ -4345,12 +4348,16 @@ window.addEventListener("resize", () => {
 /* ==BUSCA-COMUM== (trecho compartilhado com os painéis de tela única: o servidor o embute em /painel/<id>/; manter sem interpolação do template) */
 const rmAcento=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const normP=v=>rmAcento(v).trim().toUpperCase().replace(/\s+/g," ");
+// Texto de busca de uma venda: vendedor, tipo, pagamentos, itens, caixa, número, cliente e natureza
+// (nesta ordem), sem acento e em minúsculas. Cliente e natureza entram para a pesquisa full-text.
+// Fonte única, usada em _indexarVendas e em _dupPrepararLinha, para que as duas nunca divirjam.
+// Deve ser declarada antes da primeira chamada de _indexarVendas(): uma constante não pode ser usada antes da declaração.
+const textoBusca=x=>rmAcento((x.vendedor||"")+" "+(x.tipo||"")+" "+(x.pagamentos||"")+" "+(x.itens||"")+" "+(x.caixa||"")+" "+(x.numero||"")+" "+(x.cliente||"")+" "+(x.natureza||"")).toLowerCase();
 
 const _indexarVendas = () => { for(let i=0; i<DADOS.vendas.length; i++){
     const x = DADOS.vendas[i];
     x._idx = i;
-    // _busca inclui cliente e natureza para pesquisa full-text
-    x._busca = rmAcento((x.vendedor||"")+" "+(x.tipo||"")+" "+(x.pagamentos||"")+" "+(x.itens||"")+" "+(x.caixa||"")+" "+(x.numero||"")+" "+(x.cliente||"")+" "+(x.natureza||"")).toLowerCase();
+    x._busca = textoBusca(x);
 } };
 _indexarVendas();
 /* ==/BUSCA-COMUM== */
@@ -4630,7 +4637,7 @@ const _dupSintetizarLinha = d => {
 
 const _dupPrepararLinha = (linha, idx) => {
     linha._idx = idx;
-    linha._busca = rmAcento((linha.vendedor||"")+" "+(linha.tipo||"")+" "+(linha.pagamentos||"")+" "+(linha.itens||"")+" "+(linha.caixa||"")+" "+(linha.numero||"")+" "+(linha.cliente||"")+" "+(linha.natureza||"")).toLowerCase();
+    linha._busca = textoBusca(linha);
 };
 
 // Soma (sinal +1) ou subtrai (sinal -1) uma linha dos totais fixos

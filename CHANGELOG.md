@@ -7,8 +7,8 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.35.2 |
-| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.40.1 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.36.0 |
+| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.41.0 |
 | [`api.ps1`](#apips1) | 1.8.1 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.2 |
 | [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.1 |
@@ -24,9 +24,9 @@ Versões em uso hoje:
 | [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.1 |
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
-| [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.5.0 |
-| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.9.2 |
-| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.12.0 |
+| [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.0 |
+| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.10.0 |
+| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.13.0 |
 | [`paineis/comum.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
 | [`paineis/corpo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.3.0 |
 | [`paineis/relevo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.3.0 |
@@ -41,6 +41,13 @@ Versões em uso hoje:
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.36.0 — 2026-12-04
+
+**Atualizar também no período.**
+
+- `/atualizar?i=AAAA-MM-DD&f=AAAA-MM-DD` descarta só o relatório guardado daquele período e volta para ele, que é gerado novamente com os dados atuais do banco. Sem parâmetros, continua refazendo o relatório de hoje.
+- Uma geração do período já em andamento é mantida (os dados dela já são novos), sem disparar outra. Datas inválidas ou fora de ordem levam ao formulário de período.
 
 ### 2.35.2 — 2026-12-04
 
@@ -446,6 +453,13 @@ Antes o servidor gravava o número cru do banco ("061449") e o gerador "61449" �
 ## `gerar-relatorio-html.js`
 
 Gerador do relatório.
+
+### 3.41.0 — 2026-12-04
+
+**Atualizar no período e novas ações de atalho.**
+
+- No relatório de período, o botão **Atualizar** refaz o próprio período (antes, levava ao relatório de hoje). A dica do botão passa a ser "Ler o banco novamente e atualizar este relatório".
+- Duas ações novas para as teclas de atalho: **Atualizar os dados** e **Abrir no celular (QR code)**, que valem também nos painéis.
 
 ### 3.40.1 — 2026-12-04
 
@@ -1548,6 +1562,17 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.17.0 — 2026-12-04
+
+**Botão Atualizar e os demais recursos do relatório clássico nos painéis.** (1.17.0 é a versão da pasta; `painel.js` 1.10.0, `motor.js` 1.6.0, `base.css` 1.13.0. Os demais arquivos da pasta não mudam.)
+
+- **Atualizar** na barra do topo de todos os painéis, antes de Configurações: lê o banco novamente e traz os dados sem recarregar a página (filtros, busca e rolagem ficam como estão). No painel de período, refaz o próprio período. O ícone gira até os dados novos chegarem; no celular, fica só o ícone. Em Configurações → Ferramentas, "Atualizar os dados" passa a aparecer também no período.
+- **Avisos de correção de horário** ("Horário corrigido na tela"), como no clássico.
+- **Conferência de reserva pelo `/api/status`** a cada 2,5 s (5 s com a aba oculta): a venda nova aparece mesmo quando a rede não deixa passar a conexão em tempo real. Antes, nesse caso, a reserva era de um minuto.
+- **Servidor fora do ar:** depois de 4 s sem resposta, a faixa "Sem conexão com o servidor de relatórios" aparece; quando o servidor volta, a faixa some e os dados são buscados na hora. A reconexão da conexão em tempo real também passa a buscar as vendas do intervalo, em vez de esperar a próxima venda.
+- **Erros da tela** vão para o `relatorio.log` (`[NAVEGADOR]`, com o prefixo `[painel]`), no máximo 20 por página; erros de extensões do navegador são ignorados.
+- **Teclas de atalho:** ações Atualizar os dados e Abrir no celular (QR code).
 
 ### 1.16.0 — 2026-11-30
 

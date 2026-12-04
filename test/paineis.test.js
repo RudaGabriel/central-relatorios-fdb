@@ -160,3 +160,45 @@ test("paineis: catálogo completo e prévias dos temas clássicos iguais às cor
         }
     }
 });
+
+test("servidor: Atualizar — /atualizar refaz hoje ou só o período pedido; painéis com o botão e a conferência do clássico", { timeout: 90000 }, async () => {
+    const { hojeISO, horaHaMin, esperar, gravarEstado } = require("./apoio");
+    const dir = montarPasta({}, { nfce: [{ numero: "101", hora: horaHaMin(30), total: 10 }] });
+    const srv = await iniciarServidor(dir);
+    try {
+        const get = (u) => fetch(srv.base + u, { redirect: "manual" });
+        const H = hojeISO();
+        // Redirecionamentos e validação das datas.
+        let r = await get("/atualizar"); assert.strictEqual(r.status, 302); assert.strictEqual(r.headers.get("location"), "/");
+        r = await get("/atualizar?i=2026-01-01&f=2026-01-02"); assert.strictEqual(r.status, 302);
+        assert.strictEqual(r.headers.get("location"), "/periodo?i=2026-01-01&f=2026-01-02", "volta para o mesmo período");
+        r = await get("/atualizar?i=2026-01-05"); assert.strictEqual(r.headers.get("location"), "/periodo?i=2026-01-05&f=2026-01-05", "só o início: um dia");
+        for (const ruim of ["/atualizar?i=2026-02-30&f=2026-03-01", "/atualizar?i=2026-03-02&f=2026-03-01", "/atualizar?i=x&f=y", "/atualizar?i=%3Cscript%3E"]) {
+            r = await get(ruim); assert.strictEqual(r.status, 302, ruim); assert.strictEqual(r.headers.get("location"), "/periodo", "data inválida vai ao formulário: " + ruim);
+        }
+        // O período fica guardado no servidor; só o Atualizar faz ler o banco novamente.
+        const dadosPeriodo = async () => {
+            for (let i = 0; i < 80; i++) {
+                const t = await (await get("/periodo?i=" + H + "&f=" + H)).text();
+                const m = t.match(/<script id="dados" type="application\/json">([\s\S]*?)<\/script>/);
+                if (m) return m[1];
+                await esperar(250);
+            }
+            throw new Error("o relatório do período não ficou pronto");
+        };
+        assert.match(await dadosPeriodo(), /"numero":"0*101"/);
+        const st = JSON.parse(fs.readFileSync(path.join(dir, "estado.json"), "utf8"));
+        st.nfce[0].total = 77.77; gravarEstado(dir, st);
+        await esperar(600);
+        assert.doesNotMatch(await dadosPeriodo(), /77\.77/, "sem Atualizar, o período guardado continua o mesmo");
+        r = await get("/atualizar?i=" + H + "&f=" + H); assert.strictEqual(r.status, 302);
+        let novo = "";
+        for (let i = 0; i < 40 && !/77\.77/.test(novo); i++) { novo = await dadosPeriodo(); if (!/77\.77/.test(novo)) await esperar(250); }
+        assert.match(novo, /77\.77/, "depois do Atualizar, o período traz os dados novos do banco");
+        // Painéis: botão Atualizar, ação de atalho, avisos de correção, reserva pelo /api/status e erros no log.
+        const html = await (await get("/painel/relevo/")).text();
+        for (const trecho of ["btnAtualizar", "function atualizar()", '"click:#atualizar"', '"click:#btnCelular"', "/api/status", "d.correcoes", "/api/log-error", "@keyframes atuGira"]) {
+            assert.ok(html.includes(trecho), "painel deveria conter " + trecho);
+        }
+    } finally { srv.parar(); }
+});

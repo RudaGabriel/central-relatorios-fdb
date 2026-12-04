@@ -12,10 +12,10 @@
 </p>
 
 <p align="center">
-  <img alt="servidor: v2.35.2" src="https://img.shields.io/badge/servidor-v2.35.2-2563EB?style=flat">
-  <img alt="gerador: v3.40.1" src="https://img.shields.io/badge/gerador-v3.40.1-2563EB?style=flat">
+  <img alt="servidor: v2.36.0" src="https://img.shields.io/badge/servidor-v2.36.0-2563EB?style=flat">
+  <img alt="gerador: v3.41.0" src="https://img.shields.io/badge/gerador-v3.41.0-2563EB?style=flat">
   <img alt="bandeja: v1.9.2" src="https://img.shields.io/badge/bandeja-v1.9.2-2563EB?style=flat">
-  <img alt="testes: 47 passando" src="https://img.shields.io/badge/testes-47%20passando-22C55E?style=flat">
+  <img alt="testes: 48 passando" src="https://img.shields.io/badge/testes-48%20passando-22C55E?style=flat">
   <img alt="plataforma: Windows 10 | 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4?style=flat">
   <img alt="banco: somente leitura" src="https://img.shields.io/badge/banco-somente%20leitura-DC2626?style=flat">
   <a href="LICENSE"><img alt="licença: proprietária" src="https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-6B7280?style=flat"></a>
@@ -112,7 +112,7 @@ Só são tocados processos `node`, `powershell`, `wscript` e `cscript` que citam
 | Abrir fora da loja (4G, outro Wi-Fi) | **Celular → Fora da loja**, com o Tailscale (veja [Acesso fora da loja](#fora)) |
 | Ver uma data | `gerar_relatorio_por_data.bat` (aceita `D/M`, `DD/MM` ou `DD/MM/AA[AA]`) |
 | Ver um período | Botão **Por período**, `gerar_relatorio_intervalo.bat` ou `http://IP:7734/periodo` |
-| Forçar a atualização | Botão **Atualizar** ou bandeja → *Atualizar dados de hoje* |
+| Forçar a atualização (ler o banco novamente) | Botão **Atualizar** no topo (no clássico e nos painéis; num período, refaz o próprio período) ou bandeja → *Atualizar dados de hoje* |
 | Trocar o tema ou usar um painel de tela única | Botão **Tema**: **Temas clássicos** ou **Painéis de tela única** |
 | Abrir o relatório clássico sem trocar o painel escolhido | No painel, **Configurações → Abrir o relatório clássico**, ou `http://IP:7734/?classico=1` |
 | Mudar visualização, desempenho, recarga ou tamanho do texto | **Configurações → Nesta tela** (vale na hora, só neste aparelho) |
@@ -134,7 +134,7 @@ Fora dos campos de texto:
 | `Delete` | Acrescenta `[-proibidos]`: mostra **só** as vendas com itens proibidos |
 | `Esc` | Fecha as janelas |
 | `↑` `↓`, `Enter` e `/` (painéis) | Escolhem a linha, abrem o detalhe da venda e vão para a busca |
-| Personalizadas | **Configurações → Teclas de atalho**: F1 a F12, Insert, Delete, Home, End, PageUp, PageDown e combinações com Ctrl e Alt. A tecla coloca um comando na busca e pode executar uma ação (copiar, coringas, período, limpar, trocar o tema etc.) |
+| Personalizadas | **Configurações → Teclas de atalho**: F1 a F12, Insert, Delete, Home, End, PageUp, PageDown e combinações com Ctrl e Alt. A tecla coloca um comando na busca e pode executar uma ação (copiar, coringas, período, atualizar, abrir no celular, limpar, trocar o tema etc.) |
 
 <a id="busca"></a>
 ## Busca e filtros
@@ -180,7 +180,8 @@ Em todos eles:
 - **Indicadores:** total vendido, ticket médio, itens vendidos, maior venda (vendedor e hora), média por hora, última venda e quanto saiu em documento fiscal.
 - **Tabela compacta de vendas:** hora com segundos, tipo, número, caixa, vendedor, cliente ou natureza, itens, desconto (percentual, com o valor na dica), pagamento e total. Clique no título da coluna para ordenar; o rodapé mostra quantidade, soma e ticket do que está na lista.
 - **Painéis em volta:** por tipo, formas de pagamento e caixas (um clique filtra a tabela), ranking de vendedores, vendas por hora (com o pico em destaque e uma dica por barra), produtos mais vendidos e conversões em nota fiscal.
-- **As mesmas ferramentas do relatório clássico:** busca com todos os coringas, **Copiar** (tudo, com itens, sem dinheiro, só gerencial), **Coringas**, **Proibidos**, **Limpar filtros**, teclas de atalho, **Gerar por período**, **Abrir no celular**, **Duplicatas** e **Auto-teste**.
+- **As mesmas ferramentas do relatório clássico:** botão **Atualizar** no topo (lê o banco novamente sem recarregar a página; o ícone gira até os dados chegarem), busca com todos os coringas, **Copiar** (tudo, com itens, sem dinheiro, só gerencial), **Coringas**, **Proibidos**, **Limpar filtros**, teclas de atalho, **Gerar por período**, **Abrir no celular**, **Duplicatas** e **Auto-teste**.
+- **Sempre em dia, como o clássico:** além da conexão em tempo real, o painel confere o servidor a cada 2,5 segundos (venda nova aparece mesmo em redes que bloqueiam o tempo real), mostra os avisos de correção de horário, exibe uma faixa quando o servidor sai do ar e busca os dados assim que ele volta. Erros da tela vão para o `relatorio.log`.
 - **Detalhe da venda:** tipo, número, caixa, hora, vendedor, cliente, natureza, itens, desconto e cada forma de pagamento com o valor, além das cópias da venda.
 - **Logo e fotos:** o logo dos painéis e as fotos dos vendedores (no Administrativo) são trocados com um clique, no computador do servidor. O ícone do sistema (`favicon.png`) não muda.
 - **No celular:** abas **Resumo**, **Vendas**, **Pagamentos** e **Equipe**, cada uma cabendo na tela.
@@ -340,7 +341,7 @@ Tudo responde na porta configurada (padrão `7734`). O **`api.ps1`** (PowerShell
 |---|---|---|
 | `/` | GET | Relatório de hoje |
 | `/periodo?i=AAAA-MM-DD&f=AAAA-MM-DD` | GET | Relatório de um período (sem parâmetros: formulário) |
-| `/atualizar` | GET | Descarta o cache de hoje e regenera |
+| `/atualizar` | GET | Descarta o relatório de hoje guardado e gera novamente; com `?i=AAAA-MM-DD&f=AAAA-MM-DD`, faz o mesmo só com aquele período e volta para ele |
 | `/painel/ID/` | GET | Painel de tela única `ID` (`relevo`, `relevo-escuro`, `comando`, `vidro`, `nitido`, `administrativo`), com os dados de hoje; `?i=AAAA-MM-DD&f=AAAA-MM-DD` para um período. `/painel/` abre o painel escolhido no navegador; as rotas antigas `/demos/...` levam para `/painel/` |
 | `/config` · `/selecionar-fdb` | GET | Páginas de configurações e de seleção do banco |
 | `/qr` · `/qr.svg` · `/api/qr` | GET | QR code do endereço desta máquina na rede (página, imagem, texto); `/qr.svg?externo=1` (nome) ou `?externo=ip` (IP) e os campos `externo`/`externoNome`/`externoIP` de `/api/qr` = endereço do Tailscale |
@@ -393,7 +394,7 @@ Tudo vai para o **`relatorio.log`**, na pasta do sistema, no formato `[DD-MM-AAA
 | `[DEBUG]` · `[SISTEMA]` | Detalhes (com `"logDebug": true`) · demais mensagens |
 
 ```
-[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.35.2 | Gerador v3.40.1
+[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.36.0 | Gerador v3.41.0
 [07-10-2026] [08:00:06] [BANCO] Índices: NFCE.DATA, PAGAMENT.DATA — ok (consultas rápidas).
 [07-10-2026] [12:43:31] [VENDAS] FastPoll: Gerencial: vendas 30 → 31 (↑ +1) ... → regerando.
 ```
@@ -521,12 +522,12 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 Os testes rodam **sem Firebird real**: um banco simulado em `test/mock-firebird` responde às consultas.
 
 ```bash
-npm test          # 47 testes (Node.js 22 ou superior)
+npm test          # 48 testes (Node.js 22 ou superior)
 npm run lint      # verificação estática, sem dependências
 npm run capturas  # refaz as imagens deste README com dados fictícios (requer o Playwright: npm install --no-save playwright && npx playwright install chromium)
 ```
 
-- **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 47 testes cobrem a garantia de somente leitura, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip, o PIN de acesso e os painéis de tela única. Alguns testes de horário são pulados de propósito logo depois da meia-noite.
+- **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 48 testes cobrem a garantia de somente leitura, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip, o PIN de acesso, os painéis de tela única e o botão Atualizar (hoje e período). Alguns testes de horário são pulados de propósito logo depois da meia-noite.
 - **Lint** (`scripts/lint.js`): sintaxe de todo JavaScript, arquivos do Windows 100% ASCII, CRLF nos `.bat` e `.vbs`, ausência de emojis e nenhum arquivo criado automaticamente pelo sistema (`config.json`, logs, caches, ícones, fotos, chave do PIN) dentro do repositório.
 - **Automação:** a cada envio ao GitHub, o lint e os testes rodam no GitHub Actions (`.github/workflows/testes.yml`).
 - **Histórico:** cada arquivo traz no cabeçalho só a versão atual; o histórico completo fica no [`CHANGELOG.md`](CHANGELOG.md).

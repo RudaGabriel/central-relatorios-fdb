@@ -6,14 +6,14 @@
 
 **Criado e mantido por Ruda Gabriel**
 
-<img alt="servidor: v2.34.0" src="https://img.shields.io/badge/servidor-v2.34.0-2563EB?style=flat">
-<img alt="gerador: v3.40.0" src="https://img.shields.io/badge/gerador-v3.40.0-2563EB?style=flat">
+<img alt="servidor: v2.35.0" src="https://img.shields.io/badge/servidor-v2.35.0-2563EB?style=flat">
+<img alt="gerador: v3.40.1" src="https://img.shields.io/badge/gerador-v3.40.1-2563EB?style=flat">
 <img alt="bandeja: v1.9.2" src="https://img.shields.io/badge/bandeja-v1.9.2-2563EB?style=flat">
 <img alt="plataforma: Windows 10 | 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nd2hpdGUnPjxyZWN0IHg9JzMnIHk9JzMnIHdpZHRoPSc4JyBoZWlnaHQ9JzgnLz48cmVjdCB4PScxMycgeT0nMycgd2lkdGg9JzgnIGhlaWdodD0nOCcvPjxyZWN0IHg9JzMnIHk9JzEzJyB3aWR0aD0nOCcgaGVpZ2h0PSc4Jy8%2BPHJlY3QgeD0nMTMnIHk9JzEzJyB3aWR0aD0nOCcgaGVpZ2h0PSc4Jy8%2BPC9zdmc%2B&logoColor=white">
 <img alt="idioma: pt-BR" src="https://img.shields.io/badge/idioma-pt--BR-16A34A?style=flat">
 <img alt="banco: somente leitura" src="https://img.shields.io/badge/banco-somente%20leitura-DC2626?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPSd3aGl0ZScgc3Ryb2tlLXdpZHRoPScyLjInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc%2BPHBhdGggZD0nTTEyIDIyczgtNCA4LTEwVjVsLTgtMy04IDN2N2MwIDYgOCAxMCA4IDEweicvPjxwYXRoIGQ9J205IDEyIDIgMiA0LTQnLz48L3N2Zz4%3D&logoColor=white">
 <img alt="funciona: sem internet" src="https://img.shields.io/badge/funciona-sem%20internet-0891B2?style=flat">
-<img alt="testes: 42 passando" src="https://img.shields.io/badge/testes-42%20passando-22C55E?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPSd3aGl0ZScgc3Ryb2tlLXdpZHRoPScyLjInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc%2BPHBhdGggZD0nTTkgMnY2TDQgMTlhMiAyIDAgMCAwIDEuOCAzaDEyLjRhMiAyIDAgMCAwIDEuOC0zTDE1IDhWMicvPjxwYXRoIGQ9J004IDJoOCcvPjxwYXRoIGQ9J003IDE1aDEwJy8%2BPC9zdmc%2B&logoColor=white">
+<img alt="testes: 46 passando" src="https://img.shields.io/badge/testes-46%20passando-22C55E?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPSd3aGl0ZScgc3Ryb2tlLXdpZHRoPScyLjInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc%2BPHBhdGggZD0nTTkgMnY2TDQgMTlhMiAyIDAgMCAwIDEuOCAzaDEyLjRhMiAyIDAgMCAwIDEuOC0zTDE1IDhWMicvPjxwYXRoIGQ9J004IDJoOCcvPjxwYXRoIGQ9J003IDE1aDEwJy8%2BPC9zdmc%2B&logoColor=white">
 <img alt="licença: proprietária" src="https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-6B7280?style=flat">
 <img alt="autor: Ruda Gabriel" src="https://img.shields.io/badge/autor-Ruda%20Gabriel-7C3AED?style=flat">
 
@@ -29,6 +29,7 @@
 <img alt="Lucide: ícones" src="https://img.shields.io/badge/Lucide-%C3%ADcones-F56565?style=flat&logo=lucide&logoColor=white">
 <img alt="QR code: gerador próprio" src="https://img.shields.io/badge/QR%20code-gerador%20pr%C3%B3prio-111827?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPSd3aGl0ZScgc3Ryb2tlLXdpZHRoPScyLjInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc%2BPHJlY3QgeD0nMycgeT0nMycgd2lkdGg9JzUnIGhlaWdodD0nNScgcng9JzEnLz48cmVjdCB4PScxNicgeT0nMycgd2lkdGg9JzUnIGhlaWdodD0nNScgcng9JzEnLz48cmVjdCB4PSczJyB5PScxNicgd2lkdGg9JzUnIGhlaWdodD0nNScgcng9JzEnLz48cGF0aCBkPSdNMjEgMTZoLTNhMiAyIDAgMCAwLTIgMnYzJy8%2BPHBhdGggZD0nTTEyIDd2M2EyIDIgMCAwIDEtMiAySDcnLz48cGF0aCBkPSdNMTYgMTJoMScvPjxwYXRoIGQ9J00xMiAyMXYtMScvPjwvc3ZnPg%3D%3D&logoColor=white">
 <img alt="node:test" src="https://img.shields.io/badge/node%3Atest-testes%20nativos-5FA04E?style=flat&logo=nodedotjs&logoColor=white">
+<img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub%20Actions-testes%20e%20lint-2088FF?style=flat&logo=githubactions&logoColor=white">
 <img alt="Tailscale: acesso de qualquer lugar" src="https://img.shields.io/badge/Tailscale-acesso%20de%20qualquer%20lugar-242424?style=flat&logo=tailscale&logoColor=white">
 <img alt="WinForms: bandeja" src="https://img.shields.io/badge/WinForms-bandeja%20do%20Windows-512BD4?style=flat&logo=dotnet&logoColor=white">
 
@@ -189,6 +190,8 @@ Só são tocados processos `node`, `powershell`, `wscript` e `cscript` que citam
 - **Abrir no celular:** clique em **Celular** no topo do relatório (ou na bandeja → *Abrir no celular*) e aponte a câmera para o QR code. O celular precisa estar no **mesmo Wi-Fi**. O endereço é sempre o IP da máquina na rede (`http://IP:7734/`), e o QR code é gerado pelo próprio sistema, sem internet.
 - **Layout próprio:** a página rola inteira, cartões compactos, badges em pares "nome: valor", barra fixa com **Copiar** (todas as opções de cópia), **Vendas** (vai para a lista) e **Mais**.
 - **Quem está conectado:** cada celular ou computador que abre o relatório aparece no log (`[CONEXAO]`) e na janela *Dispositivos conectados* da bandeja — tipo, modelo, sistema, navegador, IP, **nome do aparelho** (e o apelido, se tiver), preferências e rotas acessadas.
+- **PIN de acesso (opcional):** com `pinAcesso` preenchido no `config.json`, cada celular ou computador da rede pede o PIN na primeira vez e depois lembra dele. O computador do servidor nunca pede. Sem PIN, tudo funciona como antes.
+- **Menos dados no celular:** as páginas saem compactadas (gzip) e, com a aba em segundo plano, o relatório consulta o servidor com menos frequência.
 - **Fora da loja** e **preferências por aparelho**: veja [Acesso fora da loja](#fora) e [Preferências de cada aparelho](#aparelhos).
 
 <details>
@@ -296,8 +299,9 @@ A maior parte pode ser editada pela própria tela (**Configurações**), no comp
 | `porta` | `7734` | Porta HTTP |
 | `fdbPath` / `fbHost` | automático | Caminho do `SMALL.FDB` e host do Firebird (salvos ao encontrar o banco) |
 | `fbUser` / `fbPass` | `SYSDBA` / `masterkey` | Credenciais do Firebird (passadas por variável de ambiente, nunca pela linha de comando) |
+| `pinAcesso` | `""` | PIN de acesso opcional, de 4 a 12 dígitos. Vazio: sem PIN. Com PIN, cada celular ou computador da rede digita o PIN uma vez; o computador do servidor não precisa. Vale ao reiniciar o servidor |
 | `maquinaIP` | automático | IP desta máquina na rede (atualizado a cada início) |
-| `pollInterval` | `100` | Verificação de reserva do navegador (ms, mín. 100) |
+| `pollInterval` | `100` | Verificação de reserva do navegador (ms, mín. 100). Com a aba oculta, no máximo uma verificação a cada 5 s |
 | `spawnTimeoutMs` | `120000` | Tempo máximo de geração (30 s a 600 s) — aumente para períodos longos |
 | `toastDuration` | `5000` | Duração dos avisos na tela (ms) — padrão; cada aparelho pode ter a sua |
 | `janelaCorrecaoHoraMin` | `180` | Janela da correção de horário, de 5 a 720 min ([detalhes](#horario)) |
@@ -330,6 +334,7 @@ Verificado num Firebird 3 em uso: milhares de transações observadas em `MON$TR
 - Log de erros do navegador **sem quebras de linha forjáveis**.
 - Reinício remoto, leitura do log, lista de dispositivos e abertura de programas **só da rede local** (inclui a rede privada do Tailscale). Programas: pela rede só se escolhe **um nome** da lista do `config.json` — nunca caminho ou comando livre.
 - Configurações do sistema, troca do banco e do ícone **só do computador do servidor**; os outros aparelhos mudam só as próprias preferências.
+- **PIN de acesso** opcional (`pinAcesso`): aparelhos da rede precisam do PIN; cookie protegido (`HttpOnly`), bloqueio temporário após 10 tentativas erradas e comparação em tempo constante. PIN preenchido de forma inválida bloqueia o acesso pela rede, em vez de deixá-lo aberto.
 - Pedido que chega por **túnel ou proxy** nesta máquina (`X-Forwarded-For`, `CF-Connecting-IP` etc.) nunca é tratado como o computador do servidor nem como rede local.
 - Gravação **atômica** de `config.json`, cache de horas e relatórios.
 - O instalador do Node.js confere o **SHA-256** oficial (ou a assinatura digital) antes de executar.
@@ -456,6 +461,7 @@ Tudo responde na porta configurada (padrão `7734`). O **`api.ps1`** (PowerShell
 | `/config` · `/selecionar-fdb` | GET | Páginas de configurações e de seleção do banco |
 | `/qr` · `/qr.svg` · `/api/qr` | GET | QR code do endereço desta máquina na rede (página, imagem, texto); `/qr.svg?externo=1` (nome) ou `?externo=ip` (IP) e os campos `externo`/`externoNome`/`externoIP` de `/api/qr` = endereço do Tailscale (com o nome MagicDNS, fixo) |
 | `/pronto?k=CHAVE` | GET | Estado de uma geração em andamento |
+| `/entrar` | GET/POST | Página do PIN de acesso (só quando `pinAcesso` está preenchido) |
 | `/api/status` | GET | Quantidade e total do dia, por tipo, avisos de correção, momento da última mudança (`changeTs`) e horário do servidor (`agora`) |
 | `/api/db-status` | GET | Estado da conexão com o banco |
 | `/api/events` | GET | Fluxo SSE (tempo real) |
@@ -505,7 +511,7 @@ Tudo vai para **`relatorio.log`**, na pasta do sistema, no formato `[DD-MM-AAAA]
 | `[DEBUG]` · `[SISTEMA]` | Detalhes (com `"logDebug": true`) · demais mensagens |
 
 ```
-[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.34.0 | Gerador v3.40.0
+[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.35.0 | Gerador v3.40.1
 [07-10-2026] [08:00:06] [BANCO] Índices: NFCE.DATA, PAGAMENT.DATA — ok (consultas rápidas).
 [07-10-2026] [12:43:31] [VENDAS] FastPoll: Gerencial: vendas 30 → 31 (↑ +1) ... → regerando.
 ```
@@ -518,15 +524,16 @@ Uma única biblioteca externa — o resto é do próprio Node.js, do Windows ou 
 
 | Parte | Tecnologia | Para quê |
 |---|---|---|
-| Servidor e gerador | **Node.js 18+** (módulos nativos `http`, `child_process`, `fs`, `crypto`, `dns`, `dgram`, `net`, `os`) | Servidor HTTP/SSE, geração em subprocesso, cookie dos aparelhos, nome dos aparelhos (mDNS/NetBIOS/DNS), detecção do banco na rede |
-| Banco | **[node-firebird](https://www.npmjs.com/package/node-firebird)** — única dependência externa, instalada automaticamente | Leitura do Firebird do PDV, só em transações somente leitura |
+| Servidor e gerador | **Node.js 18+** (módulos nativos `http`, `child_process`, `fs`, `crypto`, `dns`, `dgram`, `net`, `os`, `zlib`) | Servidor HTTP/SSE, compressão gzip, geração em subprocesso, cookie dos aparelhos e do PIN de acesso, nome dos aparelhos (mDNS/NetBIOS/DNS), detecção do banco na rede |
+| Banco | **[node-firebird](https://www.npmjs.com/package/node-firebird)** 2.21.0 — única dependência externa, com a versão fixada no `package.json` e no `package-lock.json`, instalada automaticamente | Leitura do Firebird do PDV, só em transações somente leitura |
 | Tela do relatório | **HTML5, CSS e JavaScript** puros (sem framework) | Interface, temas, busca, painel detalhado, atualização sem recarregar |
 | Tempo real | **SSE** (Server-Sent Events) + polling HTTP de reserva | Aviso de venda nova em menos de um segundo |
 | Gráficos e ícones | **SVG** gerado pelo próprio sistema; ícones no estilo **Lucide** embutidos | Painel detalhado, botões e menu da bandeja |
 | QR code | **Gerador próprio** (ISO/IEC 18004, correção M) | QR do endereço na loja e fora dela |
 | Bandeja do Windows | **PowerShell 5.1** + **WinForms/.NET** (com trechos em C#) e **VBScript** | Ícone, menu, watchdog, janela *Dispositivos conectados*, inicialização automática |
 | Acesso de fora (opcional) | **[Tailscale](https://tailscale.com)** (app externo, grátis) | Rede privada entre a loja e os celulares — nada fica exposto na internet |
-| Testes | **`node:test`** (nativo) + Firebird simulado em `test/mock-firebird` | `npm test`, sem precisar de banco real |
+| Testes | **`node:test`** (nativo, Node.js 22+) + Firebird simulado em `test/mock-firebird` | `npm test`, sem precisar de banco real |
+| Lint e automação | **`scripts/lint.js`** (Node puro) + **[GitHub Actions](https://github.com/features/actions)** | `npm run lint`; lint e testes rodam a cada envio ao GitHub |
 
 ---
 
@@ -535,10 +542,13 @@ Uma única biblioteca externa — o resto é do próprio Node.js, do Windows ou 
 Rodam **sem Firebird real** — um banco simulado em `test/mock-firebird` responde às consultas.
 
 ```bash
-npm test
+npm test        # testes (Node.js 22 ou superior)
+npm run lint    # verificação estática
 ```
 
-No Windows: duplo clique em **`test\executar-testes.bat`**. Os 42 testes cobrem a garantia de **somente leitura**, a atualização numa rajada de vendas, XSS, o cache de horas, o painel de duplicatas, a correção de horário, os dispositivos conectados, o controle remoto, a validação das rotas, as **preferências por aparelho** (isolamento, apelido, edição pelo servidor, aplicar a todos), a proteção contra **túnel/proxy**, o botão "Voltar" da página de configurações (só dentro deste servidor), a recarga automática com o **relógio do aparelho atrasado** (sem recarregar sem parar), a **inicialização automática** registrada para o usuário que usa o computador, a venda gerencial **aguardando documento fiscal** (continua gerencial, não vira recebimento), as **conversões em nota fiscal**, o **logo próprio dos painéis** (sem alterar o ícone do sistema), a ausência de **emojis** (todos os ícones são SVG), a **tela com os últimos dados** quando a pasta de rede fica inacessível por alguns segundos, as **fotos dos vendedores**, a **busca por horário** (formatos, faixas, comparações e exclusões), o **teto da soma** (`@5000`) e os **painéis de tela única** (rotas só da lista, temas clássicos intactos, menu com as duas categorias, prévias com as cores reais dos temas, a mesma busca e os mesmos proibidos do relatório clássico e o nome da loja). Alguns testes de horário são pulados de propósito logo depois da meia-noite.
+Os testes ficam em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. O **lint** (`scripts/lint.js`, sem dependências) confere a sintaxe de todo JavaScript, os arquivos do Windows 100% ASCII, o CRLF dos `.bat` e `.vbs`, a ausência de emojis e que o `config.json` versionado não leve usuário nem senha do banco. A cada envio ao GitHub, os dois rodam automaticamente (`.github/workflows/testes.yml`).
+
+No Windows: duplo clique em **`test\executar-testes.bat`**. Os 46 testes cobrem a garantia de **somente leitura**, a atualização numa rajada de vendas, XSS, o cache de horas, o painel de duplicatas, a correção de horário, os dispositivos conectados, o controle remoto, a validação das rotas, as **preferências por aparelho** (isolamento, apelido, edição pelo servidor, aplicar a todos), a proteção contra **túnel/proxy**, o botão "Voltar" da página de configurações (só dentro deste servidor), a recarga automática com o **relógio do aparelho atrasado** (sem recarregar sem parar), a **inicialização automática** registrada para o usuário que usa o computador, a venda gerencial **aguardando documento fiscal** (continua gerencial, não vira recebimento), as **conversões em nota fiscal**, o **logo próprio dos painéis** (sem alterar o ícone do sistema), a ausência de **emojis** (todos os ícones são SVG), a **tela com os últimos dados** quando a pasta de rede fica inacessível por alguns segundos, as **fotos dos vendedores**, a **busca por horário** (formatos, faixas, comparações e exclusões), o **teto da soma** (`@5000`), a **compressão gzip** e o **PIN de acesso** e os **painéis de tela única** (rotas só da lista, temas clássicos intactos, menu com as duas categorias, prévias com as cores reais dos temas, a mesma busca e os mesmos proibidos do relatório clássico e o nome da loja). Alguns testes de horário são pulados de propósito logo depois da meia-noite.
 
 ---
 
@@ -572,7 +582,9 @@ No Windows: duplo clique em **`test\executar-testes.bat`**. Os 42 testes cobrem 
 | `preferencias-aparelhos.json` | Preferências e apelido de cada aparelho (criado automaticamente, não versionado) |
 | `fotos-vendedores/` | Fotos dos vendedores escolhidas nos painéis e o índice delas (criada automaticamente, não versionada) |
 | `logo-painel.png` | Logo dos painéis escolhido pelo logo ou por Configurações (criado automaticamente, não versionado; o `favicon.png` é outro arquivo) |
-| `package.json` · `test/` | Testes automáticos (`npm test`, `executar-testes.bat`, Firebird simulado) |
+| `package.json` · `package-lock.json` | Dependência fixada (`node-firebird` 2.21.0) e os comandos `npm test` e `npm run lint` |
+| `test/` | Testes automáticos por assunto (`*.test.js`), auxiliares (`apoio.js`), `executar-testes.bat` e o Firebird simulado (`mock-firebird/`) |
+| `scripts/lint.js` · `.github/workflows/testes.yml` | Verificação estática (`npm run lint`) e execução automática do lint e dos testes no GitHub |
 | `CHANGELOG.md` | Histórico completo de versões de cada arquivo (o cabeçalho de cada arquivo traz só a versão atual) |
 | `paineis/` | Painéis de tela única (categoria de temas própria): `temas.json` (lista), `motor.js` e `painel.js` (dados e tela), `base.css` e `comum.css`, `corpo.html` e um `.html` por painel. O servidor monta cada um em `/painel/ID/` |
 | `LICENSE` | Licença: software proprietário de Ruda Gabriel, todos os direitos reservados |
@@ -589,6 +601,8 @@ No Windows: duplo clique em **`test\executar-testes.bat`**. Os 42 testes cobrem 
 | Sintoma | O que fazer |
 |---|---|
 | "Banco de dados não encontrado" | Escolha o `SMALL.FDB` na página ou pela bandeja; confira se o Firebird está rodando (porta 3050) |
+| O celular ou outro computador pede um PIN | O `pinAcesso` está preenchido no `config.json`: digite o PIN (pergunte a quem administra o sistema). Para tirar o PIN, deixe `"pinAcesso": ""` e reinicie o servidor pela bandeja |
+| A página do PIN diz que ele está configurado de forma inválida | Use de 4 a 12 dígitos em `pinAcesso` no `config.json` e reinicie o servidor |
 | "Falha ao conectar" / senha incorreta | Ajuste `fbUser` e `fbPass` no `config.json` e reinicie pela bandeja |
 | Outro computador ou celular não abre | Mesmo Wi-Fi/rede? Porta 7734 no firewall (rode o instalador como administrador); confira o IP em *Ferramentas → Informações* |
 | Celular não abre fora da loja | App Tailscale ligado e na mesma conta? No computador, o Tailscale está conectado ("Run unattended")? Use o QR da aba *Fora da loja*. O nome não abre? Tente o IP mostrado logo abaixo e confira se o MagicDNS está ligado no painel |

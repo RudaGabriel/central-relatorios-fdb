@@ -142,17 +142,14 @@ timeout /t 5 >nul
 :ja_elevado
 
 :: =========================================================
-:: instalar-na-inicializacao.bat                       v1.16.0
+:: instalar-na-inicializacao.bat                       v1.16.1
 ::  Autor: Ruda Gabriel
 :: Configura o servidor para iniciar automaticamente no logon.
 ::
 :: (Historico completo das versoes: CHANGELOG.md no repositorio.)
-:: CHANGELOG 1.16.0 - 2026-11-16 - Tarefa do usuario que usa o computador.
-::   - Quando o UAC era respondido com OUTRA conta (usuario comum digitando a
-::     senha de um administrador), a tarefa ficava registrada para o
-::     administrador e nunca iniciava no logon do usuario da loja. Agora a
-::     tarefa (completa ou basica) e' do usuario da sessao aberta, informado
-::     na tela e no relatorio.log.
+:: CHANGELOG 1.16.1 - 2026-12-04 - node-firebird fixado na versao 2.21.0 (a
+::   mesma do package.json), instalado com --no-save para nao alterar arquivos
+::   da pasta. Instalacao continua pulada se o modulo ja existe.
 ::
 :: =========================================================
 
@@ -231,9 +228,9 @@ pushd "%~dp0"
 :: existe, e o npm falha com "ENOENT ... AppData\Roaming\npm".
 if not exist "%APPDATA%\npm" md "%APPDATA%\npm" >nul 2>&1
 
-call npm install node-firebird --prefer-offline >nul 2>&1
+call npm install node-firebird@2.21.0 --no-save --prefer-offline >nul 2>&1
 if %errorlevel% neq 0 (
-    call npm install node-firebird
+    call npm install node-firebird@2.21.0 --no-save
     if !errorlevel! neq 0 (
         echo.
         echo ERRO: Falha ao instalar node-firebird.

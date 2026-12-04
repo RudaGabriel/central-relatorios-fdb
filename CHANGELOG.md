@@ -7,22 +7,22 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.34.0 |
-| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.40.0 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.35.0 |
+| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.40.1 |
 | [`api.ps1`](#apips1) | 1.8.0 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.2 |
-| [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.0 |
+| [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.1 |
 | [`_criar-tarefa.ps1`](#_criar-tarefaps1) | 1.3.0 |
 | [`bootstrap.vbs`](#bootstrapvbs) | removido |
 | [`launcher.vbs`](#launchervbs) | 1.0.2 |
 | [`remover-inicializacao.bat`](#remover-inicializacaobat) | 1.0.1 |
 | [`_remover-inicializacao.ps1`](#_remover-inicializacaops1) | 1.2.0 |
 | [`_instalar-node.ps1`](#_instalar-nodeps1) | 1.3.0 |
-| [`node-firebird.bat`](#node-firebirdbat) | 1.1.1 |
-| [`gerar_relatorio_do_dia.bat`](#gerar_relatorio_do_diabat) | 1.4.2 |
-| [`gerar_relatorio_por_data.bat`](#gerar_relatorio_por_databat) | 1.5.0 |
-| [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.0 |
-| [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.0.0 |
+| [`node-firebird.bat`](#node-firebirdbat) | 1.2.0 |
+| [`gerar_relatorio_do_dia.bat`](#gerar_relatorio_do_diabat) | 1.4.3 |
+| [`gerar_relatorio_por_data.bat`](#gerar_relatorio_por_databat) | 1.5.1 |
+| [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.1 |
+| [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.5.0 |
 | [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.9.2 |
@@ -41,6 +41,17 @@ Versões em uso hoje:
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.35.0 — 2026-12-04
+
+**PIN de acesso opcional.** Com `pinAcesso` preenchido no `config.json` (de 4 a 12 dígitos), cada celular ou computador da rede digita o PIN uma vez, na página `/entrar`, e passa a ser reconhecido por um cookie protegido (`HttpOnly`, válido por um ano ou até o PIN mudar). O computador do servidor nunca pede o PIN, para a bandeja e os scripts continuarem funcionando; um pedido que chega por túnel ou proxy conta como rede. Depois de 10 tentativas erradas, o IP fica bloqueado por 10 minutos. Um PIN preenchido de forma inválida bloqueia o acesso pela rede e a página explica o motivo, em vez de deixar o sistema aberto. Sem `pinAcesso`, nada muda.
+
+**Menos dados e menos bateria no celular.**
+
+- Respostas de texto (HTML, JSON, JavaScript, CSS e SVG) com 1 KB ou mais saem compactadas com gzip quando o navegador aceita. Num painel de teste, a página passou de 271 KB para 81 KB. Respostas em fluxo (SSE), imagens e respostas pequenas seguem como antes.
+- Com a aba oculta (celular com a tela apagada, outra aba aberta), o relatório clássico consulta o servidor no máximo a cada 5 segundos. Visível, o ritmo continua o do `pollInterval`.
+
+**Correção.** Com o driver `node-firebird` 0.x, a transação de leitura era montada só com o isolamento (`[15, 17]`), sem o byte de versão nem o modo somente leitura, e o Firebird a recusava. Agora vai completa: versão, somente leitura, sem espera, READ COMMITTED e rec_version. Os drivers 1.x e 2.x já recebiam a transação certa e não mudam.
 
 ### 2.34.0 — 2026-11-18
 
@@ -420,6 +431,13 @@ Antes o servidor gravava o número cru do banco ("061449") e o gerador "61449" �
 ## `gerar-relatorio-html.js`
 
 Gerador do relatório.
+
+### 3.40.1 — 2026-12-04
+
+Sem mudança na tela.
+
+- **Correção:** com o driver `node-firebird` 0.x, a transação de leitura ia só com o isolamento (`[15, 17]`), sem o byte de versão nem o modo somente leitura, e o Firebird a recusava. Agora vai completa (versão, somente leitura, sem espera, READ COMMITTED e rec_version). Os drivers 1.x e 2.x não mudam.
+- **Sem duplicação:** o texto de busca de cada venda passa a sair de uma função única (`textoBusca`), usada pela lista e pelo painel de duplicatas, e a regra de "vendedor conhecido" das reconciliações de documentos fiscais passa a ser uma só. O resultado é o mesmo de antes.
 
 ### 3.40.0 — 2026-11-30
 
@@ -1160,6 +1178,10 @@ a linha de comando de qualquer processo e' visivel a todos os usuarios da maquin
 
 Instalador da inicialização automática.
 
+### 1.16.1 — 2026-12-04
+
+O `node-firebird` passa a ser instalado na versão fixa **2.21.0**, a mesma do `package.json` e do `node-firebird.bat`, com `--no-save` para não alterar arquivos da pasta. Antes, quando o módulo faltava, era instalada a versão mais nova do momento. Quando o módulo já existe, a instalação continua sendo pulada.
+
 ### 1.16.0 — 2026-11-16
 
 **A tarefa passa a ser do usuário que usa o computador.**
@@ -1402,6 +1424,10 @@ Instalador do Node.js.
 
 Instalador do node-firebird.
 
+### 1.2.0 — 2026-12-04
+
+O `node-firebird` passa a ser instalado na versão fixa **2.21.0**, a mesma declarada no `package.json` e no `package-lock.json`, com `--no-save` para não alterar arquivos da pasta. Antes, cada instalação recebia a versão mais nova disponível no momento. Quando o módulo já existe, a instalação continua sendo pulada; as máquinas que já funcionam não são atualizadas à força.
+
 ### 1.1.1 — 2026-08-08 05:10
 
 **Quebras de linha convertidas para CRLF, a convencao correta do Windows.**
@@ -1413,6 +1439,10 @@ Estes arquivos estavam com LF puro; funcionavam porque so' usam "goto", mas "cal
 ## `gerar_relatorio_do_dia.bat`
 
 Atalho: relatório do dia.
+
+### 1.4.3 — 2026-12-04
+
+O `node-firebird` passa a ser instalado na versão fixa **2.21.0**, a mesma do `package.json` e do `node-firebird.bat`, com `--no-save` para não alterar arquivos da pasta. Antes, quando o módulo faltava, era instalada a versão mais nova do momento. Quando o módulo já existe, a instalação continua sendo pulada.
 
 ### 1.4.2 — 2026-10-05 16:24
 
@@ -1432,6 +1462,10 @@ Estes arquivos estavam com LF puro; funcionavam porque so' usam "goto", mas "cal
 
 Atalho: relatório por data.
 
+### 1.5.1 — 2026-12-04
+
+O `node-firebird` passa a ser instalado na versão fixa **2.21.0**, a mesma do `package.json` e do `node-firebird.bat`, com `--no-save` para não alterar arquivos da pasta. Antes, quando o módulo faltava, era instalada a versão mais nova do momento. Quando o módulo já existe, a instalação continua sendo pulada.
+
 ### 1.5.0 — 2026-10-05 16:24
 
 **Ano padrao obtido via PowerShell.**
@@ -1450,6 +1484,10 @@ Estes arquivos estavam com LF puro; funcionavam porque so' usam "goto", mas "cal
 
 Atalho: relatório por intervalo.
 
+### 1.5.1 — 2026-12-04
+
+O `node-firebird` passa a ser instalado na versão fixa **2.21.0**, a mesma do `package.json` e do `node-firebird.bat`, com `--no-save` para não alterar arquivos da pasta. Antes, quando o módulo faltava, era instalada a versão mais nova do momento. Quando o módulo já existe, a instalação continua sendo pulada.
+
 ### 1.5.0 — 2026-10-05 16:24
 
 **Ano padrao obtido via PowerShell.**
@@ -1467,6 +1505,10 @@ Estes arquivos estavam com LF puro; funcionavam porque so' usam "goto", mas "cal
 ## `test/executar-testes.bat`
 
 Atalho do Windows para rodar os testes automáticos (`npm test`) com o Firebird simulado.
+
+### 1.1.0 — 2026-12-04
+
+Os testes foram divididos em vários arquivos (`test/*.test.js`, com os auxiliares em `test/apoio.js`). O atalho roda todos, um arquivo por vez (`--test-concurrency=1`), e passa a exigir o Node.js 22 ou superior, o mesmo que o instalador instala. Mantém CRLF.
 
 ### 1.0.0 — 2026-10-05 22:15
 

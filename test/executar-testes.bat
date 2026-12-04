@@ -1,7 +1,7 @@
 @echo off
 setlocal enabledelayedexpansion
 :: =========================================================
-::  executar-testes.bat                                v1.0.0
+::  executar-testes.bat                                v1.1.0
 ::  Autor: Ruda Gabriel
 ::  Roda a bateria de testes automaticos do sistema (servidor
 ::  e gerador de relatorio) usando o Firebird SIMULADO de
@@ -12,13 +12,12 @@ setlocal enabledelayedexpansion
 ::  Uso: duplo clique, ou "test\executar-testes.bat" de qualquer
 ::  pasta. Codigo de saida: 0 = tudo passou, 1 = falha/erro.
 ::
-::  CHANGELOG 1.0.0 - 2026-10-05 22:15 - Substitui o antigo
-::   bateria-de-testes.bat ("node relatorio.test" + pause), que so'
-::   funcionava se executado de dentro da pasta test, nao conferia
-::   o Node.js e nao usava o executor de testes do Node (node --test),
-::   entao nao mostrava o resumo de aprovados/reprovados nem
-::   devolvia codigo de saida. Mantem CRLF - edite com editor que
-::   preserve CRLF.
+::  CHANGELOG 1.1.0 - 2026-12-04 - Os testes foram divididos em
+::   varios arquivos (test\*.test.js, com os auxiliares em
+::   test\apoio.js). Roda todos, um arquivo por vez
+::   (--test-concurrency=1), e exige o Node.js 22 ou superior, o
+::   mesmo que o instalador instala. Mantem CRLF - edite com editor
+::   que preserve CRLF.
 :: =========================================================
 
 :: Saida dos testes tem acentos: UTF-8 no console.
@@ -34,9 +33,9 @@ if errorlevel 1 (
     goto :fim_erro
 )
 
-if not exist "test\relatorio.test.js" (
+if not exist "test\apoio.js" (
     echo.
-    echo  [ERRO] test\relatorio.test.js nao encontrado em:
+    echo  [ERRO] test\apoio.js nao encontrado em:
     echo    %CD%
     echo  Verifique se a pasta do sistema esta completa.
     goto :fim_erro
@@ -51,7 +50,7 @@ if errorlevel 1 (
     goto :fim_erro
 )
 
-:: Versao minima 18 (executor "node --test" e "fetch" usados nos testes).
+:: Versao minima 22 ("node --test" com padrao de arquivos e "--test-concurrency").
 set "NODE_VER="
 for /f "tokens=*" %%v in ('node -v 2^>nul') do set "NODE_VER=%%v"
 set "NODE_MAJOR="
@@ -61,9 +60,9 @@ if not defined NODE_MAJOR (
     echo  [ERRO] Nao foi possivel identificar a versao do Node.js.
     goto :fim_erro
 )
-if !NODE_MAJOR! LSS 18 (
+if !NODE_MAJOR! LSS 22 (
     echo.
-    echo  [ERRO] Node.js !NODE_VER! e antigo demais - os testes exigem a versao 18 ou superior.
+    echo  [ERRO] Node.js !NODE_VER! e antigo demais - os testes exigem a versao 22 ou superior.
     goto :fim_erro
 )
 
@@ -74,7 +73,7 @@ echo    Pasta: %CD%
 echo  =======================================================
 echo.
 
-node --test "test\relatorio.test.js"
+node --test --test-concurrency=1 "test\*.test.js"
 set "RESULTADO=!errorlevel!"
 
 echo.

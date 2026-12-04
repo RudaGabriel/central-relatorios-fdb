@@ -5,14 +5,14 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.34.0
+ * @version 2.35.0
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.34.0 - 2026-11-18 - A busca compartilhada dos painéis (window.BUSCA) passa a expor as cópias, os coringas da
- *     busca, as duplicatas e o auto-teste da tela, iguais aos do relatório clássico.
+ *   2.35.0 - 2026-12-04 - Respostas de texto com gzip; PIN de acesso opcional (pinAcesso) para aparelhos da rede;
+ *     relatório clássico consulta no máximo a cada 5 s com a aba oculta; transação somente leitura correta no driver 0.x.
  */
 
 
@@ -20,7 +20,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.34.0";
+const SERVER_VERSION = "2.35.0";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -244,7 +244,9 @@ var _somenteLeitura = function(FB) {
     var ISO_REC_VERSION = [15, 17]; // isc_tpb_read_committed + isc_tpb_rec_version
     // Lista só no 0.x CONFIRMADO. No 1.x uma lista vira transação de ESCRITA com
     // espera (readOnly:false, wait:true) — por isso versão desconhecida usa o objeto.
-    var TX = maior === 0 ? ISO_REC_VERSION : { isolation: ISO_REC_VERSION, readOnly: true, wait: false };
+    // 0.x: a lista É o TPB inteiro (o driver não acrescenta nada): isc_tpb_version3 (3), isc_tpb_read (8),
+    // isc_tpb_nowait (7), read_committed (15), rec_version (17). Sem o 3 e o 8 a transação era recusada.
+    var TX = maior === 0 ? [3, 8, 7].concat(ISO_REC_VERSION) : { isolation: ISO_REC_VERSION, readOnly: true, wait: false };
     var SQL_LEITURA = /^\s*(?:(?:--[^\n]*\n|\/\*[\s\S]*?\*\/)\s*)*(select|with)\b/i;
     var recusar = function(sql, cb) {
         var cmd = String(sql || "").trim().split(/\s+/)[0] || "(vazio)";
@@ -2565,7 +2567,9 @@ var gerarEmBackground=function(inicio,fim,chave,_pollTriggered){
             "if(!_srvFora&&Date.now()-_srvErroDesde>4000)_srvAviso('Sem conexão com o servidor de relatórios'," +
             "'O servidor pode ter sido encerrado ou a conexão de rede foi interrompida. Os dados desta tela deixaram de ser atualizados; a página será recarregada automaticamente quando a conexão for restabelecida.','#b91c1c');" +
             "});};" +
-            "setInterval(_poll,"+pollMs+");"
+            // v2.35.0: com a aba oculta (celular com a tela apagada, outra aba aberta), no máximo
+            // uma consulta a cada 5 s; visível, o ritmo de sempre (pollInterval).
+            "var _pollUlt=0;setInterval(function(){var _pa=Date.now();if(document.hidden&&_pa-_pollUlt<5000)return;_pollUlt=_pa;_poll();},"+pollMs+");"
             ) : "") +
             // ── Sincronização de fuso horário (sempre) ────────────────────────
             "var _syncHo=function(){try{fetch('/api/hora-usuario',{method:'POST'," +
@@ -5316,8 +5320,151 @@ var _abrirPrograma = function(prog, cb) {
     } catch (e) { fim(e); }
 };
 
+// ── COMPRESSÃO GZIP (v2.35.0) ────────────────────────────────────────────────
+// O relatório tem centenas de KB e é baixado de novo a cada recarga, em cada aparelho.
+// Respostas de texto completas (HTML, JSON, JS, CSS, SVG) com 1 KB ou mais saem com gzip
+// quando o navegador aceita. Síncrono de propósito: o cabeçalho sai no mesmo end(), como
+// antes, e as guardas "res.headersSent" continuam valendo. Resposta em fluxo (res.write,
+// como o SSE) desliga o invólucro e segue intacta; imagens e respostas pequenas também.
+var zlib = require("zlib");
+var _TIPO_COMPRIMIVEL = /^(text\/|application\/(json|javascript)|image\/svg\+xml)/i;
+var _cabecalho = function(obj, nome) {
+    if (!obj) return undefined;
+    for (var k in obj) { if (Object.prototype.hasOwnProperty.call(obj, k) && k.toLowerCase() === nome) return obj[k]; }
+    return undefined;
+};
+var _comprimirResposta = function(req, res) {
+    var ae = String((req.headers && req.headers["accept-encoding"]) || "");
+    if (req.method !== "GET" || !/\bgzip\b/i.test(ae)) return;
+    var origWriteHead = res.writeHead, origWrite = res.write, origEnd = res.end;
+    var pendente = null, desligado = false;
+    var restaurar = function() { desligado = true; res.writeHead = origWriteHead; res.write = origWrite; res.end = origEnd; };
+    var liberar = function() { if (pendente) { var p = pendente; pendente = null; origWriteHead.apply(res, p); } };
+    res.writeHead = function() { pendente = Array.prototype.slice.call(arguments); return res; };
+    res.write = function() { restaurar(); liberar(); return origWrite.apply(res, arguments); };
+    res.end = function(corpo, codif, cb) {
+        restaurar();
+        var p = pendente; pendente = null;
+        var status = p ? p[0] : res.statusCode;
+        var hdrs = p ? (typeof p[1] === "object" && p[1] !== null ? p[1] : p[2]) : null;
+        var tipo = String(_cabecalho(hdrs, "content-type") || res.getHeader("content-type") || "");
+        var jaCodificado = _cabecalho(hdrs, "content-encoding") || res.getHeader("content-encoding");
+        if (typeof corpo === "function") { cb = corpo; corpo = undefined; codif = undefined; }
+        else if (typeof codif === "function") { cb = codif; codif = undefined; }
+        var buf = null;
+        if (corpo !== undefined && corpo !== null) buf = Buffer.isBuffer(corpo) ? corpo : Buffer.from(String(corpo), typeof codif === "string" ? codif : "utf8");
+        var comprimir = buf && buf.length >= 1024 && status >= 200 && status < 300 && !jaCodificado && _TIPO_COMPRIMIVEL.test(tipo);
+        var zip = null;
+        if (comprimir) { try { zip = zlib.gzipSync(buf, { level: 6 }); } catch (_) { zip = null; } }
+        if (!zip) { if (p) origWriteHead.apply(res, p); return origEnd.call(res, buf === null ? corpo : buf, cb); }
+        var novos = {};
+        if (hdrs) for (var k in hdrs) { if (Object.prototype.hasOwnProperty.call(hdrs, k) && k.toLowerCase() !== "content-length") novos[k] = hdrs[k]; }
+        try { res.removeHeader("Content-Length"); } catch (_) {}
+        novos["Content-Encoding"] = "gzip";
+        novos["Vary"] = "Accept-Encoding";
+        if (p) origWriteHead.call(res, status, novos); else { for (var h in novos) res.setHeader(h, novos[h]); res.statusCode = status; }
+        return origEnd.call(res, zip, cb);
+    };
+};
+
+// ── PIN DE ACESSO (v2.35.0) ──────────────────────────────────────────────────
+// Opcional: "pinAcesso" no config.json, de 4 a 12 dígitos. Vazio = sem PIN, como antes.
+// Com PIN, quem acessa pela rede digita o PIN uma vez por aparelho. O próprio computador
+// do servidor (127.0.0.1 / ::1) não precisa, para a bandeja e os scripts continuarem
+// funcionando; acesso por túnel/proxy conta como rede. O aparelho guarda um cookie
+// HttpOnly derivado do PIN: trocar o PIN pede o PIN de novo em todos os aparelhos.
+// PIN preenchido mas inválido: o acesso pela rede fica bloqueado (quem configurou um PIN
+// espera proteção) e a página de entrada explica o motivo. Lido ao iniciar o servidor.
+var _pinBruto  = String((appCfg && appCfg.pinAcesso != null) ? appCfg.pinAcesso : "").trim();
+var _pinAtivo  = _pinBruto !== "";
+var _pinValido = /^\d{4,12}$/.test(_pinBruto);
+var _pinToken  = _pinValido ? require("crypto").createHmac("sha256", "central-relatorios-fdb|" + __dirname).update(_pinBruto).digest("hex") : "";
+var _pinFalhas = new Map(); // ip -> { n, desde } (tentativas erradas, janela de 10 min)
+var _PIN_MAX_FALHAS = 10, _PIN_JANELA_MS = 10 * 60 * 1000;
+if (_pinAtivo && !_pinValido) logTs("AVISO: pinAcesso inválido no config.json (use de 4 a 12 dígitos). O acesso pela rede fica bloqueado até corrigir.");
+else if (_pinAtivo) logTs("PIN de acesso ligado: aparelhos da rede pedem o PIN uma vez.");
+var _iguaisSeguro = function(a, b) {
+    var x = Buffer.from(String(a), "utf8"), y = Buffer.from(String(b), "utf8");
+    return x.length === y.length && require("crypto").timingSafeEqual(x, y);
+};
+var _pinCookieOk = function(req) {
+    var m = String((req.headers && req.headers.cookie) || "").match(/(?:^|;\s*)fdb_pin=([a-f0-9]{64})(?:;|$)/);
+    return !!(m && _pinToken && _iguaisSeguro(m[1], _pinToken));
+};
+var _pinVoltaSegura = function(v) {
+    v = String(v || "/");
+    return (/^\/(?![\/\\])/.test(v) && !/[\r\n]/.test(v) && v.indexOf("/entrar") !== 0) ? v : "/";
+};
+var _pinHtml = function(msg, volta) {
+    return "<!doctype html><html lang=\"pt-br\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" + htmlFavicon +
+        "<title>PIN de acesso</title><style>" +
+        "body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0b0c;color:#ededed;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;padding:16px;box-sizing:border-box}" +
+        "form{width:100%;max-width:340px;background:#151517;border:1px solid #2a2a2e;border-radius:14px;padding:24px;box-sizing:border-box;text-align:center}" +
+        "h1{font-size:18px;margin:0 0 6px}p{margin:0 0 16px;color:#a1a1aa;font-size:14px;line-height:1.4}" +
+        "input{width:100%;box-sizing:border-box;font-size:22px;letter-spacing:.3em;text-align:center;padding:12px;border-radius:10px;border:1px solid #3f3f46;background:#0b0b0c;color:#ededed}" +
+        "button{margin-top:14px;width:100%;padding:12px;font-size:15px;border:0;border-radius:10px;background:#2563eb;color:#fff;cursor:pointer}" +
+        ".erro{color:#f87171;margin:12px 0 0}</style></head><body>" +
+        "<form method=\"post\" action=\"/entrar\"><h1>" + escH(APP_NAME) + "</h1>" +
+        "<p>Digite o PIN de acesso para abrir os relatórios neste aparelho.</p>" +
+        "<input type=\"hidden\" name=\"volta\" value=\"" + escH(volta) + "\">" +
+        "<input name=\"pin\" type=\"password\" inputmode=\"numeric\" autocomplete=\"current-password\" maxlength=\"12\" required autofocus aria-label=\"PIN de acesso\">" +
+        "<button type=\"submit\">Entrar</button>" +
+        (msg ? "<p class=\"erro\" role=\"alert\">" + escH(msg) + "</p>" : "") +
+        "</form></body></html>";
+};
+var _pinResponderHtml = function(res, status, msg, volta) {
+    res.writeHead(status, {"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"});
+    res.end(_pinHtml(msg, volta));
+};
+var _pinPagina = function(req, res) {
+    var voltaQ = null; try { voltaQ = new URL(req.url, "http://localhost").searchParams.get("volta"); } catch (_) {}
+    var volta = _pinVoltaSegura(voltaQ);
+    if (req.method !== "POST") { _pinResponderHtml(res, 200, _pinValido ? "" : "O PIN de acesso está configurado de forma inválida no servidor (use de 4 a 12 dígitos no config.json).", volta); return; }
+    var ip = _ipDaRequisicao(req), agora = Date.now();
+    var f = _pinFalhas.get(ip);
+    if (f && agora - f.desde > _PIN_JANELA_MS) { _pinFalhas.delete(ip); f = null; }
+    if (f && f.n >= _PIN_MAX_FALHAS) { _pinResponderHtml(res, 429, "Muitas tentativas incorretas. Aguarde alguns minutos e tente novamente.", volta); return; }
+    lerBodySeguro(req, function(errPin, corpoPin) {
+        if (errPin) { _pinResponderHtml(res, 413, "Não foi possível ler o PIN enviado.", volta); return; }
+        var dados = {}; try { dados = require("querystring").parse(String(corpoPin || "")); } catch (_) {}
+        var volta2 = _pinVoltaSegura(dados.volta || volta);
+        if (!_pinValido) { _pinResponderHtml(res, 403, "O PIN de acesso está configurado de forma inválida no servidor (use de 4 a 12 dígitos no config.json).", volta2); return; }
+        if (_iguaisSeguro(String(dados.pin || "").trim(), _pinBruto)) {
+            _pinFalhas.delete(ip);
+            logTs("PIN de acesso aceito para " + _textoSeguroLog(ip, 60) + ".");
+            res.writeHead(303, {"Set-Cookie": "fdb_pin=" + _pinToken + "; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax", "Location": volta2, "Cache-Control":"no-store"});
+            res.end();
+            return;
+        }
+        if (_pinFalhas.size > 1000) _pinFalhas.clear();
+        var g = _pinFalhas.get(ip) || { n: 0, desde: Date.now() }; g.n++; _pinFalhas.set(ip, g);
+        logTs("PIN de acesso incorreto de " + _textoSeguroLog(ip, 60) + " (tentativa " + g.n + " de " + _PIN_MAX_FALHAS + ").");
+        _pinResponderHtml(res, 401, "PIN incorreto.", volta2);
+    });
+};
+// true = a requisição foi respondida aqui (página do PIN, redirecionamento ou 401).
+var _pinBarrar = function(req, res) {
+    if (!_pinAtivo) return false;
+    var bruto = (req.socket && req.socket.remoteAddress) || "";
+    if ((/^(::ffff:)?127\./.test(bruto) || bruto === "::1") && !_viaProxy(req)) return false;
+    var rotaPin = String(req.url || "/").split("?")[0];
+    if (rotaPin === "/entrar") { _pinPagina(req, res); return true; }
+    if (_pinCookieOk(req)) return false;
+    if (rotaPin === "/favicon.png" || rotaPin === "/favicon.ico") return false;
+    if (req.method === "GET" && rotaPin.indexOf("/api/") !== 0) {
+        res.writeHead(303, {"Location": "/entrar?volta=" + encodeURIComponent(req.url || "/"), "Cache-Control":"no-store"});
+        res.end();
+        return true;
+    }
+    res.writeHead(401, {"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"});
+    res.end(JSON.stringify({ ok: false, erro: "PIN de acesso necessário. Abra o relatório no navegador deste aparelho e digite o PIN." }));
+    return true;
+};
+
 var server=http.createServer(function(req,res){
-    
+    _comprimirResposta(req, res);
+    if (_pinBarrar(req, res)) return;
+
     // Logo dos painéis (v2.28.0): o logo próprio, se houver; senão, o favicon; senão, 404
     // (o painel mostra "FDB"). Sem cache longo: a troca aparece no próximo carregamento.
     // Foto de um vendedor (v2.31.0): /foto-vendedor/<id>.jpg — id com 16 dígitos hexadecimais.

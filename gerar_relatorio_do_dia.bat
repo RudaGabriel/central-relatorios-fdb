@@ -8,7 +8,7 @@ cd /d "%~dp0"
 chcp 65001 >nul 2>&1
 
 :: =========================================================
-::  Relatorio do Dia                                 v1.4.2
+::  Relatorio do Dia                                 v1.4.3
 ::  Autor: Ruda Gabriel
 ::  - Verifica / instala Node.js automaticamente
 ::  - Verifica / instala modulo node-firebird automaticamente
@@ -16,10 +16,9 @@ chcp 65001 >nul 2>&1
 ::  - Abre relatorio de hoje no navegador
 ::
 ::  (Historico completo das versoes: CHANGELOG.md no repositorio.)
-::  CHANGELOG 1.4.2 - 2026-10-05 16:24 - "echo" sem ponto apos instalar o
-::   node-firebird imprimia "ECHO is off." / "ECHO desativado." na tela;
-::   trocado por "echo." (linha em branco, como no resto do arquivo).
-::   Mantem CRLF - edite com editor que preserve CRLF.
+::  CHANGELOG 1.4.3 - 2026-12-04 - node-firebird fixado na versao 2.21.0 (a
+::   mesma do package.json), instalado com --no-save para nao alterar arquivos
+::   da pasta. Instalacao continua pulada se o modulo ja existe.
 
 call :verificar_node
 if %errorlevel% neq 0 exit /b 1
@@ -113,11 +112,11 @@ echo.
 pushd "%~dp0"
 
 :: Tentativa silenciosa primeiro (ideal para uso em producao)
-call npm install node-firebird --prefer-offline >nul 2>&1
+call npm install node-firebird@2.21.0 --no-save --prefer-offline >nul 2>&1
 if %errorlevel% equ 0 goto :_mod_validar
 
 :: Se falhou (sem cache local), instala com saida visivel
-call npm install node-firebird
+call npm install node-firebird@2.21.0 --no-save
 if %errorlevel% neq 0 (
     echo.
     echo  ERRO: Falha ao instalar node-firebird.

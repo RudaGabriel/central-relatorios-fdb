@@ -4,7 +4,7 @@ cd /d "%~dp0"
 chcp 65001 >nul 2>&1
 
 :: =========================================================
-::  node-firebird.bat                                  v1.1.1
+::  node-firebird.bat                                  v1.2.0
 ::  Autor: Ruda Gabriel
 ::  - Verifica / instala Node.js automaticamente
 ::  - Instala o modulo node-firebird via npm
@@ -12,12 +12,10 @@ chcp 65001 >nul 2>&1
 ::  - Tratamento robusto de erros e atualizacao de PATH
 ::
 ::  (Historico completo das versoes: CHANGELOG.md no repositorio.)
-::  CHANGELOG 1.1.1 - 2026-08-08 05:10 - Quebras de linha convertidas para
-::   CRLF, a convencao correta do Windows. Estes arquivos estavam com LF
-::   puro; funcionavam porque so' usam "goto", mas "call :label" quebra
-::   nesse formato (ver instalar-na-inicializacao.bat v1.8.1). Padronizado
-::   em todo o projeto para evitar a armadilha em edicoes futuras.
-::   Se for editar, use um editor que preserve CRLF.
+::  CHANGELOG 1.2.0 - 2026-12-04 - node-firebird fixado na versao 2.21.0
+::   (a mesma do package.json), instalado com --no-save para nao alterar
+::   arquivos da pasta. A instalacao continua sendo pulada quando o modulo
+::   ja existe. Se for editar, use um editor que preserve CRLF.
 
 set "APP_TITULO=Relatorios"
 for /f "usebackq delims=" %%N in (`powershell -NoProfile -Command "try{$n=(Get-Content '%~dp0config.json' -Raw -Encoding UTF8 | ConvertFrom-Json).appName; if($n){$n}else{'Relatorios'}}catch{'Relatorios'}" 2^>nul`) do set "APP_TITULO=%%N"
@@ -62,12 +60,12 @@ echo  [INFO] Instalando modulo node-firebird...
 echo.
 
 :: Tenta com cache local primeiro (mais rapido, sem internet)
-call npm install node-firebird --prefer-offline >nul 2>&1
+call npm install node-firebird@2.21.0 --no-save --prefer-offline >nul 2>&1
 if %errorlevel% equ 0 goto :validar_modulo
 
 :: Fallback: instalacao completa com saida visivel para diagnostico
 echo  [INFO] Cache local indisponivel. Baixando da internet...
-call npm install node-firebird
+call npm install node-firebird@2.21.0 --no-save
 if %errorlevel% neq 0 (
     echo.
     echo  [ERRO] Falha ao instalar node-firebird.
@@ -78,7 +76,7 @@ if %errorlevel% neq 0 (
     echo.
     echo  Solucoes:
     echo   1. Execute este arquivo como Administrador
-    echo   2. Execute manualmente: npm install node-firebird
+    echo   2. Execute manualmente: npm install node-firebird@2.21.0 --no-save
     echo   3. Configure o proxy: npm config set proxy http://seu-proxy:porta
     echo.
     pause

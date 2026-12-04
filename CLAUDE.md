@@ -60,8 +60,17 @@ Antes de entregar qualquer tarefa: 1) rode os testes e o lint; 2) releia o que m
 
 O projeto ainda não tem lint configurado. Até que tenha, use `node --check` nos arquivos JavaScript alterados e informe no resumo que não há lint.
 
-Use o Opus para planejar e os agentes Haiku / Sonnet (`executor`, `revisor`) para executar as tarefas menores em paralelo. Os agentes e a skill estão em:
+## Delegação entre modelos (pedido do dono do repositório)
+
+Divida o trabalho pelo grau de raciocínio que cada parte exige:
+
+- **Tarefas simples** (busca, leitura, troca de texto, contagem, checagem mecânica): delegue ao `executor` (Haiku).
+- **Tarefas médias** (exigem algum raciocínio, mas não planejamento amplo): delegue ao `executor-medio` (Sonnet). Revisões somente leitura vão ao `revisor` (Sonnet).
+- **Tarefas que exigem mais raciocínio** (planejamento, arquitetura, investigação de causa, decisões de desenho, consolidação final): ficam com o Opus, o agente principal.
+
+Rode em paralelo o que for independente. O Opus confere o resultado de cada agente antes de entregar. Em auditorias ou tarefas somente leitura, diga aos agentes, de forma explícita, que não alterem nada. Os agentes e a skill estão em:
 
 - `.claude/agents/executor.md`: executa uma tarefa pequena e bem definida (modelo Haiku);
+- `.claude/agents/executor-medio.md`: executa uma tarefa de complexidade média (modelo Sonnet);
 - `.claude/agents/revisor.md`: revisa o trabalho feito por outros agentes, apenas lendo (modelo Sonnet);
 - `.claude/skills/verificar/SKILL.md`: o ciclo de verificação acima, em passos.

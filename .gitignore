@@ -1,4 +1,5 @@
 node_modules/
+config.json
 relatorio.log
 hora-fixada-cache.json
 favicon.png

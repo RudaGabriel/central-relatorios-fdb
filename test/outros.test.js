@@ -1,5 +1,5 @@
 "use strict";
-// Testes transversais: padrão de fábrica do config.json, bloqueio de escrita no banco,
+// Testes transversais: padrão de fábrica (arquivos criados pelo sistema), bloqueio de escrita no banco,
 // arquivos do Windows, conversões gerencial → NFC-e com o logo dos painéis e ausência de
 // emojis (auxiliares em test/apoio.js).
 // Uso: npm test (todos os arquivos) ou node --test test/outros.test.js (somente este).
@@ -10,23 +10,27 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { RAIZ_PROJETO, montarPasta, gerar, iniciarServidor } = require("./apoio");
 
-test("padrão de fábrica: config.json do repositório sem dados de loja e sem proibidos embutidos", t => {
-    // Confere a versão VERSIONADA (git), não o config.json da pasta: numa instalação real
-    // ele já tem o nome da loja, o banco e os proibidos configurados — e está certo assim.
-    const g = spawnSync("git", ["show", "HEAD:config.json"], { cwd: RAIZ_PROJETO, encoding: "utf8", timeout: 15000 });
-    if (g.error || g.status !== 0 || !String(g.stdout || "").trim()) {
-        t.diagnostic("git indisponível ou pasta fora do repositório: config.json de fábrica não conferido (o da pasta é o da loja).");
+test("padrão de fábrica: arquivos criados pelo sistema fora do repositório e gerador funcionando sem config.json", t => {
+    // config.json, relatorio.log, caches, preferências, ícones, fotos e a chave do PIN são
+    // criados pelo próprio sistema na pasta de instalação: guardam dados da loja (nome, banco,
+    // IP, senha do Firebird) e nunca vêm no repositório. Assim, copiar uma versão nova por cima
+    // da pasta não apaga as configurações da loja.
+    const criados = ["config.json", "relatorio.log", "hora-fixada-cache.json", "preferencias-aparelhos.json",
+        "favicon.png", "logo-painel.png", "pin-segredo.key", "fotos-vendedores/"];
+    const ignorados = fs.readFileSync(path.join(RAIZ_PROJETO, ".gitignore"), "utf8").split(/\r?\n/).map(l => l.trim());
+    for (const f of criados) assert.ok(ignorados.includes(f), f + " deveria estar no .gitignore");
+    const g = spawnSync("git", ["ls-files", "--", ...criados.map(f => f.replace(/\/$/, ""))], { cwd: RAIZ_PROJETO, encoding: "utf8", timeout: 15000 });
+    if (g.error || g.status !== 0) {
+        t.diagnostic("git indisponível ou pasta fora do repositório: arquivos versionados não conferidos.");
     } else {
-        const cfg = JSON.parse(g.stdout.replace(/^\uFEFF/, ""));
-        assert.strictEqual(cfg.appName, "Relatorios");
-        assert.deepStrictEqual(cfg.proibidos, []);
-        assert.deepStrictEqual(cfg.teclasPersonalizadas, []);
-        for (const k of ["fbHost", "fdbPath", "maquinaIP", "fbUser", "fbPass", "favicon"]) assert.strictEqual(cfg[k], "", k + " deveria estar vazio");
+        assert.strictEqual(g.stdout.trim(), "", "arquivos criados pelo sistema estão versionados:\n" + g.stdout);
     }
-    // hora-fixada-cache.json não é versionado: o sistema o cria sozinho na primeira correção.
-    // O gerador precisa funcionar sem ele (montarPasta não cria o arquivo).
-    const html = gerar(montarPasta());
+    // Primeira execução: sem config.json (nem hora-fixada-cache.json), o gerador usa os padrões.
+    const dir = montarPasta();
+    fs.unlinkSync(path.join(dir, "config.json"));
+    const html = gerar(dir);
     assert.ok(html.includes("const proibidosPadrao=[];"), "a lista padrão de proibidos deveria vir vazia");
+    assert.ok(!fs.existsSync(path.join(dir, "config.json")), "o gerador não cria o config.json (só o servidor grava)");
 });
 
 test("somente leitura: servidor e gerador bloqueiam qualquer comando de escrita e usam transação read-only", async () => {

@@ -5,13 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.35.1
+ * @version 2.35.2
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.35.1 - 2026-12-04 - Cookie do PIN com chave secreta aleatória (pin-segredo.key); gzip respeita "gzip;q=0".
+ *   2.35.2 - 2026-12-04 - Nome do banco como xxx.FDB nas telas; a seleção do banco lista só os encontrados neste computador.
  */
 
 
@@ -19,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.35.1";
+const SERVER_VERSION = "2.35.2";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -724,6 +724,11 @@ var _fdbCandidatos=function(){
     ];
 };
 
+// Candidatos que existem neste computador (lista da página de seleção do banco).
+var _fdbExistentes=function(){
+    return _fdbCandidatos().filter(function(c){ try { return fs.existsSync(c); } catch(_e) { return false; } });
+};
+
 var detectFdbLocal=function(){
     var cands=_fdbCandidatos();
     for(var i=0;i<cands.length;i++){
@@ -740,8 +745,7 @@ var detectFdbLocal=function(){
 var detectFdbPath=function(){
     var local=detectFdbLocal();
     if(local)return local;
-    var pf86=process.env["ProgramFiles(x86)"]||"C:\\Program Files (x86)";
-    return pf86+"\\SmallSoft\\Small Commerce\\SMALL.FDB";
+    return _fdbCandidatos()[0]; // padrão quando nenhum local conhecido existe
 };
 
 var parseFdb=function(fdb){
@@ -4104,7 +4108,7 @@ var paginaErro=function(titulo,msg,href){
         "<h2 style=\"color:#f87171\">"+escH(titulo)+"</h2>"+
         "<pre style=\"color:#f87171;white-space:pre-wrap\">"+escH(msg)+"</pre>"+
         "<p><a href=\""+escH(href)+"\">Tentar novamente</a></p>"+
-        "<p><a href=\"/selecionar-fdb\">Selecionar banco manualmente (SMALL.FDB)</a></p>"+
+        "<p><a href=\"/selecionar-fdb\">Selecionar banco manualmente (xxx.FDB)</a></p>"+
         "</body></html>";
 };
 
@@ -4131,7 +4135,7 @@ var paginaFormPeriodo=function(dHoje){
 
 // ---------------------------------------------------------------------------
 // paginaEscolherFdb — exibida quando FDB não é encontrado automaticamente.
-// Permite ao usuario informar o caminho do SMALL.FDB via:
+// Permite ao usuário informar o caminho do banco (xxx.FDB) via:
 //   1) Dialogo nativo Windows (OpenFileDialog via PowerShell — botao Procurar)
 //   2) Campo de texto (colar o caminho manualmente)
 // ---------------------------------------------------------------------------
@@ -4171,32 +4175,26 @@ var paginaEscolherFdb = function() {
         "<div class=\"box\">" +
         "<span class=\"ico\">" + SVG_DATABASE + "</span>" +
         "<h2>Banco de dados não encontrado</h2>" +
-        "<p class=\"sub\">O arquivo <strong>SMALL.FDB</strong> não foi localizado automaticamente.<br>Informe o caminho correto para continuar.</p>" +
+        "<p class=\"sub\">O arquivo <strong>xxx.FDB</strong> não foi localizado automaticamente.<br>Informe o caminho correto para continuar.</p>" +
         msgErro +
-        "<label>Caminho do arquivo SMALL.FDB</label>" +
+        "<label>Caminho do arquivo xxx.FDB</label>" +
         "<div class=\"row-inp\">" +
-        "<input type=\"text\" id=\"fdbPath\" placeholder=\"Ex: C:\\Program Files (x86)\\SmallSoft\\Small Commerce\\SMALL.FDB\">" +
+        "<input type=\"text\" id=\"fdbPath\" placeholder=\"Ex: C:\\Pasta do PDV\\xxx.FDB\">" +
         "<button class=\"btn btn-sec\" id=\"btnPicker\" title=\"Abrir seletor de arquivos do Windows\">" + SVG_FOLDER + "Procurar</button>" +
         "</div>" +
         "<p class=\"hint\">Cole o caminho completo ou use o botão <strong>Procurar</strong> para abrir o explorador de arquivos do Windows.</p>" +
         "<button class=\"btn btn-full\" id=\"btnSalvar\" onclick=\"salvar()\">Conectar ao banco de dados</button>" +
         "<div id=\"spin\" style=\"margin-top:16px\"></div>" +
-        "<hr class=\"sep\">" +
-        "<p style=\"font-size:12px;color:#52525b;margin:0 0 8px\">Locais comuns:</p>" +
-        "<ul class=\"cands\" id=\"cands\"></ul>" +
+        "<div id=\"candsBox\" style=\"display:none\"><hr class=\"sep\"><p style=\"font-size:12px;color:#52525b;margin:0 0 8px\">Encontrados neste computador:</p>" +
+        "<ul class=\"cands\" id=\"cands\"></ul></div>" +
         "</div>" +
         "<script>" +
         "(function(){" +
-        // Candidatos comuns — clique para preencher o campo
-        "var cands=[" +
-        "'C:\\\\Program Files (x86)\\\\SmallSoft\\\\Small Commerce\\\\SMALL.FDB'," +
-        "'C:\\\\Program Files\\\\SmallSoft\\\\Small Commerce\\\\SMALL.FDB'," +
-        "'C:\\\\ProgramData\\\\SmallSoft\\\\Small Commerce\\\\SMALL.FDB'," +
-        "'C:\\\\SmallSoft\\\\Small Commerce\\\\SMALL.FDB'," +
-        "'C:\\\\Dados\\\\SMALL.FDB'," +
-        "'C:\\\\SmallCommerce\\\\SMALL.FDB'" +
-        "];" +
+        // Bancos encontrados nos locais conhecidos deste computador (os mesmos de
+        // _fdbCandidatos) — clique para preencher o campo. Só aparecem os que existem.
+        "var cands=" + _jsonParaScript(_fdbExistentes()) + ";" +
         "var ul=document.getElementById('cands');" +
+        "if(cands.length)document.getElementById('candsBox').style.display='block';" +
         "cands.forEach(function(c){" +
         "var li=document.createElement('li');" +
         "li.textContent=c;" +
@@ -4232,7 +4230,7 @@ var paginaEscolherFdb = function() {
         "function salvar(){" +
         "var p=document.getElementById('fdbPath').value.trim();" +
         "var btn=document.getElementById('btnSalvar');" +
-        "if(!p){mostrarErro('Informe o caminho do arquivo SMALL.FDB.');return;}" +
+        "if(!p){mostrarErro('Informe o caminho do arquivo xxx.FDB.');return;}" +
         "if(!/\\.fdb$/i.test(p)){mostrarErro('O arquivo deve ter extensão .fdb');return;}" +
         "btn.disabled=true;btn.textContent='Conectando...';" +
         "document.getElementById('spin').style.display='block';" +
@@ -4367,7 +4365,7 @@ var abrirPickerFdbWindows = function(cb) {
 var _aplicandoFdb = false;
 var aplicarNovoFdb = function(caminhoBruto, cb) {
     if (_aplicandoFdb) { cb({ ok: false, erro: "Já existe uma troca de banco em andamento. Aguarde e tente novamente." }); return; }
-    // Aceita formatos: "C:\...\SMALL.FDB" ou "192.168.1.10:C:\...\SMALL.FDB"
+    // Aceita formatos: "C:\...\xxx.FDB" ou "192.168.1.10:C:\...\xxx.FDB"
     var parsed = parseFdb(caminhoBruto);
     var novoHost = parsed.host;
     var novoPath = parsed.dbPath;

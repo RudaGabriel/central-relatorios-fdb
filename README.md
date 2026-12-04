@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img alt="servidor: v2.35.1" src="https://img.shields.io/badge/servidor-v2.35.1-2563EB?style=flat">
+  <img alt="servidor: v2.35.2" src="https://img.shields.io/badge/servidor-v2.35.2-2563EB?style=flat">
   <img alt="gerador: v3.40.1" src="https://img.shields.io/badge/gerador-v3.40.1-2563EB?style=flat">
   <img alt="bandeja: v1.9.2" src="https://img.shields.io/badge/bandeja-v1.9.2-2563EB?style=flat">
   <img alt="testes: 47 passando" src="https://img.shields.io/badge/testes-47%20passando-22C55E?style=flat">
@@ -40,7 +40,7 @@
   <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub%20Actions-testes%20e%20lint-2088FF?style=flat&logo=githubactions&logoColor=white">
 </p>
 
-O PDV da loja guarda as vendas num banco Firebird (`SMALL.FDB`), mas não mostra, em tempo real e num só lugar, quanto cada vendedor vendeu, em qual forma de pagamento e o que saiu em documento fiscal. A Central de Relatórios FDB **lê** esse banco, sem nunca alterá-lo, e publica na rede da loja um relatório que se atualiza automaticamente a cada venda, cancelamento ou autorização da SEFAZ, com **Gerencial, NFC-e e NF-e** por vendedor, forma de pagamento e item.
+O PDV da loja guarda as vendas num banco Firebird (`xxx.FDB`), mas não mostra, em tempo real e num só lugar, quanto cada vendedor vendeu, em qual forma de pagamento e o que saiu em documento fiscal. A Central de Relatórios FDB **lê** esse banco, sem nunca alterá-lo, e publica na rede da loja um relatório que se atualiza automaticamente a cada venda, cancelamento ou autorização da SEFAZ, com **Gerencial, NFC-e e NF-e** por vendedor, forma de pagamento e item.
 
 Ela roda em segundo plano no Windows, com ícone na bandeja: inicia com o computador, se recupera de quedas e abre pelo navegador em qualquer computador ou celular da loja, ou de fora dela, pelo Tailscale.
 
@@ -253,13 +253,13 @@ Só é guardado o que foi alterado; o resto segue o **padrão do servidor**, e *
 <a id="configuracao"></a>
 ## Configuração
 
-A maior parte pode ser editada na própria tela (**Configurações**), no computador do servidor. As chaves do `config.json`:
+O `config.json` não vem com o sistema: ele é criado automaticamente na pasta do sistema no primeiro início (o instalador já grava nele o nome da loja) e guarda os dados desta loja. Por isso, copiar uma versão nova por cima da pasta não apaga as configurações. A maior parte pode ser editada na própria tela (**Configurações**), no computador do servidor; para editar à mão, crie o arquivo se ele ainda não existir. As chaves:
 
 | Chave | Padrão | Para que serve |
 |---|---|---|
 | `appName` | `"Relatorios"` | Nome da loja no título, na bandeja, nas janelas e no cabeçalho dos painéis |
 | `porta` | `7734` | Porta HTTP |
-| `fdbPath` / `fbHost` | automático | Caminho do `SMALL.FDB` e host do Firebird (salvos ao encontrar o banco) |
+| `fdbPath` / `fbHost` | automático | Caminho do `xxx.FDB` e host do Firebird (salvos ao encontrar o banco) |
 | `fbUser` / `fbPass` | `SYSDBA` / `masterkey` | Credenciais do Firebird (passadas por variável de ambiente, nunca pela linha de comando) |
 | `pinAcesso` | `""` | PIN de acesso opcional, de 4 a 12 dígitos. Vazio: sem PIN. Com PIN, cada aparelho da rede digita o PIN uma vez; o computador do servidor não precisa. Vale ao reiniciar o servidor |
 | `maquinaIP` | automático | IP desta máquina na rede (atualizado a cada início) |
@@ -273,7 +273,7 @@ A maior parte pode ser editada na própria tela (**Configurações**), no comput
 | `teclasPersonalizadas` | `[]` | Atalhos: `{ "tecla": "F2", "comando": "[-proibidos]>150", "acao": "" }`; cada aparelho pode ter os seus |
 | `programas` | `[]` | Programas que a bandeja e o `api.ps1` podem abrir: `{ "nome": "Sistema do PDV", "caminho": "C:\\PDV\\PDV.exe", "args": "" }` (só editável neste arquivo) |
 
-O sistema cria e mantém automaticamente, fora do banco: `hora-fixada-cache.json`, `preferencias-aparelhos.json`, `relatorio.log`, `favicon.png`, `logo-painel.png`, `fotos-vendedores/` e `pin-segredo.key` (chave do PIN de acesso). Nenhum deles vai para o git.
+O sistema cria e mantém automaticamente, fora do banco: `config.json`, `hora-fixada-cache.json`, `preferencias-aparelhos.json`, `relatorio.log`, `favicon.png`, `logo-painel.png`, `fotos-vendedores/` e `pin-segredo.key` (chave do PIN de acesso). Nenhum deles vai para o git.
 
 <a id="leitura"></a>
 ## Segurança e privacidade
@@ -352,7 +352,7 @@ Tudo responde na porta configurada (padrão `7734`). O **`api.ps1`** (PowerShell
 | `/api/config` · `/api/proibidos` | GET/POST | Lê e salva configurações / lista de proibidos. De outro aparelho: só as preferências dele. Do computador do servidor: o padrão (`aplicarTodos`), ou um aparelho com `?aparelho=CHAVE` (`restaurar`, `apelido`) |
 | `/api/preferencias` | GET | Preferências efetivas de quem pede (as do aparelho por cima do padrão) |
 | `/api/proibidos-servidor` | GET | Lista padrão de proibidos do servidor (para "Importar do servidor") |
-| `/api/salvar-fdb` | POST | (Só no computador do servidor) define o banco: `{ "caminho": "C:\\...\\SMALL.FDB" }` ou `"IP:C:\\...\\SMALL.FDB"` |
+| `/api/salvar-fdb` | POST | (Só no computador do servidor) define o banco: `{ "caminho": "C:\\...\\xxx.FDB" }` ou `"IP:C:\\...\\xxx.FDB"` |
 | `/api/abrir-picker-fdb` | GET | Abre o seletor de arquivos do Windows na máquina servidora |
 | `/api/upload-favicon` | POST | (Só no computador do servidor) envia um ícone PNG/ICO/JPEG (até 2 MB) |
 | `/logo-painel.png` | GET | Logo dos painéis (o logo próprio; sem ele, o ícone do sistema) |
@@ -393,7 +393,7 @@ Tudo vai para o **`relatorio.log`**, na pasta do sistema, no formato `[DD-MM-AAA
 | `[DEBUG]` · `[SISTEMA]` | Detalhes (com `"logDebug": true`) · demais mensagens |
 
 ```
-[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.35.1 | Gerador v3.40.1
+[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.35.2 | Gerador v3.40.1
 [07-10-2026] [08:00:06] [BANCO] Índices: NFCE.DATA, PAGAMENT.DATA — ok (consultas rápidas).
 [07-10-2026] [12:43:31] [VENDAS] FastPoll: Gerencial: vendas 30 → 31 (↑ +1) ... → regerando.
 ```
@@ -405,7 +405,7 @@ Tudo vai para o **`relatorio.log`**, na pasta do sistema, no formato `[DD-MM-AAA
    └─ Tarefa agendada (espera a rede) ──> launcher.vbs ──> iniciar-tray.ps1   (bandeja + watchdog)
                                                             └──> node servidor-relatorio.js
                                                                   ├─ fast-poll ──────┐
-                                                                  ├─ verificação     ├──> Firebird (SMALL.FDB) — SOMENTE LEITURA
+                                                                  ├─ verificação     ├──> Firebird (xxx.FDB) — SOMENTE LEITURA
                                                                   └─ node gerar-relatorio-html.js ─┘
  Navegador (computador ou celular da rede ou via Tailscale) <── HTTP :7734 + SSE
 ```
@@ -428,7 +428,6 @@ gerar_relatorio_do_dia.bat · _por_data.bat · _intervalo.bat
 api.ps1                   Cliente de linha de comando da API.
 _instalar-node.ps1 · node-firebird.bat
                           Instalam o Node.js e o node-firebird (versão fixa).
-config.json               Configurações (padrão de todos).
 test/                     Testes automáticos por assunto, auxiliares (apoio.js), executar-testes.bat e o
                           Firebird simulado (mock-firebird/).
 scripts/                  lint.js (verificação estática) e capturas.js (imagens deste README).
@@ -468,7 +467,7 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 ## Limitações conhecidas
 
 - **Windows no computador do servidor.** A bandeja, a inicialização automática e os instaladores são do Windows (10 ou 11). Os aparelhos que abrem o relatório podem ser de qualquer sistema, pelo navegador.
-- **Somente o banco do PDV em Firebird.** O sistema lê as tabelas `NFCE`, `VENDAS` e `PAGAMENT` do `SMALL.FDB`; outros bancos não são compatíveis.
+- **Somente o banco do PDV em Firebird.** O sistema lê as tabelas `NFCE`, `VENDAS` e `PAGAMENT` do banco do PDV (`xxx.FDB`); outros bancos não são compatíveis.
 - **Sem índice na data, a detecção fica mais espaçada.** As tabelas sem índice entram numa consulta complementar mais lenta; o log diz quais índices pedir ao suporte do PDV, porque o sistema não altera o banco.
 - **Painéis só pelo servidor.** O arquivo de relatório aberto direto do disco, gerado pelos `.bat`, fica sempre no layout clássico.
 - **O nome do aparelho depende da rede.** Em redes de visitantes ou com Bonjour bloqueado, o aparelho aparece como "não informado pelo aparelho".
@@ -479,7 +478,7 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 
 | Sintoma | O que fazer |
 |---|---|
-| "Banco de dados não encontrado" | Escolha o `SMALL.FDB` na página ou pela bandeja; confira se o Firebird está rodando (porta 3050) |
+| "Banco de dados não encontrado" | Escolha o `xxx.FDB` na página ou pela bandeja; confira se o Firebird está rodando (porta 3050) |
 | "Falha ao conectar" / senha incorreta | Ajuste `fbUser` e `fbPass` no `config.json` e reinicie pela bandeja |
 | Outro computador ou celular não abre | Está no mesmo Wi-Fi ou rede? A porta 7734 está liberada no firewall (execute o instalador como administrador)? Confira o IP em *Ferramentas → Informações* |
 | O celular não abre fora da loja | O app Tailscale está ligado e na mesma conta? No computador, o Tailscale está conectado (*Run unattended*)? Use o QR da aba *Fora da loja*; se o nome não abrir, tente o IP mostrado logo abaixo e confira se o MagicDNS está ligado no painel |
@@ -528,7 +527,7 @@ npm run capturas  # refaz as imagens deste README com dados fictícios (requer o
 ```
 
 - **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 47 testes cobrem a garantia de somente leitura, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip, o PIN de acesso e os painéis de tela única. Alguns testes de horário são pulados de propósito logo depois da meia-noite.
-- **Lint** (`scripts/lint.js`): sintaxe de todo JavaScript, arquivos do Windows 100% ASCII, CRLF nos `.bat` e `.vbs`, ausência de emojis e `config.json` versionado sem usuário nem senha do banco.
+- **Lint** (`scripts/lint.js`): sintaxe de todo JavaScript, arquivos do Windows 100% ASCII, CRLF nos `.bat` e `.vbs`, ausência de emojis e nenhum arquivo criado automaticamente pelo sistema (`config.json`, logs, caches, ícones, fotos, chave do PIN) dentro do repositório.
 - **Automação:** a cada envio ao GitHub, o lint e os testes rodam no GitHub Actions (`.github/workflows/testes.yml`).
 - **Histórico:** cada arquivo traz no cabeçalho só a versão atual; o histórico completo fica no [`CHANGELOG.md`](CHANGELOG.md).
 - **Regras do projeto** para o assistente de código ficam no `CLAUDE.md`, e os agentes e a skill de verificação, em `.claude/`.

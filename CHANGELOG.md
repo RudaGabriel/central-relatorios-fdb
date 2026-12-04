@@ -7,9 +7,9 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.35.1 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.35.2 |
 | [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.40.1 |
-| [`api.ps1`](#apips1) | 1.8.0 |
+| [`api.ps1`](#apips1) | 1.8.1 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.2 |
 | [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.1 |
 | [`_criar-tarefa.ps1`](#_criar-tarefaps1) | 1.3.0 |
@@ -41,6 +41,14 @@ Versões em uso hoje:
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.35.2 — 2026-12-04
+
+**Nome do banco discreto e `config.json` fora do repositório.**
+
+- Telas, mensagens e comentários citam o banco como `xxx.FDB`; o nome real do arquivo e as pastas de instalação ficam só na lista que procura o banco (`_fdbCandidatos`).
+- A página de seleção do banco deixou de mostrar uma lista fixa de pastas de instalação. Agora mostra só os bancos encontrados neste computador, nos mesmos locais da busca automática, e esconde a seção quando não há nenhum. O exemplo do campo passou a ser `C:\Pasta do PDV\xxx.FDB`.
+- O `config.json` saiu do repositório: o servidor já funcionava sem ele e o cria no primeiro início. Assim, copiar uma versão nova por cima da pasta não apaga as configurações da loja, e o instalador volta a perguntar o nome da loja numa instalação nova (antes, o `"appName": "Relatorios"` do arquivo de fábrica fazia a pergunta ser pulada).
 
 ### 2.35.1 — 2026-12-04
 
@@ -160,7 +168,7 @@ As demos leem o relatório de hoje (`/`) e recebem as atualizações ao vivo (`/
 
 **Projeto autônomo e neutro; créditos do autor explícitos.**
 
-Saíram as menções a outros projetos e ao fabricante do PDV (o sistema de origem passa a ser chamado de "PDV"). Ficaram só o nome do arquivo `SMALL.FDB` e as pastas de instalação, necessários para achar o banco sozinho. A página `/config` mostra no rodapé "Relatórios FDB — criado e mantido por Ruda Gabriel". Nenhuma mudança de comportamento.
+Saíram as menções a outros projetos e ao fabricante do PDV (o sistema de origem passa a ser chamado de "PDV"). Ficaram só o nome do arquivo do banco (`xxx.FDB`) e as pastas de instalação, necessários para achar o banco sozinho. A página `/config` mostra no rodapé "Relatórios FDB — criado e mantido por Ruda Gabriel". Nenhuma mudança de comportamento.
 
 
 ### 2.24.2 — 2026-11-05
@@ -554,7 +562,7 @@ Fora essas correções, as buscas de valor, de texto, com `+`, `|`, `[proibidos]
 
 **Projeto autônomo e neutro; créditos do autor explícitos.**
 
-Saíram as menções a outros projetos e ao fabricante do PDV (o sistema de origem passa a ser chamado de "PDV"). Ficaram só o nome do arquivo `SMALL.FDB` e as pastas de instalação, necessários para achar o banco sozinho. A janela de Configurações do relatório mostra no rodapé "Relatórios FDB — criado e mantido por Ruda Gabriel". Nenhuma mudança de comportamento.
+Saíram as menções a outros projetos e ao fabricante do PDV (o sistema de origem passa a ser chamado de "PDV"). Ficaram só o nome do arquivo do banco (`xxx.FDB`) e as pastas de instalação, necessários para achar o banco sozinho. A janela de Configurações do relatório mostra no rodapé "Relatórios FDB — criado e mantido por Ruda Gabriel". Nenhuma mudança de comportamento.
 
 
 ### 3.30.1 — 2026-11-09
@@ -972,6 +980,13 @@ gerenciais do filtro [proibidos] são convertidas manualmente por fora do fluxo 
 
 Cliente de linha de comando.
 
+### 1.8.1 — 2026-12-04
+
+**Funciona sem `config.json`.**
+
+- O `config.json` passou a ser criado pelo próprio sistema e não vem mais no repositório. Sem ele, sem a chave `porta` ou com o arquivo ilegível, o cliente usa a porta padrão 7734 e avisa, em vez de parar com erro.
+- A opção 8 cita o banco como `xxx.FDB`.
+
 ### 1.8.0 — 2026-10-23 16:30
 
 **Dispositivos conectados.**
@@ -1061,7 +1076,7 @@ Somente leitura: nada é criado, alterado ou apagado.
 
 **Projeto autônomo e neutro; créditos do autor explícitos.**
 
-Saíram as menções a outros projetos e ao fabricante do PDV (o sistema de origem passa a ser chamado de "PDV"). Ficaram só o nome do arquivo `SMALL.FDB` e as pastas de instalação, necessários para achar o banco sozinho. *Ferramentas → Informações do sistema* termina com "Relatórios FDB - criado e mantido por Ruda Gabriel". Nenhuma mudança de comportamento.
+Saíram as menções a outros projetos e ao fabricante do PDV (o sistema de origem passa a ser chamado de "PDV"). Ficaram só o nome do arquivo do banco (`xxx.FDB`) e as pastas de instalação, necessários para achar o banco sozinho. *Ferramentas → Informações do sistema* termina com "Relatórios FDB - criado e mantido por Ruda Gabriel". Nenhuma mudança de comportamento.
 
 
 ### 1.8.2 — 2026-11-05

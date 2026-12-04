@@ -13,8 +13,10 @@
 - **README sempre atualizado:** toda mudança que o usuário perceba (recurso novo, tela,
   opção, rota, arquivo, dependência, versão, quantidade de testes) atualiza o `README.md`
   no mesmo PR — badges de versão/testes, badges de bibliotecas e tecnologias novas, a
-  seção "Tecnologias e bibliotecas", "Uso no dia a dia", rotas da API e solução de
-  problemas. Tudo explicado de forma clara para quem não é técnico.
+  seção "Tecnologias e bibliotecas", "Uso", rotas da API e solução de problemas. Tudo
+  explicado de forma clara para quem não é técnico. Os badges de tecnologias e bibliotecas
+  ficam sempre no topo do README, junto dos badges de versão (nunca dentro da seção
+  "Tecnologias e bibliotecas", que traz só o texto e a tabela).
 - **Exemplos neutros:** placeholders, exemplos, testes e documentação sem nomes de
   pessoas, clientes, lojas ou marcas (ex.: "Celular do Caixa 1", VENDEDOR A, FULANO).
 - **Projeto autônomo:** sem menções a outros projetos nem citações de terceiros; o

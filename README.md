@@ -21,6 +21,25 @@
   <a href="LICENSE"><img alt="licença: proprietária" src="https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-6B7280?style=flat"></a>
 </p>
 
+<p align="center">
+  <img alt="Node.js: 18+" src="https://img.shields.io/badge/Node.js-18%2B-339933?style=flat&logo=nodedotjs&logoColor=white">
+  <img alt="JavaScript: ES2022" src="https://img.shields.io/badge/JavaScript-ES2022-F7DF1E?style=flat&logo=javascript&logoColor=black">
+  <img alt="HTML5" src="https://img.shields.io/badge/HTML5-E34F26?style=flat&logo=html5&logoColor=white">
+  <img alt="CSS" src="https://img.shields.io/badge/CSS-1572B6?style=flat&logo=css&logoColor=white">
+  <img alt="Firebird: banco do PDV" src="https://img.shields.io/badge/Firebird-banco%20do%20PDV-B71C1C?style=flat">
+  <img alt="node-firebird: 2.21.0" src="https://img.shields.io/badge/node--firebird-2.21.0-CB3837?style=flat&logo=npm&logoColor=white">
+  <img alt="PowerShell: 5.1" src="https://img.shields.io/badge/PowerShell-5.1-012456?style=flat">
+  <img alt="WinForms: bandeja" src="https://img.shields.io/badge/WinForms-bandeja%20do%20Windows-512BD4?style=flat&logo=dotnet&logoColor=white">
+  <img alt="SSE: tempo real" src="https://img.shields.io/badge/SSE-tempo%20real-7C3AED?style=flat">
+  <img alt="SVG: gráficos e ícones" src="https://img.shields.io/badge/SVG-gr%C3%A1ficos%20e%20%C3%ADcones-FFB13B?style=flat&logo=svg&logoColor=black">
+  <img alt="Lucide: ícones" src="https://img.shields.io/badge/Lucide-%C3%ADcones-F56565?style=flat&logo=lucide&logoColor=white">
+  <img alt="QR code: gerador próprio" src="https://img.shields.io/badge/QR%20code-gerador%20pr%C3%B3prio-111827?style=flat">
+  <img alt="Tailscale: acesso de qualquer lugar" src="https://img.shields.io/badge/Tailscale-acesso%20de%20qualquer%20lugar-242424?style=flat&logo=tailscale&logoColor=white">
+  <img alt="node:test" src="https://img.shields.io/badge/node%3Atest-testes%20nativos-5FA04E?style=flat&logo=nodedotjs&logoColor=white">
+  <img alt="Playwright: capturas" src="https://img.shields.io/badge/Playwright-capturas-2EAD33?style=flat">
+  <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub%20Actions-testes%20e%20lint-2088FF?style=flat&logo=githubactions&logoColor=white">
+</p>
+
 O PDV da loja guarda as vendas num banco Firebird (`SMALL.FDB`), mas não mostra, em tempo real e num só lugar, quanto cada vendedor vendeu, em qual forma de pagamento e o que saiu em documento fiscal. A Central de Relatórios FDB **lê** esse banco, sem nunca alterá-lo, e publica na rede da loja um relatório que se atualiza automaticamente a cada venda, cancelamento ou autorização da SEFAZ, com **Gerencial, NFC-e e NF-e** por vendedor, forma de pagamento e item.
 
 Ela roda em segundo plano no Windows, com ícone na bandeja: inicia com o computador, se recupera de quedas e abre pelo navegador em qualquer computador ou celular da loja, ou de fora dela, pelo Tailscale.
@@ -430,25 +449,6 @@ CHANGELOG.md              Histórico completo de versões de cada arquivo.
 </details>
 
 ## Tecnologias e bibliotecas
-
-<p>
-  <img alt="Node.js: 18+" src="https://img.shields.io/badge/Node.js-18%2B-339933?style=flat&logo=nodedotjs&logoColor=white">
-  <img alt="JavaScript: ES2022" src="https://img.shields.io/badge/JavaScript-ES2022-F7DF1E?style=flat&logo=javascript&logoColor=black">
-  <img alt="HTML5" src="https://img.shields.io/badge/HTML5-E34F26?style=flat&logo=html5&logoColor=white">
-  <img alt="CSS" src="https://img.shields.io/badge/CSS-1572B6?style=flat&logo=css&logoColor=white">
-  <img alt="Firebird: banco do PDV" src="https://img.shields.io/badge/Firebird-banco%20do%20PDV-B71C1C?style=flat">
-  <img alt="node-firebird: 2.21.0" src="https://img.shields.io/badge/node--firebird-2.21.0-CB3837?style=flat&logo=npm&logoColor=white">
-  <img alt="PowerShell: 5.1" src="https://img.shields.io/badge/PowerShell-5.1-012456?style=flat">
-  <img alt="WinForms: bandeja" src="https://img.shields.io/badge/WinForms-bandeja%20do%20Windows-512BD4?style=flat&logo=dotnet&logoColor=white">
-  <img alt="SSE: tempo real" src="https://img.shields.io/badge/SSE-tempo%20real-7C3AED?style=flat">
-  <img alt="SVG: gráficos e ícones" src="https://img.shields.io/badge/SVG-gr%C3%A1ficos%20e%20%C3%ADcones-FFB13B?style=flat&logo=svg&logoColor=black">
-  <img alt="Lucide: ícones" src="https://img.shields.io/badge/Lucide-%C3%ADcones-F56565?style=flat&logo=lucide&logoColor=white">
-  <img alt="QR code: gerador próprio" src="https://img.shields.io/badge/QR%20code-gerador%20pr%C3%B3prio-111827?style=flat">
-  <img alt="Tailscale: acesso de qualquer lugar" src="https://img.shields.io/badge/Tailscale-acesso%20de%20qualquer%20lugar-242424?style=flat&logo=tailscale&logoColor=white">
-  <img alt="node:test" src="https://img.shields.io/badge/node%3Atest-testes%20nativos-5FA04E?style=flat&logo=nodedotjs&logoColor=white">
-  <img alt="Playwright: capturas" src="https://img.shields.io/badge/Playwright-capturas-2EAD33?style=flat">
-  <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub%20Actions-testes%20e%20lint-2088FF?style=flat&logo=githubactions&logoColor=white">
-</p>
 
 Uma única biblioteca externa em produção; o resto é do próprio Node.js, do Windows ou feito no projeto, por isso funciona sem internet.
 

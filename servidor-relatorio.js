@@ -5,14 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.35.0
+ * @version 2.35.1
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.35.0 - 2026-12-04 - Respostas de texto com gzip; PIN de acesso opcional (pinAcesso) para aparelhos da rede;
- *     relatório clássico consulta no máximo a cada 5 s com a aba oculta; transação somente leitura correta no driver 0.x.
+ *   2.35.1 - 2026-12-04 - Cookie do PIN com chave secreta aleatória (pin-segredo.key); gzip respeita "gzip;q=0".
  */
 
 
@@ -20,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.35.0";
+const SERVER_VERSION = "2.35.1";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -5333,9 +5332,22 @@ var _cabecalho = function(obj, nome) {
     for (var k in obj) { if (Object.prototype.hasOwnProperty.call(obj, k) && k.toLowerCase() === nome) return obj[k]; }
     return undefined;
 };
+// Accept-Encoding com pesos (v2.35.1): "gzip;q=0" recusa o gzip. Vale a entrada "gzip" (ou
+// "x-gzip"); sem ela, o curinga "*"; sem nenhuma das duas, sem compressão.
+var _aceitaGzip = function(ae) {
+    var gz = null, curinga = null;
+    String(ae || "").split(",").forEach(function(parte) {
+        var pedacos = parte.split(";"), nome = pedacos[0].trim().toLowerCase(), q = 1;
+        for (var i = 1; i < pedacos.length; i++) { var mq = /^\s*q\s*=\s*([0-9.]+)\s*$/i.exec(pedacos[i]); if (mq) q = parseFloat(mq[1]); }
+        if (!(q > 0)) q = 0;
+        if (nome === "gzip" || nome === "x-gzip") gz = Math.max(gz === null ? 0 : gz, q);
+        else if (nome === "*") curinga = q;
+    });
+    return gz !== null ? gz > 0 : (curinga !== null && curinga > 0);
+};
 var _comprimirResposta = function(req, res) {
     var ae = String((req.headers && req.headers["accept-encoding"]) || "");
-    if (req.method !== "GET" || !/\bgzip\b/i.test(ae)) return;
+    if (req.method !== "GET" || !_aceitaGzip(ae)) return;
     var origWriteHead = res.writeHead, origWrite = res.write, origEnd = res.end;
     var pendente = null, desligado = false;
     var restaurar = function() { desligado = true; res.writeHead = origWriteHead; res.write = origWrite; res.end = origEnd; };
@@ -5378,7 +5390,19 @@ var _comprimirResposta = function(req, res) {
 var _pinBruto  = String((appCfg && appCfg.pinAcesso != null) ? appCfg.pinAcesso : "").trim();
 var _pinAtivo  = _pinBruto !== "";
 var _pinValido = /^\d{4,12}$/.test(_pinBruto);
-var _pinToken  = _pinValido ? require("crypto").createHmac("sha256", "central-relatorios-fdb|" + __dirname).update(_pinBruto).digest("hex") : "";
+// Chave do cookie (v2.35.1): 32 bytes aleatórios em "pin-segredo.key", criado na primeira vez e
+// fora do git. Uma chave previsível (antes, o caminho da pasta) deixava calcular os cookies de
+// todos os PINs e testá-los direto nas rotas, sem passar pelo limite de tentativas do /entrar.
+// O arquivo mantém os aparelhos reconhecidos depois de reiniciar; apagá-lo pede o PIN de novo.
+var _pinSegredo = (function() {
+    if (!_pinValido) return "";
+    var arqS = path.join(__dirname, "pin-segredo.key");
+    try { var lido = String(fs.readFileSync(arqS, "utf8")).trim(); if (/^[a-f0-9]{64}$/.test(lido)) return lido; } catch (_) {}
+    var novoS = require("crypto").randomBytes(32).toString("hex");
+    if (!_gravarArquivoAtomico(arqS, novoS + "\n")) logTs("AVISO: não foi possível gravar pin-segredo.key; os aparelhos precisarão digitar o PIN de novo quando o servidor reiniciar.");
+    return novoS;
+})();
+var _pinToken  = _pinValido ? require("crypto").createHmac("sha256", _pinSegredo).update(_pinBruto).digest("hex") : "";
 var _pinFalhas = new Map(); // ip -> { n, desde } (tentativas erradas, janela de 10 min)
 var _PIN_MAX_FALHAS = 10, _PIN_JANELA_MS = 10 * 60 * 1000;
 if (_pinAtivo && !_pinValido) logTs("AVISO: pinAcesso inválido no config.json (use de 4 a 12 dígitos). O acesso pela rede fica bloqueado até corrigir.");

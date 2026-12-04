@@ -11,7 +11,7 @@ Versões em uso hoje:
 | [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.40.0 |
 | [`api.ps1`](#apips1) | 1.8.0 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.2 |
-| [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.0 |
+| [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.1 |
 | [`_criar-tarefa.ps1`](#_criar-tarefaps1) | 1.3.0 |
 | [`bootstrap.vbs`](#bootstrapvbs) | removido |
 | [`launcher.vbs`](#launchervbs) | 1.0.2 |
@@ -19,9 +19,9 @@ Versões em uso hoje:
 | [`_remover-inicializacao.ps1`](#_remover-inicializacaops1) | 1.2.0 |
 | [`_instalar-node.ps1`](#_instalar-nodeps1) | 1.3.0 |
 | [`node-firebird.bat`](#node-firebirdbat) | 1.2.0 |
-| [`gerar_relatorio_do_dia.bat`](#gerar_relatorio_do_diabat) | 1.4.2 |
-| [`gerar_relatorio_por_data.bat`](#gerar_relatorio_por_databat) | 1.5.0 |
-| [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.0 |
+| [`gerar_relatorio_do_dia.bat`](#gerar_relatorio_do_diabat) | 1.4.3 |
+| [`gerar_relatorio_por_data.bat`](#gerar_relatorio_por_databat) | 1.5.1 |
+| [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.1 |
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.0.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.5.0 |
@@ -1171,6 +1171,10 @@ a linha de comando de qualquer processo e' visivel a todos os usuarios da maquin
 
 Instalador da inicialização automática.
 
+### 1.16.1 — 2026-12-04
+
+O `node-firebird` passa a ser instalado na versão fixa **2.21.0**, a mesma do `package.json` e do `node-firebird.bat`, com `--no-save` para não alterar arquivos da pasta. Antes, quando o módulo faltava, era instalada a versão mais nova do momento. Quando o módulo já existe, a instalação continua sendo pulada.
+
 ### 1.16.0 — 2026-11-16
 
 **A tarefa passa a ser do usuário que usa o computador.**
@@ -1429,6 +1433,10 @@ Estes arquivos estavam com LF puro; funcionavam porque so' usam "goto", mas "cal
 
 Atalho: relatório do dia.
 
+### 1.4.3 — 2026-12-04
+
+O `node-firebird` passa a ser instalado na versão fixa **2.21.0**, a mesma do `package.json` e do `node-firebird.bat`, com `--no-save` para não alterar arquivos da pasta. Antes, quando o módulo faltava, era instalada a versão mais nova do momento. Quando o módulo já existe, a instalação continua sendo pulada.
+
 ### 1.4.2 — 2026-10-05 16:24
 
 **"echo" sem ponto apos instalar o node-firebird imprimia "ECHO is off." / "ECHO desativado." na tela; trocado por "echo." (linha em branco, como no resto do arquivo).**
@@ -1447,6 +1455,10 @@ Estes arquivos estavam com LF puro; funcionavam porque so' usam "goto", mas "cal
 
 Atalho: relatório por data.
 
+### 1.5.1 — 2026-12-04
+
+O `node-firebird` passa a ser instalado na versão fixa **2.21.0**, a mesma do `package.json` e do `node-firebird.bat`, com `--no-save` para não alterar arquivos da pasta. Antes, quando o módulo faltava, era instalada a versão mais nova do momento. Quando o módulo já existe, a instalação continua sendo pulada.
+
 ### 1.5.0 — 2026-10-05 16:24
 
 **Ano padrao obtido via PowerShell.**
@@ -1464,6 +1476,10 @@ Estes arquivos estavam com LF puro; funcionavam porque so' usam "goto", mas "cal
 ## `gerar_relatorio_intervalo.bat`
 
 Atalho: relatório por intervalo.
+
+### 1.5.1 — 2026-12-04
+
+O `node-firebird` passa a ser instalado na versão fixa **2.21.0**, a mesma do `package.json` e do `node-firebird.bat`, com `--no-save` para não alterar arquivos da pasta. Antes, quando o módulo faltava, era instalada a versão mais nova do momento. Quando o módulo já existe, a instalação continua sendo pulada.
 
 ### 1.5.0 — 2026-10-05 16:24
 

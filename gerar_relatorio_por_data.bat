@@ -4,7 +4,7 @@ cd /d "%~dp0"
 chcp 65001 >nul 2>&1
 
 :: =========================================================
-::  Relatorio por Data Especifica                    v1.5.0
+::  Relatorio por Data Especifica                    v1.5.1
 ::  Autor: Ruda Gabriel
 ::  - Verifica / instala Node.js automaticamente
 ::  - Verifica / instala modulo node-firebird automaticamente
@@ -12,11 +12,9 @@ chcp 65001 >nul 2>&1
 ::  - Abre relatorio no navegador
 ::
 ::  (Historico completo das versoes: CHANGELOG.md no repositorio.)
-::  CHANGELOG 1.5.0 - 2026-10-05 16:24 - Ano padrao obtido via PowerShell:
-::   "wmic" foi removido do Windows 11 24H2+, e sem ele o ano ficava com
-::   lixo (nao vazio), passando pelo "if not defined". Ano com 2 digitos
-::   (ex: 01/03/26) agora vira 2026, e o ano tambem e' validado (2000-2099)
-::   antes de montar a URL. Mantem CRLF - edite com editor que preserve CRLF.
+::  CHANGELOG 1.5.1 - 2026-12-04 - node-firebird fixado na versao 2.21.0 (a
+::   mesma do package.json), instalado com --no-save para nao alterar arquivos
+::   da pasta. Instalacao continua pulada se o modulo ja existe.
 
 call :verificar_node
 if %errorlevel% neq 0 exit /b 1
@@ -145,10 +143,10 @@ echo  Modulo node-firebird nao encontrado. Instalando...
 echo.
 pushd "%~dp0"
 
-call npm install node-firebird --prefer-offline >nul 2>&1
+call npm install node-firebird@2.21.0 --no-save --prefer-offline >nul 2>&1
 if %errorlevel% equ 0 goto :_mod_validar
 
-call npm install node-firebird
+call npm install node-firebird@2.21.0 --no-save
 if %errorlevel% neq 0 (
     echo.
     echo  ERRO: Falha ao instalar node-firebird.

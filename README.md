@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/capturas/banner.png" alt="Central de Relatórios FDB: relatórios de vendas do PDV em tempo real, no computador e no celular" width="100%">
+  <img src="docs/capturas/banner.png" alt="Central de Relatórios FDB: vendas do PDV em tempo real, com o painel aberto no computador e no celular" width="100%">
 </p>
 
 <h1 align="center">

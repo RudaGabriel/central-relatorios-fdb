@@ -83,7 +83,9 @@
         var ISO_REC_VERSION = [15, 17]; // isc_tpb_read_committed + isc_tpb_rec_version
         // Lista só no 0.x CONFIRMADO. No 1.x uma lista vira transação de ESCRITA com
         // espera (readOnly:false, wait:true) — por isso versão desconhecida usa o objeto.
-        var TX = maior === 0 ? ISO_REC_VERSION : { isolation: ISO_REC_VERSION, readOnly: true, wait: false };
+        // 0.x: a lista É o TPB inteiro (o driver não acrescenta nada): isc_tpb_version3 (3), isc_tpb_read (8),
+        // isc_tpb_nowait (7), read_committed (15), rec_version (17). Sem o 3 e o 8 a transação era recusada.
+        var TX = maior === 0 ? [3, 8, 7].concat(ISO_REC_VERSION) : { isolation: ISO_REC_VERSION, readOnly: true, wait: false };
         var SQL_LEITURA = /^\s*(?:(?:--[^\n]*\n|\/\*[\s\S]*?\*\/)\s*)*(select|with)\b/i;
         var recusar = function(sql, cb) {
             var cmd = String(sql || "").trim().split(/\s+/)[0] || "(vazio)";

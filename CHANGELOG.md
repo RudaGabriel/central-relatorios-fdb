@@ -7,7 +7,7 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.35.0 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.35.1 |
 | [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.40.1 |
 | [`api.ps1`](#apips1) | 1.8.0 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.2 |
@@ -41,6 +41,13 @@ Versões em uso hoje:
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.35.1 — 2026-12-04
+
+**Correções de segurança e compatibilidade (revisão do PR anterior).**
+
+- O cookie do PIN de acesso era assinado com uma chave previsível (o caminho da pasta). Com um PIN de 4 dígitos, dava para calcular os cookies de todos os PINs e testá-los direto nas rotas, sem passar pelo limite de tentativas da página `/entrar`. Agora a chave são 32 bytes aleatórios guardados em `pin-segredo.key` (criado na primeira vez, fora do git). Os aparelhos continuam reconhecidos depois de reiniciar; apagar o arquivo pede o PIN de novo em todos. Quem já tinha digitado o PIN precisa digitá-lo mais uma vez.
+- A compressão passa a respeitar os pesos do `Accept-Encoding`: `gzip;q=0` recusa o gzip, e o curinga `*` vale quando não há `gzip` na lista.
 
 ### 2.35.0 — 2026-12-04
 

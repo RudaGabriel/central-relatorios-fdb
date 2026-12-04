@@ -199,7 +199,9 @@ test("gerador: gerencial convertida sem vínculo é absorvida pelo documento fis
     // Caso real (v3.8.3): o NFCE.TOTAL bruto da gerencial (1000) difere do total
     // final (itens do ALTERACA = 1215,51) — a 1ª reconciliação não via o par,
     // só o auto-teste. Agora o documento fiscal prevalece automaticamente.
-    const dir = montarPasta({}, {
+    // Janela de correção de 5 min: com a padrão (180 min), entre 13:00 e 13:07 a venda das 10:07 ganhava
+    // a hora atual e a das 10:00 não, e o par se desfazia só nesse horário do dia.
+    const dir = montarPasta({ janelaCorrecaoHoraMin: 5 }, {
         nfce: [
             { numero: "62418", hora: "10:00:00", modelo: 99, total: 1000, vendedor: "VENDEDOR A" },
             { numero: "306", hora: "10:07:00", modelo: 65, total: 1215.51, vendedor: "VENDEDOR A" },

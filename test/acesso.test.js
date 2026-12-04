@@ -9,6 +9,8 @@ const assert = require("node:assert");
 const os = require("node:os");
 const http = require("node:http");
 const zlib = require("node:zlib");
+const fs = require("node:fs");
+const path = require("node:path");
 const { montarPasta, iniciarServidor } = require("./apoio");
 
 const ipRede = (Object.values(os.networkInterfaces()).flat().find(a => a && a.family === "IPv4" && !a.internal) || {}).address || "";
@@ -45,6 +47,10 @@ test("servidor: respostas de texto com gzip só quando o navegador aceita (pági
         assert.match(r.h.vary || "", /Accept-Encoding/i, "Vary: Accept-Encoding");
         r = await pedir("127.0.0.1", p, "/painel/relevo/", { cab: { "Accept-Encoding": "identity" } });
         assert.ok(r.st === 200 && !r.gz, "sem gzip quando o navegador não aceita");
+        r = await pedir("127.0.0.1", p, "/painel/relevo/", { cab: { "Accept-Encoding": "gzip;q=0, deflate" } });
+        assert.ok(r.st === 200 && !r.gz, "gzip;q=0 recusa a compressão");
+        r = await pedir("127.0.0.1", p, "/painel/relevo/", { cab: { "Accept-Encoding": "br, *;q=0.5" } });
+        assert.ok(r.st === 200 && r.gz, "o curinga * aceita gzip");
         r = await pedir("127.0.0.1", p, "/api/db-status");
         assert.ok(r.st === 200 && !r.gz, "JSON curto sai sem compressão");
         JSON.parse(r.txt);
@@ -100,4 +106,31 @@ test("servidor: pinAcesso inválido bloqueia a rede e explica o motivo (o comput
         assert.strictEqual((await pedir(ipRede, p, "/api/db-status")).st, 401, "rede bloqueada");
         assert.strictEqual((await pedir("127.0.0.1", p, "/api/db-status")).st, 200, "loopback continua");
     } finally { srv.parar(); }
+});
+
+test("servidor: chave do cookie do PIN é secreta e aleatória (sobrevive ao reinício; outra instalação com o mesmo PIN não entra)", { skip: ipRede ? false : "sem IP de rede nesta máquina" }, async () => {
+    const entrar = async (srv) => {
+        const r = await pedir(ipRede, portaDe(srv.base), "/entrar", { metodo: "POST", corpo: "pin=4321", cab: formulario });
+        assert.strictEqual(r.st, 303);
+        return String((r.h["set-cookie"] || [""])[0]).split(";")[0];
+    };
+    const dirA = montarPasta({ pinAcesso: "4321" }), dirB = montarPasta({ pinAcesso: "4321" });
+    let srvA = await iniciarServidor(dirA);
+    let ckA;
+    try {
+        ckA = await entrar(srvA);
+        const chave = fs.readFileSync(path.join(dirA, "pin-segredo.key"), "utf8").trim();
+        assert.match(chave, /^[a-f0-9]{64}$/, "pin-segredo.key com 32 bytes aleatórios");
+    } finally { srvA.parar(); }
+    // Reinício na mesma pasta: o cookie continua valendo.
+    srvA = await iniciarServidor(dirA);
+    try {
+        assert.strictEqual((await pedir(ipRede, portaDe(srvA.base), "/api/db-status", { cab: { Cookie: ckA } })).st, 200, "cookie vale depois do reinício");
+    } finally { srvA.parar(); }
+    // Outra instalação, mesmo PIN: o cookie da primeira não serve, e os cookies são diferentes.
+    const srvB = await iniciarServidor(dirB);
+    try {
+        assert.strictEqual((await pedir(ipRede, portaDe(srvB.base), "/api/db-status", { cab: { Cookie: ckA } })).st, 401, "cookie de outra instalação é recusado");
+        assert.notStrictEqual(await entrar(srvB), ckA, "mesmo PIN gera cookie diferente em outra instalação");
+    } finally { srvB.parar(); }
 });

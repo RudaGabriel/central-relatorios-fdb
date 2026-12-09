@@ -1,11 +1,11 @@
 /**
  * gerar-relatorio-html.js
- * @version 3.43.1
+ * @version 3.43.2
  * @author Ruda Gabriel
  * @description Gerador de relatório HTML (subprocesso spawnado pelo servidor). SOMENTE LEITURA.
  * @changelog (único, exclusivo desta versão — sem acumular histórico de versões anteriores)
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   3.43.1 - 2026-12-09 - Descontos: nome do grupo até 80 caracteres, item sem valor não gera alerta, lote com falha não perde os demais, janela legível no celular e editor que não trava o salvamento.
+ *   3.43.2 - 2026-12-09 - Janela Descontos do relatório clássico sem rolagem lateral em telas de 320 px.
  */
 
 (function() {
@@ -13,7 +13,7 @@
     // Embutida no HTML gerado (comentário + atributo data-*) para rastreabilidade:
     // suporte técnico consegue identificar qual versão do script gerou um relatório
     // específico sem precisar abrir o gerar-relatorio-html.js.
-    const SCRIPT_VERSION = "3.43.1";
+    const SCRIPT_VERSION = "3.43.2";
     // Lista-mestra dos temas. id = valor de data-theme no HTML e de "fdb_theme" salvo no navegador;
     // ordem = ordem no menu e no "próximo tema". O CSS de cada id é o bloco [data-theme="id"] do <style>
     // (variáveis) mais, nos temas de estilo, as regras html[data-theme="id"] (forma: cantos, bordas,
@@ -3280,9 +3280,9 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
 .dgPct small { color: var(--text-muted); font-weight: 500; font-size: 11px; }
 .dgExc { text-align: right; white-space: nowrap; }
 @media (max-width: 680px) {
-  .dgSaleHead { grid-template-columns: 64px 72px 48px minmax(0, 1fr); row-gap: 4px; }
-  .dgSaleHead .dgVend { grid-column: 1 / 4; grid-row: 2; }
-  .dgSaleHead .dgTot { grid-column: 4; grid-row: 2; text-align: right; }
+  .dgSaleHead { grid-template-columns: 60px 66px 44px minmax(0, 1fr); column-gap: 8px; row-gap: 4px; }
+  .dgSaleHead .dgVend { grid-column: 1 / 3; grid-row: 2; }
+  .dgSaleHead .dgTot { grid-column: 3 / 5; grid-row: 2; text-align: right; }
   .dgItens li { grid-template-columns: 16px minmax(0, 1fr) auto; row-gap: 2px; }
   .dgItens li .dgIco { grid-column: 1; grid-row: 1; }
   .dgItens li .dgItDesc { grid-column: 2; grid-row: 1; }

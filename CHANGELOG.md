@@ -8,7 +8,7 @@ Versões em uso hoje:
 | Arquivo | Versão |
 |---|---|
 | [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.37.1 |
-| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.43.1 |
+| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.43.2 |
 | [`api.ps1`](#apips1) | 1.8.1 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.2 |
 | [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.1 |
@@ -26,15 +26,15 @@ Versões em uso hoje:
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.1 |
 | [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.1 |
-| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.1 |
+| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.2 |
 | [`paineis/comum.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
 | [`paineis/corpo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.0 |
-| [`paineis/relevo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.0 |
-| [`paineis/relevo-escuro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.0 |
-| [`paineis/comando.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.0 |
-| [`paineis/vidro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.0 |
-| [`paineis/nitido.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.0 |
-| [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.0 |
+| [`paineis/relevo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.1 |
+| [`paineis/relevo-escuro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.1 |
+| [`paineis/comando.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.1 |
+| [`paineis/vidro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.1 |
+| [`paineis/nitido.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.1 |
+| [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.1 |
 
 ---
 
@@ -464,6 +464,10 @@ Antes o servidor gravava o número cru do banco ("061449") e o gerador "61449" �
 ## `gerar-relatorio-html.js`
 
 Gerador do relatório.
+
+### 3.43.2 — 2026-12-09
+
+- Janela Descontos sem rolagem lateral em telas de 320 px: o total da venda passa a ocupar duas colunas na linha do vendedor.
 
 ### 3.43.1 — 2026-12-09
 
@@ -1606,6 +1610,13 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.21.0 — 2026-12-09
+
+**Conversões em nota fiscal de volta no tablet.** (1.21.0 é a versão da pasta; `relevo.html`, `relevo-escuro.html`, `comando.html`, `vidro.html` e `nitido.html` 1.4.1 e `administrativo.html` 1.7.1. `base.css` 1.14.2. Os demais arquivos da pasta não mudam.)
+
+- A janela *Descontos* dos painéis cabe em telas de 320 px, sem rolagem lateral.
+- O painel *Conversões em nota fiscal* havia sido escondido, por engano, nos tablets (até 1359 px de largura) para dar espaço à lista de vendas. Ele volta a aparecer, logo abaixo de *Por tipo*; só os *Produtos mais vendidos* continuam fora nessas larguras. Nos temas em grade, a coluna da direita passa a rolar, e nenhum painel fica espremido.
 
 ### 1.20.0 — 2026-12-09
 

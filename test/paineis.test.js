@@ -211,7 +211,9 @@ test("paineis: tablet na horizontal — duas colunas até 1359 px com a lista de
         const duas = css.match(/@media \(max-width:1359px\)\{(\.grade\{grid-template-columns:minmax\(0,1fr\) 300px;[^}]*\}[^@]*)\}/);
         assert.ok(duas, id + ": bloco de duas colunas até 1359 px ausente");
         assert.match(duas[1], /\.cx-tab\{grid-row:1\/3/, id + ": a lista de vendas ocupa as duas linhas, à esquerda");
-        assert.match(duas[1], /\.cx-prod,\.cx-conv\{display:none\}/, id + ": produtos e conversões saem para dar espaço");
+        assert.match(duas[1], /\.cx-prod\{display:none\}/, id + ": só os produtos mais vendidos saem para dar espaço");
+        assert.doesNotMatch(duas[1], /\.cx-conv\{display:none\}/, id + ": as conversões em nota fiscal continuam visíveis no tablet");
+        assert.match(duas[1], /\.cx-conv\{order:-1\}/, id + ": as conversões em nota fiscal ficam logo abaixo de Por tipo");
         // Indicadores e busca só encolhem de 1180 px para baixo (entre 1181 e 1359 px os 7 indicadores cabem).
         assert.match(css, /@media \(max-width:1180px\)\{\.busca\{width:200px\}#kpis\{grid-template-columns:repeat\(4,/, id + ": 4 indicadores só até 1180 px");
         assert.ok(css.indexOf("@media (min-width:1600px)") < css.indexOf("@media (max-width:1359px)"), id + ": a regra de tablet vem depois da de tela grande");

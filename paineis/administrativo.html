@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- paineis/administrativo.html — Central de Relatórios FDB · painel de tela única "Administrativo (neutro, com menu lateral e modo claro ou escuro)".
-     @version 1.7.0
-       1.7.0 - 2026-12-09 - Tablet na horizontal: duas colunas até 1359 px, título oculto e mais altura para a lista de vendas em telas baixas.
+     @version 1.7.1
+       1.7.1 - 2026-12-09 - Tablet: o painel "Conversões em nota fiscal" volta a aparecer, logo abaixo de Por tipo.
      Histórico completo das versões: CHANGELOG.md no repositório.
      Montado pelo servidor em /painel/administrativo/: o marcador COMUM recebe comum.css + base.css, o
      CORPO recebe corpo.html e o MOTOR recebe painel.js + motor.js. -->
@@ -134,7 +134,7 @@ html[data-menu="recolhido"] .sbTop,html[data-menu="recolhido"] .sbPe{justify-con
    altura, e a lista ganha as linhas que sobram. */
 @media (min-width:1181px) and (max-width:1359px){
  .grade{grid-template-columns:minmax(0,1fr) 290px;grid-template-rows:200px minmax(0,1fr) minmax(150px,.55fr);grid-template-areas:"hr vend" "tab esq" "tab cx"}
- .cx-prod,.cx-conv{display:none}}
+ .cx-prod{display:none}.esq .cx-tipos{order:-2}.esq .cx-conv{order:-1;flex:none}}
 @media (max-width:1180px){
  .sb{position:fixed;left:0;top:0;bottom:0;z-index:70;width:270px!important;transform:translateX(-105%);transition:transform .22s;box-shadow:0 0 40px rgba(0,0,0,.3)}
  .sb .sbNm,.sb .sbGrp,.sb .sbIt span,.sb .sbIt em,.sb .sbPe div{display:block!important}.sb .sbIt{justify-content:flex-start!important;padding:0 8px!important}.sb .sbIt span{flex:1}.sb .sbIt em{display:inline!important}
@@ -142,7 +142,7 @@ html[data-menu="recolhido"] .sbTop,html[data-menu="recolhido"] .sbPe{justify-con
  html.menuAberto .sb{transform:none}html.menuAberto .sbFundo{display:block;position:fixed;inset:0;z-index:69;background:rgba(0,0,0,.4)}
  .top .marca{display:flex}.top .marca .logo{width:30px;height:30px}.seg{display:flex}.top .sep{display:none}
  .grade{grid-template-columns:minmax(0,1fr) 290px;grid-template-rows:200px minmax(0,1fr) minmax(150px,.55fr);grid-template-areas:"hr vend" "tab esq" "tab cx"}
- .cx-prod,.cx-conv{display:none}#kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.kp5,.kp6,.kp7{display:none}
+ .cx-prod{display:none}.esq .cx-tipos{order:-2}.esq .cx-conv{order:-1;flex:none}#kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.kp5,.kp6,.kp7{display:none}
  .btnPri{display:none}.lk .lkTxt{display:none}}
 @media (min-width:821px) and (max-width:1359px) and (max-height:900px){
  .tt{display:none}.kp{padding:9px 12px}.kp b{margin-top:3px}

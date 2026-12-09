@@ -1,11 +1,11 @@
 /**
  * gerar-relatorio-html.js
- * @version 3.42.0
+ * @version 3.43.0
  * @author Ruda Gabriel
  * @description Gerador de relatório HTML (subprocesso spawnado pelo servidor). SOMENTE LEITURA.
  * @changelog (único, exclusivo desta versão — sem acumular histórico de versões anteriores)
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   3.42.0 - 2026-12-09 - Tablet na horizontal: topo e título da lista compactos e vendedor em uma linha; detalhe da venda sem cortar o desconto.
+ *   3.43.0 - 2026-12-09 - Descontos acima do permitido por grupo de produto (alerta, área Descontos e editor); botões da lista sem corte.
  */
 
 (function() {
@@ -13,7 +13,7 @@
     // Embutida no HTML gerado (comentário + atributo data-*) para rastreabilidade:
     // suporte técnico consegue identificar qual versão do script gerou um relatório
     // específico sem precisar abrir o gerar-relatorio-html.js.
-    const SCRIPT_VERSION = "3.42.0";
+    const SCRIPT_VERSION = "3.43.0";
     // Lista-mestra dos temas. id = valor de data-theme no HTML e de "fdb_theme" salvo no navegador;
     // ordem = ordem no menu e no "próximo tema". O CSS de cada id é o bloco [data-theme="id"] do <style>
     // (variáveis) mais, nos temas de estilo, as regras html[data-theme="id"] (forma: cantos, bordas,
@@ -230,6 +230,9 @@
     // servidor-relatorio.js ("janelaCorrecaoHoraMin"); padrão 180 (3 horas).
     let cfgJanelaHoraMin         = 180;
     let cfgTeclasPersonalizadas  = [];
+    // Limites de desconto por grupo de itens (v3.43.0): { padraoPct, grupos: [{ nome, termos, maxPct }] }.
+    // O servidor já grava o formato validado; aqui só se descarta o que estiver fora do formato.
+    let cfgLimitesDesconto       = { padraoPct: null, grupos: [] };
     try {
         const rawCfg = fs.readFileSync(pathConfig, "utf8").replace(/^\uFEFF/, "");
         const c = JSON.parse(rawCfg);
@@ -240,6 +243,18 @@
         if (Array.isArray(c.teclasPersonalizadas)) cfgTeclasPersonalizadas = c.teclasPersonalizadas.filter(
             t => t && typeof t.tecla === "string" && (typeof t.comando === "string" || typeof t.acao === "string")
         );
+        const _ld = c.limitesDesconto;
+        if (_ld && typeof _ld === "object" && !Array.isArray(_ld)) {
+            const _pct = v => { if (v === null || v === undefined || v === "") return null; const n = Number(String(v).replace(",", ".")); return (Number.isFinite(n) && n >= 0 && n <= 100) ? n : null; };
+            cfgLimitesDesconto = {
+                padraoPct: _pct(_ld.padraoPct),
+                grupos: (Array.isArray(_ld.grupos) ? _ld.grupos : []).slice(0, 40).map(g => ({
+                    nome: String(g && g.nome != null ? g.nome : "").trim().slice(0, 40),
+                    termos: (Array.isArray(g && g.termos) ? g.termos : []).map(t => String(t == null ? "" : t).trim().slice(0, 60)).filter(Boolean).slice(0, 60),
+                    maxPct: _pct(g && g.maxPct)
+                })).filter(g => g.nome && g.maxPct !== null)
+            };
+        }
     } catch(e) {
         console.warn("[AVISO] config.json não pôde ser lido (" + (e.message || e) + ") — usando valores padrão.");
     }
@@ -917,7 +932,8 @@
 			const altSql = `
 			select DATA, cast(PEDIDO as varchar(30)) as PED, cast(CAIXA as varchar(10)) as CX,
 			       ${_txt("DESCRICAO", 400)} as DESCRICAO, QUANTIDADE, ${campoVendAlt} as VENDEDOR_ALT, ${campoHoraAlt} as HORA_ALT,
-			       ${campoTotalAlt} as TOTAL_ITEM
+			       ${campoTotalAlt} as TOTAL_ITEM,
+			       ${camposAlt.has("CODIGO") ? "cast(CODIGO as varchar(40))" : "cast(null as varchar(40))"} as COD_ITEM
 			from ALTERACA
 			where DATA between cast(? as date) and cast(? as date)
 			order by DATA, PEDIDO, ITEM
@@ -1671,12 +1687,15 @@
 					// altItensMap — apenas itens não-cancelados (cancelados ignorados globalmente)
 					if (!isCancelado) {
 						if (!altItensMap.has(primaryKey)) altItensMap.set(primaryKey, []);
-						altItensMap.get(primaryKey).push({
+						const _itemAlt = {
 							desc,
 							qtd,
 							total: (itemTotal !== null && Number.isFinite(itemTotal)) ? itemTotal : null,
 							cancelado: false
-						});
+						};
+						const _codAlt = String(row.COD_ITEM ?? "").trim();
+						if (_codAlt) _itemAlt.cod = _codAlt;   // só para achar o grupo do produto; sai antes do JSON (ver "Grupos de produto")
+						altItensMap.get(primaryKey).push(_itemAlt);
 					}
 
 					// altMap (string) — chips e busca: também exclui cancelados
@@ -1723,7 +1742,8 @@
 							SELECT cast(i.NUMERONF as varchar(30)) as NF_I,
 							       ${_txt("i.DESCRICAO", 120)} as DESC_I,
 							       ${_cIq} as QTD_I,
-							       ${_cIp} as PRECO_I
+							       ${_cIp} as PRECO_I,
+							       ${_camI.has("CODIGO") ? "cast(i.CODIGO as varchar(40))" : "cast(null as varchar(40))"} as COD_I
 							FROM ITENS001 i
 							INNER JOIN VENDAS v ON v.NUMERONF = i.NUMERONF
 							WHERE cast(v.SAIDAD as date) BETWEEN cast(? as date) AND cast(? as date)
@@ -1747,16 +1767,58 @@
 								altMap.get(_keyI).push(_qtdI + "x " + _descI);
 								// altItensMap — detalhes com preço para o modal
 								if (!altItensMap.has(_keyI)) altItensMap.set(_keyI, []);
-								altItensMap.get(_keyI).push({
+								const _itemNfe = {
 									desc: _descI, qtd: _qtdI,
 									total: (_precoI !== null && Number.isFinite(_precoI)) ? _precoI : null,
 									cancelado: false
-								});
+								};
+								const _codNfe = String(it.COD_I ?? "").trim();
+								if (_codNfe) _itemNfe.cod = _codNfe;
+								altItensMap.get(_keyI).push(_itemNfe);
 							}
 						}
 					}
 				}
 			} catch(eI) { console.log("AVISO ITENS001: " + eI.message); _falhasLeitura.push({ fonte: "ITENS001 (itens das NF-e)", detalhe: String(eI.message || eI) }); }
+
+			// ── Grupos de produto (v3.43.0): só SELECT, e nunca derruba a geração ───────────────────────────
+			// 1) a lista dos grupos cadastrados no banco (ESTOQUE), para escolher em Configurações → Descontos por grupo;
+			// 2) com limites por grupo configurados, o grupo de cada item vendido, achado pelo código do produto
+			//    (consulta só dos códigos que aparecem nas vendas, em lotes, pela chave da tabela de produtos).
+			// Banco sem a tabela ou sem a coluna de grupo: a lista sai vazia e o relatório segue igual.
+			let gruposProduto = [];
+			try {
+				const _camEst = await camposTabela("ESTOQUE");
+				const _campoGrp = ["GRUPO", "GRUPOPRODUTO", "GRUPO_PRODUTO", "CATEGORIA", "DEPARTAMENTO", "SECAO", "SETOR"].find(c => _camEst.has(c));
+				if (_campoGrp) {
+					const _selGrp = _txt("trim(" + _campoGrp + ")", 80);
+					const _rGrp = await query(db, `select distinct ${_selGrp} as GRP from ESTOQUE where ${_campoGrp} is not null`, []);
+					if (_rGrp.e) console.log("AVISO GRUPOS: não foi possível listar os grupos de produto (" + String(_rGrp.e.message || _rGrp.e).slice(0, 160) + ").");
+					else {
+						const _vistosGrp = new Set();
+						for (const r of _rGrp.rows || []) {
+							const g = String(r.GRP ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
+							if (g && !_vistosGrp.has(g.toUpperCase())) { _vistosGrp.add(g.toUpperCase()); gruposProduto.push(g); }
+						}
+						gruposProduto.sort((a, b) => a.localeCompare(b, "pt-BR", { sensitivity: "base" }));
+						gruposProduto = gruposProduto.slice(0, 500);
+					}
+					if (cfgLimitesDesconto.grupos.length && _camEst.has("CODIGO")) {
+						const _normCod = c => String(c).trim().replace(/^0+(?=\d)/, "");
+						const _codigos = new Set();
+						for (const lista of altItensMap.values()) for (const it of lista) if (it.cod) _codigos.add(_normCod(it.cod));
+						const _porCodigo = new Map(), _lista = [..._codigos];
+						for (let k = 0; k < _lista.length; k += 80) {
+							const parte = _lista.slice(k, k + 80);
+							const _rc = await query(db, `select cast(CODIGO as varchar(40)) as COD, ${_selGrp} as GRP from ESTOQUE where CODIGO in (${parte.map(() => "?").join(",")})`, parte);
+							if (_rc.e) { console.log("AVISO GRUPOS: não foi possível ler o grupo dos produtos (" + String(_rc.e.message || _rc.e).slice(0, 160) + ")."); break; }
+							for (const r of _rc.rows || []) { const g = String(r.GRP ?? "").replace(/\s+/g, " ").trim(); if (g) _porCodigo.set(_normCod(r.COD), g); }
+						}
+						for (const lista of altItensMap.values()) for (const it of lista) { const g = it.cod ? _porCodigo.get(_normCod(it.cod)) : null; if (g) it.grupo = g; }
+					}
+				}
+			} catch (eGrp) { console.log("AVISO GRUPOS: " + (eGrp && eGrp.message || eGrp)); }
+			for (const lista of altItensMap.values()) for (const it of lista) delete it.cod;   // o código não vai para o relatório
 
 			// ── DEDUPLICAÇÃO NF-e ──────────────────────────────────────────────
 			// Problema: NFCE e VENDAS podem gerar duas entradas para a mesma NF-e
@@ -2325,6 +2387,11 @@
 				// renderização — o browser usa este valor imediatamente sem esperar
 				// o fetch /api/proibidos (que ainda é feito para pegar updates posteriores).
 				proibidosServidor: cfgProibidos,
+				// Limites de desconto por grupo (config.json → limitesDesconto): o navegador marca as vendas
+				// com itens acima do permitido e junta todas na área "Descontos".
+				limitesDesconto: cfgLimitesDesconto,
+				// Grupos de produto cadastrados no banco (ESTOQUE), para escolher em Configurações → Descontos por grupo.
+				gruposProduto: gruposProduto,
 				// Duplicatas Gerencial↔documento fiscal suprimidas/fundidas nesta geração
 				// (ver painel "Duplicatas" no HTML) — puramente informativo/auditoria,
 				// não afeta o cálculo já feito acima.
@@ -3114,6 +3181,8 @@ html, body { height: 100%; margin: 0; background: var(--bg-app); color: var(--te
 .tableTitle { font-size: 20px; font-weight: 700; color: var(--text-main); letter-spacing: -0.02em; }
 .count { font-size: 13px; color: var(--text-muted); font-weight: 500; margin: 7px 4px; }
 .btns { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; padding-top: 6px; }
+/* Sem espaço para todos, os botões mantêm o tamanho e a fileira rola (antes eles encolhiam e cortavam o texto). */
+.btns > .btn { flex: none; white-space: nowrap; }
 .mBtns > .btn { justify-content: center; box-sizing: border-box; max-width: 100%; }
 .itensMiniHead { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 10px; margin: 0 0 10px 0; padding-bottom: 8px; border-bottom: 1px dashed var(--border-focus); font-size: 11px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em; color: var(--text-muted); }
 .itensMiniHead .sub { font-size: 10px; color: var(--text-main); background: var(--bg-panel); padding: 3px 8px; border-radius: 99px; border: 1px solid var(--border-focus); font-weight: 600; letter-spacing: 1px; text-transform: none; }
@@ -3172,6 +3241,66 @@ tbody tr:hover .tdItemDup { color: var(--accent); background: color-mix(in srgb,
 @keyframes dupPisca { 0%, 100% { background: transparent; } 30% { background: color-mix(in srgb, var(--accent) 22%, transparent); } }
 .dupItem.dupDestaque { animation: dupPisca 1.6s ease 2; border-radius: 10px; }
 tbody tr:hover .tdItemDesc { color: var(--danger, #e55); border-color: var(--danger, #e55); background: color-mix(in srgb, var(--danger, #e55) 18%, transparent); }
+/* ── Descontos acima do permitido (v3.43.0) ───────────────────────────────────────────────────────── */
+.dgIco { flex: none; display: inline-block; vertical-align: -2px; }
+/* Alerta na lista: só o ícone (quadradinho vermelho, com os itens na dica); sai da largura total dos demais chips. */
+.tdItemChip.tdItemAlerta { display: inline-flex; align-items: center; justify-content: center; width: auto; flex: none; padding: 5px 8px; color: var(--danger, #e55); border-color: var(--danger, #e55); border-color: color-mix(in srgb, var(--danger, #e55) 55%, transparent); background: color-mix(in srgb, var(--danger, #e55) 14%, transparent); }
+tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55) 22%, transparent); }
+/* O chip de desconto fica na mesma linha do alerta e ocupa o resto dela. */
+.tdItemAlerta + .tdItemDesc { flex: 1 1 0; width: auto; min-width: 0; }
+.cardNum .cardAlerta { display: inline-flex; vertical-align: middle; margin-left: 8px; color: var(--danger, #e55); }
+/* Faixa no detalhe da venda e marca nas linhas dos itens. */
+.dgNota { flex-shrink: 0; display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-radius: var(--radius-md); color: var(--danger, #e55); border: 1px solid var(--danger, #e55); border: 1px solid color-mix(in srgb, var(--danger, #e55) 50%, transparent); background: color-mix(in srgb, var(--danger, #e55) 10%, transparent); }
+.dgNota > .dgIco { margin-top: 2px; }
+.dgNotaTxt { min-width: 0; font-size: 13px; line-height: 1.45; color: var(--text-main); }
+.dgNotaTxt b { display: block; color: var(--danger, #e55); margin-bottom: 2px; }
+.dgNotaTxt ul { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.itensDetalheList tr.iacima { background: color-mix(in srgb, var(--danger, #e55) 9%, transparent); }
+.itensDetalheList td.idesc .dgIcoLinha { color: var(--danger, #e55); margin-right: 6px; display: inline-flex; vertical-align: middle; }
+/* Janela "Descontos acima do permitido". Alinhamento: tipo, número e hora centralizados, vendedor e itens à
+   esquerda, valores à direita. */
+.dgCorpo { gap: 12px; }
+.dgChips { display: flex; flex-wrap: wrap; gap: 8px; }
+.dgChip { cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 99px; color: var(--text-muted); background: var(--bg-panel); border: 1px solid var(--border-focus); transition: var(--transition-fast); }
+.dgChip:hover { color: var(--text-main); }
+.dgChip.on { color: var(--on-accent, #fff); background: var(--accent); border-color: var(--accent); }
+.dgLista { display: flex; flex-direction: column; gap: 10px; }
+.dgSale { cursor: pointer; padding: 12px 14px; border-radius: var(--radius-md); background: var(--bg-app); border: 1px solid var(--border); border-left: 3px solid var(--danger, #e55); transition: var(--transition-fast); }
+.dgSale:hover, .dgSale:focus-visible { background: var(--bg-hover); border-color: var(--border-focus); border-left-color: var(--danger, #e55); outline: none; }
+.dgSaleHead { display: grid; grid-template-columns: 74px 84px 52px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 13px; }
+.dgTipo, .dgNum, .dgHora { text-align: center; color: var(--text-muted); }
+.dgVend { text-align: left; font-weight: 600; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dgTot { text-align: right; font-weight: 700; color: var(--text-main); white-space: nowrap; }
+.dgItens { list-style: none; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.dgItens li { display: grid; grid-template-columns: 16px minmax(0, 1fr) 120px 120px 118px; gap: 10px; align-items: center; font-size: 12.5px; color: var(--text-muted); }
+.dgItens li .dgIco { color: var(--danger, #e55); }
+.dgItDesc { text-align: left; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dgGrp { text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dgPct { text-align: center; color: var(--danger, #e55); font-weight: 700; white-space: nowrap; }
+.dgPct small { color: var(--text-muted); font-weight: 500; font-size: 11px; }
+.dgExc { text-align: right; white-space: nowrap; }
+@media (max-width: 680px) {
+  .dgSaleHead { grid-template-columns: auto auto auto minmax(0, 1fr); row-gap: 4px; }
+  .dgSaleHead .dgTot { grid-column: 1 / -1; text-align: left; }
+  .dgItens li { grid-template-columns: 16px minmax(0, 1fr) auto; }
+  .dgItens li .dgGrp, .dgItens li .dgExc { grid-column: 2 / -1; text-align: left; }
+}
+/* Editor da política (Configurações). */
+.dgEd { display: flex; flex-direction: column; gap: 12px; }
+.dgIntro { font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+.dgEd .dgLista { display: flex; flex-direction: column; gap: 10px; }
+.dgGrupo { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radius-md); background: var(--bg-app); border: 1px solid var(--border); }
+.dgLinha { display: flex; gap: 10px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; }
+.dgTit { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.dgCampo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dgLinha > .dgCampo { flex: 1 1 140px; }
+.dgLinha > .dgCampo.dgMax { flex: 0 1 150px; }
+.dgCampo .input { flex: none; height: auto; }
+.dgRot { font-size: 11px; font-weight: 600; color: var(--text-muted); }
+.dgCampo .input { width: 100%; }
+.dgAdd { align-self: flex-start; }
+.dgPad { padding-top: 4px; border-top: 1px dashed var(--border); }
+.dgEd .input[aria-invalid="true"] { border-color: var(--danger, #e55); }
 .tdItemQtd { color: var(--accent); font-weight: 700; margin-right: 6px; font-family: 'JetBrains Mono', monospace; }
 .itensMini .itensChips { max-height: 220px; overflow-y: auto; padding-right: 4px; scroll-behavior: smooth; }
 .itensMini.big { height: 100%; display: flex; flex-direction: column; overflow: hidden; }
@@ -3267,6 +3396,8 @@ tbody tr:hover .tdItemDesc { color: var(--danger, #e55); border-color: var(--dan
 .cardPay { color: var(--text-muted); }
 
 @media (max-width: 1024px) { .top { grid-template-columns: minmax(0, 1fr); padding: 16px 20px; } .top .right { justify-content: flex-start; flex-wrap: wrap; } .content { padding: 20px; } }
+/* Celular estreito (até 360 px): a barra de baixo (Copiar, Vendas, Mais) cabe sem cortar o texto dos botões. */
+@media (max-width: 360px) { .mobileBar { gap: 8px; padding-left: 12px; padding-right: 12px; } .mobileBar .btn { padding: 0 8px; gap: 6px; } }
 /* Tablet na horizontal (921 a 1366 px de largura, até 900 px de altura): mais linhas de venda na tela. O topo, a lateral e o
    título da lista ficam mais compactos, e a coluna do vendedor deixa de quebrar o nome em duas linhas (cada linha
    ficava com o dobro da altura). No computador com tela alta e no celular, nada muda. */
@@ -3590,6 +3721,7 @@ tbody tr:hover .tdItemDesc { color: var(--danger, #e55); border-color: var(--dan
 <button id="ajuda" class="btn btnLabel" type="button" data-tip="Coringas de busca disponíveis" aria-label="Ajuda com coringas"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".5" fill="currentColor" stroke="none"/></svg>Ajuda</button>
 <button id="proibidos" class="btn btnLabel btnProibidos" type="button" data-tip="Aplicar filtro [proibidos] — ocultar vendas com itens proibidos" aria-label="Filtrar proibidos"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>Proibidos</button>
 <button id="btnDuplicatas" class="btn btnLabel" type="button" style="display:none" data-tip="Ver gerenciais que foram automaticamente ocultadas nesta geração por já terem virado NFC-e/NF-e" aria-label="Ver duplicatas"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Duplicatas <span id="badgeDuplicatas" style="opacity:.75"></span></button>
+<button id="btnDescontos" class="btn btnLabel btnDescontos" type="button" style="display:none" data-tip="Vendas com itens acima do desconto permitido por grupo (definido em Configurações)" aria-label="Ver descontos acima do permitido"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Descontos <span id="badgeDescontos" style="opacity:.85"></span></button>
 <button id="btnAutoteste" class="btn btnLabel" type="button" style="display:none" data-tip="Resultado do auto-teste desta atualização: totais, duplicidades e leitura do banco" aria-label="Ver auto-teste"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>Auto-teste <span id="badgeAutoteste" style="opacity:.85"></span></button>
 <button id="atualizar" class="btn btnLabel" type="button" data-tip="Ler o banco novamente e atualizar este relatório" aria-label="Atualizar"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>Atualizar</button>
 <button id="btnCelular" class="btn btnLabel" type="button" data-tip="Abrir este relatório no celular: mostra um QR code para escanear com a câmera" aria-label="Abrir no celular (QR code)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>Celular</button>
@@ -4384,6 +4516,231 @@ _indexarVendas();
 /* ==/BUSCA-COMUM== */
 
 /* ==BUSCA-COMUM== (trecho compartilhado com os painéis de tela única: o servidor o embute em /painel/<id>/; manter sem interpolação do template) */
+// ── Descontos acima do permitido, por grupo de itens (v3.43.0) ───────────────────────────────
+// Política (config.json → "limitesDesconto", editada em Configurações):
+//   { padraoPct: número ou null, grupos: [ { nome, maxPct, termos?: [texto, ...] } ] }
+// O nome do grupo é um dos grupos de produto cadastrados no banco do PDV (a lista vem em DADOS.gruposProduto e o
+// grupo de cada item em itensDetalhe[].grupo). Um item pertence ao grupo de mesmo nome (sem acento e sem diferença
+// de maiúsculas). Alternativa, para banco que não informa o grupo: "termos" são palavras da descrição do item (o
+// primeiro grupo da lista com um dos termos na descrição vale). O item fora de qualquer grupo usa padraoPct
+// (null = sem limite). Quem tem desconto maior que o limite do grupo é "acima do permitido".
+// De onde vem o desconto de cada item (o PDV grava o desconto como uma linha própria, de valor negativo):
+//   - a linha de desconto logo abaixo de um item vale para esse item;
+//   - a linha no fim da venda (com 2 ou mais itens) ou antes do primeiro item vale para TODOS os itens,
+//     na mesma proporção (o mesmo % sobre o valor de cada um).
+// O % de cada item é o desconto dividido pelo valor do item, sem o desconto. Só leitura: nada vai ao banco.
+let _dgGrupos = [];
+let _dgPadrao = null;
+let _dgVersao = 0;
+const _dgNum = v => {
+    if (v === null || v === undefined || v === "") return null;
+    const n = Number(String(v).replace(",", "."));
+    return Number.isFinite(n) ? n : null;
+};
+const _dgPct2 = n => Math.round(Number(n || 0) * 100) / 100;
+const _dgFmtPct = n => String(Math.round(Number(n || 0) * 10) / 10).replace(".", ",");
+const _dgFmtMoeda = v => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(v || 0));
+const _dgEsc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const _dgNorm = s => normP(String(s == null ? "" : s));
+const _dgConfigurar = lim => {
+    const grupos = [];
+    let padrao = null;
+    if (lim && typeof lim === "object" && !Array.isArray(lim)) {
+        const p = _dgNum(lim.padraoPct);
+        padrao = (p !== null && p >= 0 && p <= 100) ? p : null;
+        (Array.isArray(lim.grupos) ? lim.grupos : []).forEach(g => {
+            if (!g || typeof g !== "object") return;
+            const nome = String(g.nome == null ? "" : g.nome).trim().slice(0, 40);
+            const max = _dgNum(g.maxPct);
+            const termos = (Array.isArray(g.termos) ? g.termos : []).map(_dgNorm).filter(Boolean);
+            if (!nome || max === null || max < 0 || max > 100) return;
+            grupos.push({ nome: nome, chave: _dgNorm(nome), termos: termos, maxPct: max });
+        });
+    }
+    _dgGrupos = grupos; _dgPadrao = padrao; _dgVersao++;
+};
+const _dgAtivo = () => _dgGrupos.length > 0 || _dgPadrao !== null;
+// Grupo do item: primeiro pelo grupo de produto do banco (nome igual); sem ele, pelas palavras da descrição.
+const _dgGrupoDe = (desc, grupoBanco) => {
+    const gb = _dgNorm(grupoBanco);
+    if (gb) { for (const g of _dgGrupos) { if (g.chave === gb) return g; } }
+    const d = _dgNorm(desc);
+    if (!d) return null;
+    for (const g of _dgGrupos) { for (const t of g.termos) { if (d.indexOf(t) >= 0) return g; } }
+    return null;
+};
+const _dgAnalisar = v => {
+    if (!v || !_dgAtivo()) return null;
+    if (v._dgV === _dgVersao) return v._dg;
+    const det = (Array.isArray(v.itensDetalhe) ? v.itensDetalhe : []).filter(i => i && !i.cancelado);
+    const prods = [], ajustes = [];
+    det.forEach((it, idx) => {
+        const val = (it.total !== null && it.total !== undefined && Number.isFinite(Number(it.total))) ? Number(it.total) : null;
+        const ehDesc = val !== null ? val < 0 : /\bDESCONTO\b/.test(_dgNorm(it.desc));
+        if (ehDesc) { if (val !== null && val < 0) ajustes.push({ valor: -val, apos: prods.length }); }
+        else if (val !== null && val > 0) prods.push({ idx: idx, desc: String(it.desc == null ? "" : it.desc).trim(), grupoBanco: String(it.grupo == null ? "" : it.grupo), qtd: String(it.qtd == null ? "" : it.qtd), bruto: val, proprio: 0, geral: 0 });
+    });
+    let itens = [];
+    if (prods.length && ajustes.length) {
+        const somaBruto = prods.reduce((a, p) => a + p.bruto, 0);
+        let geralTotal = 0;
+        ajustes.forEach(a => {
+            if (a.apos === 0 || (a.apos === prods.length && prods.length >= 2)) geralTotal += a.valor;
+            else prods[a.apos - 1].proprio += a.valor;
+        });
+        itens = prods.map(p => {
+            const valor = p.proprio + (somaBruto > 0 ? geralTotal * p.bruto / somaBruto : 0);
+            const pct = p.bruto > 0 ? valor / p.bruto * 100 : 0;
+            const g = _dgGrupoDe(p.desc, p.grupoBanco);
+            const max = g ? g.maxPct : _dgPadrao;
+            const acima = valor > 0 && max !== null && _dgPct2(pct) > _dgPct2(max);
+            return { idx: p.idx, desc: p.desc, qtd: p.qtd, bruto: p.bruto, valor: valor, pct: pct, grupo: g ? g.nome : "Demais itens", max: max, acima: acima,
+                     excesso: acima ? Math.round((valor - p.bruto * max / 100) * 100) / 100 : 0 };
+        });
+    }
+    const acima = itens.filter(i => i.acima);
+    const res = { itens: itens, acima: acima, temAcima: acima.length > 0 };
+    v._dgV = _dgVersao; v._dg = res;
+    return res;
+};
+// Vendas da lista atual com algum item acima do permitido (a mais recente primeiro, como a lista).
+const _dgTodas = () => {
+    if (!_dgAtivo()) return [];
+    const lista = [];
+    (Array.isArray(DADOS.vendas) ? DADOS.vendas : []).forEach(v => { const a = _dgAnalisar(v); if (a && a.temAcima) lista.push({ venda: v, an: a }); });
+    lista.sort((x, y) => String(y.venda.hora || "").localeCompare(String(x.venda.hora || "")));
+    return lista;
+};
+const _dgResumo = () => {
+    const lista = _dgTodas(), porVend = new Map();
+    let itens = 0, excesso = 0;
+    lista.forEach(e => {
+        itens += e.an.acima.length;
+        e.an.acima.forEach(i => { excesso += i.excesso; });
+        const nome = String(e.venda.vendedor || "(sem vendedor)");
+        porVend.set(nome, (porVend.get(nome) || 0) + 1);
+    });
+    return { lista: lista, vendas: lista.length, itens: itens, excesso: Math.round(excesso * 100) / 100,
+             porVendedor: [...porVend.entries()].map(a => ({ nome: a[0], qtd: a[1] })).sort((a, b) => b.qtd - a.qtd || a.nome.localeCompare(b.nome, "pt-BR")) };
+};
+// Quantas vendas da lista têm item acima do permitido (barato: usa a análise já guardada em cada venda).
+const _dgContar = () => {
+    if (!_dgAtivo()) return 0;
+    let n = 0;
+    (Array.isArray(DADOS.vendas) ? DADOS.vendas : []).forEach(v => { const a = _dgAnalisar(v); if (a && a.temAcima) n++; });
+    return n;
+};
+// Mostra o botão "Descontos" só quando há vendas acima do permitido (no clássico; sem o botão, nada acontece).
+const _dgAtualizarBotao = () => {
+    const b = document.getElementById("btnDescontos");
+    if (!b) return;
+    const n = _dgContar();
+    b.style.display = n > 0 ? "" : "none";
+    const bd = document.getElementById("badgeDescontos");
+    if (bd) bd.textContent = n > 0 ? "(" + n + ")" : "";
+};
+// Texto de um item acima do permitido: "RACAO PREMIUM 15 KG — grupo Rações: 60% de desconto (limite 10%)".
+const _dgTextoItem = i => i.desc + " — " + (i.grupo === "Demais itens" ? "demais itens" : "grupo " + i.grupo) + ": " + _dgFmtPct(i.pct) + "% de desconto (limite " + _dgFmtPct(i.max) + "%)";
+const _dgTip = an => an && an.temAcima ? "Desconto acima do permitido\n" + an.acima.map(_dgTextoItem).join("\n") : "";
+const _dgSvg = tam => '<svg class="dgIco" width="' + tam + '" height="' + tam + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>';
+// Editor da política (usado nas janelas de configurações do clássico e dos painéis). Monta os campos em
+// "raiz" e devolve { coletar() }: { ok: true, valor } ou { ok: false, erro, foco } (campo com problema).
+// op.grupos = nomes dos grupos de produto que o banco devolveu: o nome do grupo vira uma lista para escolher e as
+// palavras da descrição só aparecem em grupo que já as tinha. Sem essa lista (banco que não informa o grupo), o
+// nome é digitado e as palavras identificam os itens do grupo.
+// As classes dgEd, dgIntro, dgLista, dgGrupo, dgLinha, dgCampo, dgRot, dgPad e dgAdd são estilizadas por
+// quem usa; classeInput e classeBotao deixam o editor com a mesma aparência dos demais campos.
+const _DG_MAX_GRUPOS = 40, _DG_MAX_TERMO = 60;
+const _dgEditor = (raiz, lim, op) => {
+    op = op || {};
+    const cInp = op.classeInput || "input", cBtn = op.classeBotao || "btn";
+    const opcoes = [], vistosOp = new Set();
+    (Array.isArray(op.grupos) ? op.grupos : []).forEach(n => { const t = String(n == null ? "" : n).replace(/\s+/g, " ").trim(), k = _dgNorm(t); if (t && !vistosOp.has(k)) { vistosOp.add(k); opcoes.push(t); } });
+    const comLista = opcoes.length > 0;
+    const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+    const campo = (rotulo, input, cls) => { const l = el("label", "dgCampo" + (cls ? " " + cls : "")); l.appendChild(el("span", "dgRot", rotulo)); l.appendChild(input); return l; };
+    const entrada = (tipo, valor, max, ph, rot) => { const i = el("input", cInp); i.type = tipo; i.value = valor == null ? "" : String(valor); if (max) i.maxLength = max; if (ph) i.placeholder = ph; i.autocomplete = "off"; i.spellcheck = false; if (rot) i.setAttribute("aria-label", rot); return i; };
+    // Lista de escolha do grupo: os grupos do sistema; um nome já salvo que não esteja na lista continua escolhível.
+    const seletor = atual => {
+        const sel = el("select", cInp); sel.setAttribute("aria-label", "Grupo de produtos");
+        const o0 = el("option", null, "Escolha o grupo…"); o0.value = ""; sel.appendChild(o0);
+        const todos = opcoes.slice();
+        if (atual && !vistosOp.has(_dgNorm(atual))) todos.unshift(atual);
+        todos.forEach(n => { const o = el("option", null, vistosOp.has(_dgNorm(n)) ? n : n + " (não está na lista do sistema)"); o.value = n; sel.appendChild(o); });
+        sel.value = atual || "";
+        return sel;
+    };
+    const gruposIni = (lim && Array.isArray(lim.grupos)) ? lim.grupos : [];
+    raiz.innerHTML = "";
+    raiz.classList.add("dgEd");
+    raiz.appendChild(el("div", "dgIntro", (comLista
+        ? "Escolha os grupos de produtos do sistema e defina o desconto máximo permitido de cada um. "
+        : "O sistema não encontrou os grupos de produtos no banco. Informe o nome do grupo e as palavras que aparecem na descrição dos itens dele (separadas por vírgula). ")
+        + "Se um item de uma venda tiver desconto maior que o limite do grupo dele, a venda aparece na área Descontos e ganha um alerta. O desconto lançado logo abaixo de um item vale para esse item; o lançado no fim da venda (com 2 ou mais itens) vale para todos, na mesma proporção."));
+    const lista = el("div", "dgLista");
+    raiz.appendChild(lista);
+    const linhas = [];
+    const add = el("button", cBtn + " dgAdd", "Adicionar grupo"); add.type = "button";
+    const renumerar = () => { linhas.forEach((l, i) => { l.titulo.textContent = "Grupo " + (i + 1); }); add.disabled = linhas.length >= _DG_MAX_GRUPOS; };
+    const novaLinha = g => {
+        g = g || {};
+        const card = el("div", "dgGrupo");
+        const cab = el("div", "dgLinha");
+        const titulo = el("span", "dgTit");
+        const rem = el("button", cBtn + " dgRem", "Remover"); rem.type = "button"; rem.setAttribute("aria-label", "Remover este grupo");
+        cab.appendChild(titulo); cab.appendChild(rem);
+        const nome = comLista ? seletor(g.nome) : entrada("text", g.nome, 40, "ex.: Rações", "Nome do grupo");
+        const max = entrada("text", g.maxPct, 6, "ex.: 10", "Desconto máximo (%)"); max.inputMode = "decimal";
+        const temTermos = Array.isArray(g.termos) && g.termos.length > 0;
+        const termos = entrada("text", (Array.isArray(g.termos) ? g.termos : []).join(", "), 600, "ex.: racao, petisco", "Palavras da descrição");
+        const lin2 = el("div", "dgLinha");
+        lin2.appendChild(campo(comLista ? "Grupo de produtos" : "Nome do grupo", nome, "dgNome"));
+        lin2.appendChild(campo("Desconto máximo (%)", max, "dgMax"));
+        card.appendChild(cab); card.appendChild(lin2);
+        // Com a lista do sistema, as palavras só aparecem em grupo que já as tinha (para poder ver e apagar).
+        if (!comLista || temTermos) card.appendChild(campo(comLista ? "Palavras da descrição (opcional, separadas por vírgula)" : "Palavras da descrição (separadas por vírgula)", termos));
+        const reg = { card: card, titulo: titulo, nome: nome, max: max, termos: termos, comTermos: !comLista || temTermos };
+        rem.addEventListener("click", () => { const i = linhas.indexOf(reg); if (i >= 0) linhas.splice(i, 1); card.remove(); renumerar(); });
+        linhas.push(reg); lista.appendChild(card); renumerar();
+        return reg;
+    };
+    gruposIni.slice(0, _DG_MAX_GRUPOS).forEach(g => novaLinha(g));
+    add.addEventListener("click", () => { const r = novaLinha({}); r.nome.focus(); });
+    raiz.appendChild(add);
+    const pad = entrada("text", lim && lim.padraoPct != null ? lim.padraoPct : "", 6, "vazio = sem limite", "Desconto máximo dos demais itens (%)"); pad.inputMode = "decimal";
+    const padBox = el("div", "dgPad");
+    padBox.appendChild(campo("Demais itens, fora dos grupos: desconto máximo (%)", pad));
+    raiz.appendChild(padBox);
+    const coletar = () => {
+        const falha = (erro, foco) => ({ ok: false, erro: erro, foco: foco });
+        const saida = { padraoPct: null, grupos: [] }, nomes = new Set();
+        const vp = String(pad.value || "").trim();
+        if (vp) { const n = _dgNum(vp); if (n === null || n < 0 || n > 100) return falha("O limite dos demais itens deve ser um número de 0 a 100.", pad); saida.padraoPct = _dgPct2(n); }
+        for (let i = 0; i < linhas.length; i++) {
+            const l = linhas[i], rot = "Grupo " + (i + 1);
+            const nome = String(l.nome.value || "").replace(/\s+/g, " ").trim();
+            if (!nome) return falha(rot + (comLista ? ": escolha o grupo de produtos." : ": informe o nome do grupo."), l.nome);
+            const chave = _dgNorm(nome);
+            if (nomes.has(chave)) return falha("O grupo \"" + nome + "\" já está na lista.", l.nome);
+            nomes.add(chave);
+            const n = _dgNum(l.max.value);
+            if (n === null || n < 0 || n > 100) return falha(rot + " (" + nome + "): o desconto máximo deve ser um número de 0 a 100.", l.max);
+            const termos = [], vistos = new Set();
+            if (l.comTermos) String(l.termos.value || "").split(/[,;\n]+/).forEach(t => { t = t.replace(/\s+/g, " ").trim(); const k = _dgNorm(t); if (t && !vistos.has(k)) { vistos.add(k); termos.push(t); } });
+            if (!comLista && !termos.length) return falha(rot + " (" + nome + "): informe pelo menos uma palavra da descrição dos itens do grupo.", l.termos);
+            if (termos.some(t => t.length > _DG_MAX_TERMO)) return falha(rot + " (" + nome + "): cada palavra pode ter até " + _DG_MAX_TERMO + " caracteres.", l.termos);
+            const g = { nome: nome, maxPct: _dgPct2(n) };
+            if (termos.length) g.termos = termos;
+            saida.grupos.push(g);
+        }
+        return { ok: true, valor: saida };
+    };
+    return { coletar: coletar };
+};
+_dgConfigurar(DADOS.limitesDesconto);
+/* ==/BUSCA-COMUM== */
+
+/* ==BUSCA-COMUM== (trecho compartilhado com os painéis de tela única: o servidor o embute em /painel/<id>/; manter sem interpolação do template) */
 const LS_KEY="__cupons_proibidos__";
 // PADRÃO DE FÁBRICA (v3.3.1): vazio. Antes trazia uma lista fixa de marcas de
 // uma loja específica, aplicada automaticamente em qualquer instalação nova
@@ -4815,6 +5172,7 @@ const _dupMarcarLinhas = () => {
     }
     try { _tdHtmlCache.clear(); } catch (e) {}
     try { _miniHtmlCache.clear(); } catch (e) {}
+    try { _dgAtualizarBotao(); } catch (e) {}   // a lista mudou: o botão Descontos acompanha
 };
 const _DUP_ROTULO_ESCOLHA_CURTO = {
     fiscal: d => "manter apenas " + _dupRotDoc(d),
@@ -4982,6 +5340,66 @@ const abrirDuplicatas=(itens, destaque)=>{
     document.addEventListener("keydown",escKey);
     if (destaque) _dupDestacar(destaque);
 };
+// ── Descontos acima do permitido (v3.43.0): área dedicada ─────────────────────────────────────────────
+// Reúne todas as vendas da lista com algum item acima do limite do grupo (política em Configurações). O botão
+// "Descontos" do topo só aparece quando há resultado; cada venda tem o alerta na lista e no detalhe.
+const abrirDescontos = () => {
+    if (document.getElementById("ovDesc")) return;   // guarda contra abertura dupla
+    const bg = document.createElement("div"); bg.className = "ov"; bg.id = "ovDesc"; bg.setAttribute("aria-hidden", "false");
+    const escKey = e => { if (e.key === "Escape") fechar(); };
+    const fechar = () => { document.removeEventListener("keydown", escKey); _fecharOverlayAnimado(bg); };
+    let filtro = "";   // vendedor escolhido ("" = todos)
+    const cartao = e => {
+        const v = e.venda;
+        return '<div class="dgSale" role="button" tabindex="0" data-idx="' + v._idx + '">'
+            + '<div class="dgSaleHead"><span class="dgTipo">' + esc(_tipoLabel(v)) + '</span><span class="mono dgNum">#' + esc(v.numero || "") + '</span>'
+            + '<span class="mono dgHora">' + esc(String(v.hora || "").substring(0, 5)) + '</span><span class="dgVend">' + esc(v.vendedor || "") + '</span>'
+            + '<span class="mono dgTot">' + esc(fmt(v.total || 0)) + '</span></div>'
+            + '<ul class="dgItens">' + e.an.acima.map(i => '<li>' + _dgSvg(13) + '<span class="dgItDesc">' + esc(i.desc) + '</span><span class="dgGrp">' + esc(i.grupo) + '</span>'
+                + '<span class="mono dgPct">' + esc(_dgFmtPct(i.pct)) + '% <small>(limite ' + esc(_dgFmtPct(i.max)) + '%)</small></span>'
+                + '<span class="mono dgExc">excede ' + esc(fmt(i.excesso)) + '</span></li>').join("") + '</ul></div>';
+    };
+    const render = () => {
+        const r = _dgResumo();
+        if (!r.vendas) { fechar(); return; }   // nada mais acima do permitido (a lista mudou)
+        if (filtro && !r.porVendedor.some(x => x.nome === filtro)) filtro = "";
+        const lista = r.lista.filter(e => !filtro || String(e.venda.vendedor || "(sem vendedor)") === filtro);
+        const chips = r.porVendedor.length > 1
+            ? '<div class="dgChips" role="group" aria-label="Filtrar por vendedor"><button type="button" class="dgChip' + (!filtro ? ' on' : '') + '" data-v="">Todos (' + r.vendas + ')</button>'
+                + r.porVendedor.map(x => '<button type="button" class="dgChip' + (filtro === x.nome ? ' on' : '') + '" data-v="' + esc(x.nome) + '">' + esc(x.nome) + ' (' + x.qtd + ')</button>').join("") + '</div>'
+            : "";
+        bg.innerHTML = '<div class="modal" role="dialog" aria-modal="true"><div class="mhead"><div style="flex:1 1 240px;min-width:0"><div class="mtitle">Descontos acima do permitido</div>'
+            + '<div class="msub">' + r.vendas + (r.vendas === 1 ? ' venda' : ' vendas') + ' com ' + r.itens + (r.itens === 1 ? ' item' : ' itens') + ' acima do limite do grupo. Desconto a mais que o permitido: ' + esc(fmt(r.excesso)) + '. Clique numa venda para ver os detalhes.</div></div>'
+            + '<button class="btn" id="dgFechar" type="button"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Fechar</button></div>'
+            + '<div class="mbody dgCorpo">' + chips + '<div class="dgLista">' + lista.map(cartao).join("") + '</div></div></div>';
+        bg.querySelector("#dgFechar").addEventListener("click", fechar);
+    };
+    const abrirVenda = el => {
+        const v = DADOS.vendas.find(x => String(x._idx) === el.getAttribute("data-idx"));
+        if (!v) return;
+        fechar();
+        setTimeout(() => abrirModal(v), 120);   // a janela da venda abre assim que esta termina de sair
+    };
+    bg.addEventListener("click", e => {
+        if (e.target === bg) { fechar(); return; }
+        const ch = e.target.closest ? e.target.closest(".dgChip") : null;
+        if (ch) { filtro = ch.getAttribute("data-v") || ""; render(); return; }
+        const c = e.target.closest ? e.target.closest(".dgSale") : null;
+        if (c) abrirVenda(c);
+    });
+    bg.addEventListener("keydown", e => {
+        if ((e.key === "Enter" || e.key === " ") && e.target && e.target.classList && e.target.classList.contains("dgSale")) { e.preventDefault(); abrirVenda(e.target); }
+    });
+    render();
+    if (!document.getElementById("ovDesc") && bg.querySelector(".modal")) {
+        document.body.appendChild(bg);
+        void bg.offsetWidth;          // força reflow p/ a transição de opacidade rodar
+        bg.classList.add("on");
+        document.addEventListener("keydown", escKey);
+    }
+};
+{ const _bd = document.getElementById("btnDescontos"); if (_bd) _bd.addEventListener("click", abrirDescontos); }
+_dgAtualizarBotao();
 { const _b = document.getElementById("btnDuplicatas"); if (_b) _b.addEventListener("click", () => abrirDuplicatas(_dupPendentes)); }
 // Chip "Duplicata" da tabela abre o painel com o par destacado (captura: não
 // deixa o clique seguir para a linha, que abriria o modal da venda).
@@ -5206,7 +5624,10 @@ const itensTdHTML=(itensRaw,venda)=>{
     // Rastro do painel Duplicatas (v3.8.7): qual documento do par foi ocultado e por quê.
     const dupN=venda&&venda._dupNota;
     const chipDup=dupN?'<span class="tdItemChip tdItemDup" data-dup="'+esc(dupN.chave)+'" data-tip="'+esc(dupN.tip)+'">'+esc(dupN.rotulo)+'</span>':'';
-    const chipDesc=chipDesc0+chipDup;
+    // Alerta de desconto acima do permitido (v3.43.0): só o ícone, com os itens na dica.
+    const _anDg=_dgAnalisar(venda);
+    const chipAlerta=(_anDg&&_anDg.temAcima)?'<span class="tdItemChip tdItemAlerta" role="img" aria-label="Desconto acima do permitido" data-tip="'+esc(_dgTip(_anDg)+"\n\nClique para ver todos os itens")+'">'+_dgSvg(13)+'</span>':'';
+    const chipDesc=chipAlerta+chipDesc0+chipDup;
     if(!t)return chipDesc?{html:'<div class="tdItemsWrap">'+chipDesc+'</div>',title:""}:{html:"",title:""};
     const linhas=t.split(/\n+/g).map(s=>String(s||"").replace(/^⤷\s*/,"").trim()).filter(Boolean);
     const tituloPartes=[];
@@ -6017,8 +6438,10 @@ const _buildRowCard = x => {
     if(x.cliente) meta += (meta?" | ":"")+"Cliente: "+String(x.cliente).substring(0,30)+(x.cliente.length>30?"…":"");
     else if(x.hora) meta += (meta?" | ":"")+"Hora: "+String(x.hora||"").substring(0,5);
     if(x.caixa)  meta += (meta?" | ":"")+"Caixa: "+String(x.caixa||"");
+    const _anCard=_dgAnalisar(x);
+    const _alertaCard=(_anCard&&_anCard.temAcima)?'<span class="cardAlerta" role="img" aria-label="Desconto acima do permitido" data-tip="'+esc(_dgTip(_anCard))+'">'+_dgSvg(15)+'</span>':'';
     return '<div class="cardRow" data-idx="'+x._idx+'">'
-        +'<div class="cardHead"><div class="cardNum mono">#'+esc(x.numero||"")+'</div>'
+        +'<div class="cardHead"><div class="cardNum mono">#'+esc(x.numero||"")+_alertaCard+'</div>'
         +'<div class="cardTotal mono">'+esc(fmt(x.total||0))+'</div></div>'
         +(meta?('<div class="cardMeta mono">'+esc(meta)+'</div>'):"")
         +'<div class="cardPay mono">'+esc(x.pagamentos||"")+'</div>'
@@ -6806,6 +7229,13 @@ const abrirModal=x=>{
         ? _fvEntries.map(([f, v]) => f + ": " + fmtN(v)).join("  |  ")
         : String(x.pagamentos || "");
     kvGrid.appendChild(mk("Formas", _formasStr));
+    // Desconto acima do permitido (v3.43.0): faixa no alto, com os itens e os limites dos grupos.
+    const _anModal=_dgAnalisar(x);
+    if(_anModal&&_anModal.temAcima){
+        const _nota=document.createElement("div"); _nota.className="dgNota"; _nota.setAttribute("role","alert");
+        _nota.innerHTML=_dgSvg(18)+'<div class="dgNotaTxt"><b>Desconto acima do permitido</b><ul>'+_anModal.acima.map(i=>'<li>'+esc(_dgTextoItem(i))+'</li>').join("")+'</ul></div>';
+        body.appendChild(_nota);
+    }
     body.appendChild(kvGrid);
 
     // kv de itens: ocupa o espaço restante com scroll interno + footer fixo (full width)
@@ -6821,7 +7251,10 @@ const abrirModal=x=>{
         const somaPositiva = _det.reduce((acc, it) =>
             (it.total !== null && Number.isFinite(it.total) && it.total > 0)
                 ? acc + it.total : acc, 0);
+        const _marcaDg = new Set(((_anModal && _anModal.acima) || []).map(i => i.idx));
+        let _iDg = 0;
         for (const it of _det) {
+            const _linhaAcima = _marcaDg.has(_iDg++);
             const _isDesc = it.total !== null && it.total < 0;
             if (it.total !== null && Number.isFinite(it.total)) { somaFinal += it.total; temPreco = true; }
             // Percentual de desconto relativo ao total dos itens positivos
@@ -6832,9 +7265,9 @@ const abrirModal=x=>{
                 ? '<td class="ipreco'+(_isDesc?' desc':'')+'">'+(_isDesc?'−':'')+fmt(Math.abs(it.total))+_pctStr+'</td>'
                 : '<td class="ipreco" style="color:var(--text-muted)">—</td>';
             // data-tip NÃO é definido aqui — só será adicionado via JS se o texto realmente truncar
-            rows += '<tr>'
+            rows += '<tr'+(_linhaAcima?' class="iacima"':'')+'>'
                 + '<td class="iqtd">'+esc(it.qtd)+'×</td>'
-                + '<td class="idesc" data-fulldesc="'+esc(it.desc)+'">'+esc(it.desc)+'</td>'
+                + '<td class="idesc" data-fulldesc="'+esc(it.desc)+'">'+(_linhaAcima?'<span class="dgIcoLinha" data-tip="Desconto acima do permitido">'+_dgSvg(12)+'</span>':'')+esc(it.desc)+'</td>'
                 + _precoCell
                 + '</tr>';
         }
@@ -7351,6 +7784,7 @@ const mb3=qs("#mbMais");if(mb3)mb3.addEventListener("click",abrirAcoes);
         _prepararDados(novo);
         DADOS = novo;
         _indexarVendas();
+        _dgConfigurar(DADOS.limitesDesconto);   // a política vem junto com os dados de cada geração
         _dupLerListas(); _dupAplicarSalvas(); _dupMarcarLinhas(); _dupAtualizarBotao();
         _atualizarCabecalho();
         try {   // "Gerado em" do relatório novo
@@ -7873,6 +8307,10 @@ var __abrirModalConfig = function(opcoes) {
                 '<div id="cfgProibCont" aria-live="polite" style="font-size:12px;color:var(--text-muted);min-height:18px;padding:4px 2px 0;line-height:1.4"></div>' +
                 (_soPrefs ? _BTN_IMPORTAR_PR("cfgPrImportar", "cfgPrJuntar") : '') +
               '</div>' +
+              '<div class="kv" id="cfgDescontos" style="flex-direction:column;gap:8px' + (_soPrefs ? ';display:none' : '') + '">' +
+                '<div class="k">Descontos por grupo <span style="font-weight:400;text-transform:none;letter-spacing:0">(define o desconto máximo de cada grupo de produtos; as vendas acima do limite ganham um alerta e aparecem na área Descontos)</span></div>' +
+                '<div id="cfgDgRaiz"></div>' +
+              '</div>' +
               '<div class="kv" style="flex-direction:column;gap:8px">' +
                 '<div class="k">Teclas de atalho <span style="font-weight:400;text-transform:none;letter-spacing:0">(tecla → executa comando na caixa de busca)</span></div>' +
                 '<div style="font-size:11px;color:var(--text-muted);padding-left:2px;line-height:1.5">Suporta F1–F12, Insert, Delete, Home, End, PageUp, PageDown e combinações Ctrl+ / Alt+.<br>Clique em "Gravar tecla" e pressione a tecla desejada. O comando aceita todos os coringas.</div>' +
@@ -7894,6 +8332,13 @@ var __abrirModalConfig = function(opcoes) {
           '</div>';
 
         document.body.appendChild(_bg);
+
+        // Limites de desconto por grupo (v3.43.0): só no computador do servidor (vale para todos os aparelhos).
+        var _dgEd = null;
+        if (!_soPrefs) {
+            try { _dgEd = _dgEditor(document.getElementById("cfgDgRaiz"), cfg.limitesDesconto, { classeInput: "input", classeBotao: "btn", grupos: DADOS.gruposProduto }); }
+            catch (_eDg) { _dgEd = null; }
+        }
 
         // Opções da tela (visualização, desempenho, atualização, texto) — v3.24.0
         _ligarPrefsTela(document.getElementById("cfgTela"));
@@ -8164,6 +8609,12 @@ var __abrirModalConfig = function(opcoes) {
             var fv   = String(document.getElementById("cfgFaviconPath").value || "").trim();
             var pr   = _formatarCfgPr();
             var favFile = !_soPrefs && _fileInp.files && _fileInp.files[0];
+            var _dgVal = null;
+            if (_dgEd) {
+                var _dgR = _dgEd.coletar();
+                if (!_dgR.ok) { toast("Erro", _dgR.erro); try { _dgR.foco.focus(); } catch (_eF) {} return; }
+                _dgVal = _dgR.valor;
+            }
 
             if (!_soPrefs && !an) { toast("Erro", "O nome do sistema não pode estar vazio."); return; }
             if (!_soPrefs && pi < 100) { toast("Erro", "O intervalo mínimo é de 100 ms."); return; }
@@ -8176,6 +8627,7 @@ var __abrirModalConfig = function(opcoes) {
 
             var _doSave = function() {
                 var _corpo = _soPrefs ? {} : {appName: an, pollInterval: pi, maxLogLines: ml, favicon: fv, toastDuration: td, janelaCorrecaoHoraMin: jh, proibidos: pr, teclasPersonalizadas: _teclasArr, aplicarTodos: aplTodos};
+                if (_dgVal) _corpo.limitesDesconto = _dgVal;
                 if (_soPrefs) {
                     var _apEl = document.getElementById("cfgApelido");
                     var _apVal = _apEl ? String(_apEl.value || "").replace(/\s+/g, " ").trim().slice(0, 40) : _apelidoOrig;

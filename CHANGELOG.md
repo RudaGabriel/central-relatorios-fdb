@@ -7,8 +7,8 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.36.0 |
-| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.42.0 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.37.0 |
+| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.43.0 |
 | [`api.ps1`](#apips1) | 1.8.1 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.2 |
 | [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.1 |
@@ -25,10 +25,10 @@ Versões em uso hoje:
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.0 |
-| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.10.0 |
-| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.13.0 |
+| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.0 |
+| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.0 |
 | [`paineis/comum.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
-| [`paineis/corpo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.3.0 |
+| [`paineis/corpo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.0 |
 | [`paineis/relevo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.0 |
 | [`paineis/relevo-escuro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.0 |
 | [`paineis/comando.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.0 |
@@ -41,6 +41,13 @@ Versões em uso hoje:
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.37.0 — 2026-12-09
+
+**Limites de desconto por grupo de produto.**
+
+- Nova chave `limitesDesconto` no `config.json`: `{ "padraoPct": número ou vazio, "grupos": [ { "nome": "Rações", "maxPct": 10 } ] }`. O `nome` é um grupo de produto do banco do PDV; `termos` (palavras da descrição do item) é opcional e só serve para banco que não informa o grupo. A chave é lida e gravada por `/api/config` (só pelo computador do servidor) e validada antes de gravar: nome obrigatório e sem repetição, limites de 0 a 100 (até 2 casas), no máximo 40 grupos e 60 palavras por grupo, até 60 caracteres cada. Pedido inválido é recusado inteiro (400, com o motivo) e nada é gravado; `null` limpa a política.
+- O código de análise e o editor, que ficam no gerador, passam a ser embutidos nos painéis (`window.BUSCA.descontos`), como a busca e as duplicatas.
 
 ### 2.36.0 — 2026-12-04
 
@@ -453,6 +460,16 @@ Antes o servidor gravava o número cru do banco ("061449") e o gerador "61449" �
 ## `gerar-relatorio-html.js`
 
 Gerador do relatório.
+
+### 3.43.0 — 2026-12-09
+
+**Descontos acima do permitido, por grupo de produto.**
+
+- **Configuração:** em Configurações → *Descontos por grupo*, o nome do grupo é escolhido numa lista com os grupos de produto que o próprio banco do PDV devolveu (não é digitado), com o desconto máximo de cada um e, opcionalmente, um limite para os demais itens. Se o banco não informar os grupos, o campo vira texto e aparecem as palavras da descrição que identificam os itens do grupo.
+- **Leitura do banco (somente `SELECT`):** a lista de grupos vem da tabela de produtos (primeira coluna encontrada entre `GRUPO`, `GRUPOPRODUTO`, `GRUPO_PRODUTO`, `CATEGORIA`, `DEPARTAMENTO`, `SECAO` e `SETOR`), e, com limites configurados, o grupo de cada item vendido é achado pelo código do produto, só dos produtos que aparecem nas vendas, em lotes. Banco sem a tabela ou sem a coluna, ou consulta recusada: a lista fica vazia, um aviso (`AVISO GRUPOS`) vai para o log e o relatório sai igual.
+- **Regra:** o desconto lançado logo abaixo de um item vale para ele; o lançado no fim da venda (com 2 ou mais itens) ou antes do primeiro item vale para todos, na mesma proporção. O % é o desconto sobre o valor do item sem desconto; passou do limite do grupo (depois de arredondar a 2 casas) está acima do permitido, e exatamente no limite é permitido.
+- **Na tela:** botão *Descontos* no topo (só aparece quando há venda acima do limite, com a quantidade); ícone de alerta na venda (lista e cartões do celular, com os itens na dica); faixa de aviso no detalhe, com o item marcado; e a área *Descontos acima do permitido*, que reúne todas as vendas assim (mais recente primeiro), com filtro por vendedor, o desconto de cada item, o limite e quanto passou. Clicar numa venda abre o detalhe.
+- **Sem corte nos botões da lista:** os botões acima da tabela (Limpar filtros, Copiar tudo etc.) mantêm o tamanho e a fileira rola, em vez de encolher e cortar o texto; no celular de 320 px, a barra de baixo (Copiar, Vendas, Mais) também cabe sem corte.
 
 ### 3.42.0 — 2026-12-09
 
@@ -1576,6 +1593,15 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.19.0 — 2026-12-09
+
+**Descontos acima do permitido nos painéis e ajustes de encaixe.** (1.19.0 é a versão da pasta; `painel.js` 1.11.0, `base.css` 1.14.0 e `corpo.html` 1.4.0. Os demais arquivos da pasta não mudam.)
+
+- Os mesmos recursos do relatório clássico: ícone de alerta na linha da venda, faixa de aviso e item marcado no detalhe, botão *Descontos* no topo da lista de vendas (só com resultado; também em Configurações → Ferramentas), janela com todas as vendas acima do limite (com filtro por vendedor) e a seção *Descontos por grupo* em Editar configurações, com a lista de grupos do sistema.
+- **Cabeçalho que cabe na tela:** entre 821 e 1180 px, o botão Atualizar fica só com o ícone e a busca cede espaço; antes, em tablets e celulares deitados, a barra do topo passava de 5 a 65 px da largura da tela e criava rolagem lateral.
+- **Lista de vendas estreita:** em lista de até 520 px (tablet em pé ou celular deitado com a coluna lateral), as colunas ficam mais justas e o total não é cortado.
+- **Botões da lista de vendas:** com o botão *Descontos* visível, os nomes dos botões somem (ficam só os ícones) em lista de até 680 px, em vez de 560 px, para a fileira não ser cortada.
 
 ### 1.18.0 — 2026-12-09
 

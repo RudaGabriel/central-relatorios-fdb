@@ -681,3 +681,43 @@ test("servidor: fotos dos vendedores — salva, lista, serve, recusa formato inv
         assert.strictEqual((await fetch(srv.base + "/api/remover-foto-vendedor?nome=X", { method: "POST" })).status, 403);
     } finally { srv.parar(); }
 });
+
+test("servidor: limites de desconto por grupo — validação e gravação em /api/config, política nos dados do relatório e só pelo computador do servidor", { timeout: 90000 }, async () => {
+    const dir = montarPasta({}, { nfce: [{ numero: "101", hora: horaHaMin(5), total: 100 }],
+        alt: [{ pedido: "101", desc: "RACAO PREMIUM 15 KG", qtd: 10, total: 250, codigo: "1" }, { pedido: "101", desc: "DESCONTO", qtd: 1, total: -150 }], estoque: [{ codigo: "1", grupo: "Rações" }] });
+    const srv = await iniciarServidor(dir);
+    try {
+        const post = async c => { const r = await fetch(srv.base + "/api/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(c) }); return { st: r.status, j: await r.json() }; };
+        const lerCfg = () => JSON.parse(fs.readFileSync(path.join(dir, "config.json"), "utf8"));
+        assert.deepStrictEqual((await (await fetch(srv.base + "/api/config")).json()).limitesDesconto, { padraoPct: null, grupos: [] }, "padrão: sem limites");
+        const g = (nome, maxPct, termos) => ({ nome, maxPct, termos });
+        const ruins = [{ limitesDesconto: "x" }, { limitesDesconto: [] }, { limitesDesconto: { grupos: "x" } }, { limitesDesconto: { grupos: [g("", 5, [])] } },
+            { limitesDesconto: { grupos: [g("A", 101, [])] } }, { limitesDesconto: { grupos: [g("A", -1, [])] } }, { limitesDesconto: { grupos: [g("A", "abc", [])] } },
+            { limitesDesconto: { grupos: [g("A", 5, []), g("á", 5, []), g("a", 5, [])] } }, { limitesDesconto: { grupos: [g("A", 5, ["x".repeat(61)])] } },
+            { limitesDesconto: { padraoPct: "abc", grupos: [] } }, { limitesDesconto: { grupos: Array.from({ length: 41 }, (_, i) => g("G" + i, 5, [])) } }, { limitesDesconto: { grupos: [null] } }];
+        for (const c of ruins) { const r = await post(c); assert.strictEqual(r.st, 400, JSON.stringify(c).slice(0, 90)); assert.strictEqual(r.j.ok, false); assert.ok(r.j.erro); }
+        assert.strictEqual(lerCfg().limitesDesconto, undefined, "recusa não grava nada");
+        // Válido: nome sem espaços sobrando, palavras sem repetição e limite com até 2 casas; palavras são opcionais.
+        let r = await post({ appName: "Teste2", limitesDesconto: { padraoPct: "7,5", grupos: [g("  Rações  ", "10", ["racao", " petisco ", "RACAO", "", "atum\nx"]), g("Serviços", 20.456, "banho, tosa"), g("Brinquedos", 5, undefined)] } });
+        assert.strictEqual(r.st, 200, JSON.stringify(r.j));
+        assert.deepStrictEqual(lerCfg().limitesDesconto, { padraoPct: 7.5, grupos: [{ nome: "Rações", termos: ["racao", "petisco", "atum x"], maxPct: 10 }, { nome: "Serviços", termos: ["banho", "tosa"], maxPct: 20.46 }, { nome: "Brinquedos", termos: [], maxPct: 5 }] });
+        r = await post({ limitesDesconto: null }); assert.strictEqual(r.st, 200);
+        assert.deepStrictEqual(lerCfg().limitesDesconto, { padraoPct: null, grupos: [] }, "null limpa a política");
+        // A nova geração leva a política e os grupos aos dados do relatório.
+        await post({ limitesDesconto: { grupos: [g("Rações", 10, [])] } });
+        let dados = null;
+        for (let i = 0; i < 60 && !dados; i++) {
+            const t = await (await fetch(srv.base + "/")).text(), m = t.match(/<script id="dados" type="application\/json">([\s\S]*?)<\/script>/);
+            if (m) { const j = JSON.parse(m[1]); if (j.limitesDesconto && j.limitesDesconto.grupos.length && j.vendas[0] && j.vendas[0].itensDetalhe.some(x => x.grupo)) dados = j; }
+            if (!dados) await esperar(300);
+        }
+        assert.ok(dados, "dados com a política e o grupo dos itens");
+        assert.deepStrictEqual(dados.gruposProduto, ["Rações"]);
+        // O painel recebe a análise (window.BUSCA.descontos) e o botão Descontos, escondido até haver resultado.
+        const painel = await (await fetch(srv.base + "/painel/relevo/")).text();
+        assert.match(painel, /descontos: \(typeof _dgAnalisar === "function"\)/); assert.match(painel, /id="btnDesc"[^>]*\bhidden\b/);
+        // Outro aparelho (túnel/proxy) não muda a política do sistema.
+        const rp = await fetch(srv.base + "/api/config", { method: "POST", headers: { "Content-Type": "application/json", "X-Forwarded-For": "203.0.113.9" }, body: JSON.stringify({ limitesDesconto: { padraoPct: 1, grupos: [] } }) });
+        assert.strictEqual(lerCfg().limitesDesconto.padraoPct, null, "só o computador do servidor altera os limites (" + rp.status + ")");
+    } finally { srv.parar(); }
+});

@@ -95,11 +95,27 @@ function query(sql, params, cb) {
             // ALTERACA (itens das vendas): estado.alt = [{ pedido, desc, qtd, total }].
             // "pedido" e' o numero (ou gerencial) da venda em estado.nfce.
             if (/rdb\$relation_fields rf/i.test(s) && params[0] === "ALTERACA")
-                return cb(null, ["DATA", "PEDIDO", "CAIXA", "DESCRICAO", "QUANTIDADE", "TOTAL", "ITEM"].map(c => ({ C: c })));
+                return cb(null, ["DATA", "PEDIDO", "CAIXA", "DESCRICAO", "QUANTIDADE", "TOTAL", "ITEM"].concat((st.alt || []).some(r => r.codigo !== undefined) ? ["CODIGO"] : []).map(c => ({ C: c })));
+            // ESTOQUE (produtos): estado.estoque = [{ codigo, grupo }] (sem ele, a tabela "não existe").
+            // estado.estoqueFalha=true: a consulta do grupo dos itens é recusada (a geração deve seguir).
+            if (/rdb\$relation_fields rf/i.test(s) && params[0] === "ESTOQUE")
+                return cb(null, st.estoque ? ["CODIGO", "DESCRICAO", "GRUPO"].map(c => ({ C: c })) : []);
+            if (/select distinct .* as GRP from ESTOQUE/i.test(s)) {
+                if (st.estoqueFalha) return cb(new Error("Table unknown: ESTOQUE"));
+                const _g = v => (/character set octets/i.test(s) ? Buffer.from(String(v), "latin1") : String(v));
+                return cb(null, [...new Set((st.estoque || []).map(r => r.grupo).filter(Boolean))].map(g => ({ GRP: _g(g) })));
+            }
+            if (/as COD, .* as GRP from ESTOQUE where CODIGO in/i.test(s)) {
+                if (st.estoqueFalha) return cb(new Error("Table unknown: ESTOQUE"));
+                registrar("ESTOQUE " + JSON.stringify(params));
+                const _g = v => (/character set octets/i.test(s) ? Buffer.from(String(v), "latin1") : String(v));
+                return cb(null, (st.estoque || []).filter(r => params.some(c => String(r.codigo).replace(/^0+(?=\d)/, "") === String(c))).map(r => ({ COD: String(r.codigo), GRP: _g(r.grupo) })));
+            }
             if (/from ALTERACA where DATA between/i.test(s))
                 return cb(null, (st.alt || []).map(r => ({
                     DATA: hojeUTC(), PED: String(r.pedido), CX: r.caixa || "1", DESCRICAO: r.desc, QUANTIDADE: r.qtd || 1,
-                    VENDEDOR_ALT: null, HORA_ALT: "", TOTAL_ITEM: r.total === undefined ? null : r.total
+                    VENDEDOR_ALT: null, HORA_ALT: "", TOTAL_ITEM: r.total === undefined ? null : r.total,
+                    COD_ITEM: r.codigo === undefined ? null : String(r.codigo)
                 })));
             // PAGAMENT da geração: estado.pagGer = [{ numero, forma: "03 PIX", valor }] (separado
             // de estado.pag, que é só do fast-poll, para não mudar os testes antigos).

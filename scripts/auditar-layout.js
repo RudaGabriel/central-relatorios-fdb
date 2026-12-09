@@ -45,9 +45,9 @@ const venda = (n, minAtras, vend, itens, total) => {
   nfce.push({ numero: String(71900 + n), hora: a.horaHaMin(minAtras), total, vendedor: vend });
   itens.forEach(it => { alt.push({ pedido: String(71900 + n), desc: it[0], qtd: it[1], total: it[2], codigo: it[3] }); });
 };
-venda(1, 90, "VENDEDOR COM NOME MUITO LONGO DA SILVA SANTOS", [["RACAO SUPER PREMIUM PARA CAES ADULTOS DE RACAS GRANDES SABOR CARNE E ARROZ 15 KG", 10, 10345.67, "1"], ["DESCONTO", 1, -3000], ["BRINQUEDO DE BORRACHA RESISTENTE MORDEDOR GRANDE", 2, 2000, "2"], ["DESCONTO", 1, -500]], 8845.67);
-venda(2, 80, "VENDEDOR A", [["SHEBA CREMOSO ATUM", 10, 250, "3"], ["DESCONTO", 1, -150]], 100);
-venda(3, 70, "VENDEDOR B", [["GOLDEN FORMULA", 1, 200, "4"], ["DESCONTO", 1, -30], ["BANHO E TOSA", 1, 20, "5"]], 190);
+venda(1, 90, "VENDEDOR COM NOME MUITO LONGO PARA TESTAR O CORTE", [["RACAO SUPER PREMIUM PARA CAES ADULTOS DE RACAS GRANDES SABOR CARNE E ARROZ 15 KG", 10, 10345.67, "1"], ["DESCONTO", 1, -3000], ["BRINQUEDO DE BORRACHA RESISTENTE MORDEDOR GRANDE", 2, 2000, "2"], ["DESCONTO", 1, -500]], 8845.67);
+venda(2, 80, "VENDEDOR A", [["PETISCO SABOR ATUM", 10, 250, "3"], ["DESCONTO", 1, -150]], 100);
+venda(3, 70, "VENDEDOR B", [["RACAO PREMIUM", 1, 200, "4"], ["DESCONTO", 1, -30], ["BANHO E TOSA", 1, 20, "5"]], 190);
 venda(4, 60, "VENDEDOR B", [["PRODUTO LIVRE", 2, 300, "99"]], 300);
 venda(5, 50, "VENDEDOR C", [["RACAO A", 1, 100, "1"], ["RACAO B", 1, 100, "1"], ["RACAO C", 1, 100, "1"], ["RACAO D", 1, 100, "1"], ["RACAO E", 1, 100, "1"], ["DESCONTO", 1, -60]], 440);
 venda(6, 40, "VENDEDOR D", [["BOLA TENIS", 1, 100, "2"], ["DESCONTO", 1, -10]], 90);
@@ -161,7 +161,7 @@ function medir(cfg) {
         const btnOk = await p.evaluate(s => { const e = document.querySelector(s); if (!e) return "ausente"; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); if (e.hidden || cs.display === "none") return "oculto"; return (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight) ? "fora da tela " + Math.round(r.left) + "," + Math.round(r.top) + "," + Math.round(r.right) + "," + Math.round(r.bottom) : "ok"; }, idBtn);
         if (btnOk !== "ok") problemas.push({ vp: vn, pagina: pn, estado: "lista", problema: "botão Descontos: " + btnOk });
         const nAlertas = await p.evaluate(() => document.querySelectorAll(".tdItemAlerta, #feed .dgAl, .cardAlerta").length);
-        if (nAlertas < 4) problemas.push({ vp: vn, pagina: pn, estado: "lista", problema: "alertas visíveis na lista: " + nAlertas + " (esperado 5 vendas acima do limite; a lista pode estar virtualizada)" });
+        if (nAlertas < 4) problemas.push({ vp: vn, pagina: pn, estado: "lista", problema: "alertas visíveis na lista: " + nAlertas + " (esperado 6 vendas acima do limite; a lista pode estar virtualizada)" });
         // B) janela Descontos
         if (btnOk === "ok") {
           await p.locator(idBtn).click({ timeout: 8000 });

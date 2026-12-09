@@ -1,11 +1,11 @@
 /**
  * gerar-relatorio-html.js
- * @version 3.43.0
+ * @version 3.43.1
  * @author Ruda Gabriel
  * @description Gerador de relatório HTML (subprocesso spawnado pelo servidor). SOMENTE LEITURA.
  * @changelog (único, exclusivo desta versão — sem acumular histórico de versões anteriores)
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   3.43.0 - 2026-12-09 - Descontos acima do permitido por grupo de produto (alerta, área Descontos e editor); botões da lista sem corte.
+ *   3.43.1 - 2026-12-09 - Descontos: nome do grupo até 80 caracteres, item sem valor não gera alerta, lote com falha não perde os demais, janela legível no celular e editor que não trava o salvamento.
  */
 
 (function() {
@@ -13,7 +13,7 @@
     // Embutida no HTML gerado (comentário + atributo data-*) para rastreabilidade:
     // suporte técnico consegue identificar qual versão do script gerou um relatório
     // específico sem precisar abrir o gerar-relatorio-html.js.
-    const SCRIPT_VERSION = "3.43.0";
+    const SCRIPT_VERSION = "3.43.1";
     // Lista-mestra dos temas. id = valor de data-theme no HTML e de "fdb_theme" salvo no navegador;
     // ordem = ordem no menu e no "próximo tema". O CSS de cada id é o bloco [data-theme="id"] do <style>
     // (variáveis) mais, nos temas de estilo, as regras html[data-theme="id"] (forma: cantos, bordas,
@@ -249,7 +249,7 @@
             cfgLimitesDesconto = {
                 padraoPct: _pct(_ld.padraoPct),
                 grupos: (Array.isArray(_ld.grupos) ? _ld.grupos : []).slice(0, 40).map(g => ({
-                    nome: String(g && g.nome != null ? g.nome : "").trim().slice(0, 40),
+                    nome: String(g && g.nome != null ? g.nome : "").trim().slice(0, 80),
                     termos: (Array.isArray(g && g.termos) ? g.termos : []).map(t => String(t == null ? "" : t).trim().slice(0, 60)).filter(Boolean).slice(0, 60),
                     maxPct: _pct(g && g.maxPct)
                 })).filter(g => g.nome && g.maxPct !== null)
@@ -1811,7 +1811,7 @@
 						for (let k = 0; k < _lista.length; k += 80) {
 							const parte = _lista.slice(k, k + 80);
 							const _rc = await query(db, `select cast(CODIGO as varchar(40)) as COD, ${_selGrp} as GRP from ESTOQUE where CODIGO in (${parte.map(() => "?").join(",")})`, parte);
-							if (_rc.e) { console.log("AVISO GRUPOS: não foi possível ler o grupo dos produtos (" + String(_rc.e.message || _rc.e).slice(0, 160) + ")."); break; }
+							if (_rc.e) { console.log("AVISO GRUPOS: não foi possível ler o grupo de parte dos produtos (" + String(_rc.e.message || _rc.e).slice(0, 160) + ")."); continue; }
 							for (const r of _rc.rows || []) { const g = String(r.GRP ?? "").replace(/\s+/g, " ").trim(); if (g) _porCodigo.set(_normCod(r.COD), g); }
 						}
 						for (const lista of altItensMap.values()) for (const it of lista) { const g = it.cod ? _porCodigo.get(_normCod(it.cod)) : null; if (g) it.grupo = g; }
@@ -3243,7 +3243,7 @@ tbody tr:hover .tdItemDup { color: var(--accent); background: color-mix(in srgb,
 tbody tr:hover .tdItemDesc { color: var(--danger, #e55); border-color: var(--danger, #e55); background: color-mix(in srgb, var(--danger, #e55) 18%, transparent); }
 /* ── Descontos acima do permitido (v3.43.0) ───────────────────────────────────────────────────────── */
 .dgIco { flex: none; display: inline-block; vertical-align: -2px; }
-/* Alerta na lista: só o ícone (quadradinho vermelho, com os itens na dica); sai da largura total dos demais chips. */
+/* Alerta na lista: só o ícone (ícone vermelho, com os itens na dica); sai da largura total dos demais chips. */
 .tdItemChip.tdItemAlerta { display: inline-flex; align-items: center; justify-content: center; width: auto; flex: none; padding: 5px 8px; color: var(--danger, #e55); border-color: var(--danger, #e55); border-color: color-mix(in srgb, var(--danger, #e55) 55%, transparent); background: color-mix(in srgb, var(--danger, #e55) 14%, transparent); }
 tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55) 22%, transparent); }
 /* O chip de desconto fica na mesma linha do alerta e ocupa o resto dela. */
@@ -3280,10 +3280,14 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
 .dgPct small { color: var(--text-muted); font-weight: 500; font-size: 11px; }
 .dgExc { text-align: right; white-space: nowrap; }
 @media (max-width: 680px) {
-  .dgSaleHead { grid-template-columns: auto auto auto minmax(0, 1fr); row-gap: 4px; }
-  .dgSaleHead .dgTot { grid-column: 1 / -1; text-align: left; }
-  .dgItens li { grid-template-columns: 16px minmax(0, 1fr) auto; }
-  .dgItens li .dgGrp, .dgItens li .dgExc { grid-column: 2 / -1; text-align: left; }
+  .dgSaleHead { grid-template-columns: 74px 84px 52px minmax(0, 1fr); row-gap: 4px; }
+  .dgSaleHead .dgTot { grid-column: 1 / -1; text-align: right; }
+  .dgItens li { grid-template-columns: 16px minmax(0, 1fr) auto; row-gap: 2px; }
+  .dgItens li .dgIco { grid-column: 1; grid-row: 1; }
+  .dgItens li .dgItDesc { grid-column: 2; grid-row: 1; }
+  .dgItens li .dgPct { grid-column: 3; grid-row: 1; text-align: right; }
+  .dgItens li .dgGrp { grid-column: 2; grid-row: 2; text-align: left; }
+  .dgItens li .dgExc { grid-column: 3; grid-row: 2; text-align: right; }
 }
 /* Editor da política (Configurações). */
 .dgEd { display: flex; flex-direction: column; gap: 12px; }
@@ -4539,8 +4543,6 @@ const _dgNum = v => {
 };
 const _dgPct2 = n => Math.round(Number(n || 0) * 100) / 100;
 const _dgFmtPct = n => String(Math.round(Number(n || 0) * 10) / 10).replace(".", ",");
-const _dgFmtMoeda = v => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(v || 0));
-const _dgEsc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const _dgNorm = s => normP(String(s == null ? "" : s));
 const _dgConfigurar = lim => {
     const grupos = [];
@@ -4550,7 +4552,7 @@ const _dgConfigurar = lim => {
         padrao = (p !== null && p >= 0 && p <= 100) ? p : null;
         (Array.isArray(lim.grupos) ? lim.grupos : []).forEach(g => {
             if (!g || typeof g !== "object") return;
-            const nome = String(g.nome == null ? "" : g.nome).trim().slice(0, 40);
+            const nome = String(g.nome == null ? "" : g.nome).trim().slice(0, 80);
             const max = _dgNum(g.maxPct);
             const termos = (Array.isArray(g.termos) ? g.termos : []).map(_dgNorm).filter(Boolean);
             if (!nome || max === null || max < 0 || max > 100) return;
@@ -4574,14 +4576,16 @@ const _dgAnalisar = v => {
     if (v._dgV === _dgVersao) return v._dg;
     const det = (Array.isArray(v.itensDetalhe) ? v.itensDetalhe : []).filter(i => i && !i.cancelado);
     const prods = [], ajustes = [];
+    let _indeterminado = false;   // item sem valor (não é linha de desconto): o desconto não pode ser repartido com segurança
     det.forEach((it, idx) => {
         const val = (it.total !== null && it.total !== undefined && Number.isFinite(Number(it.total))) ? Number(it.total) : null;
         const ehDesc = val !== null ? val < 0 : /\bDESCONTO\b/.test(_dgNorm(it.desc));
+        if (val === null && !ehDesc) _indeterminado = true;
         if (ehDesc) { if (val !== null && val < 0) ajustes.push({ valor: -val, apos: prods.length }); }
         else if (val !== null && val > 0) prods.push({ idx: idx, desc: String(it.desc == null ? "" : it.desc).trim(), grupoBanco: String(it.grupo == null ? "" : it.grupo), qtd: String(it.qtd == null ? "" : it.qtd), bruto: val, proprio: 0, geral: 0 });
     });
     let itens = [];
-    if (prods.length && ajustes.length) {
+    if (prods.length && ajustes.length && !_indeterminado) {
         const somaBruto = prods.reduce((a, p) => a + p.bruto, 0);
         let geralTotal = 0;
         ajustes.forEach(a => {
@@ -4665,7 +4669,10 @@ const _dgEditor = (raiz, lim, op) => {
         const sel = el("select", cInp); sel.setAttribute("aria-label", "Grupo de produtos");
         const o0 = el("option", null, "Escolha o grupo…"); o0.value = ""; sel.appendChild(o0);
         const todos = opcoes.slice();
-        if (atual && !vistosOp.has(_dgNorm(atual))) todos.unshift(atual);
+        // Nome salvo que só difere de uma opção por acento ou maiúscula: seleciona a opção do sistema.
+        const igual = atual ? opcoes.find(n => _dgNorm(n) === _dgNorm(atual)) : null;
+        if (igual) atual = igual;
+        else if (atual && !vistosOp.has(_dgNorm(atual))) todos.unshift(atual);
         todos.forEach(n => { const o = el("option", null, vistosOp.has(_dgNorm(n)) ? n : n + " (não está na lista do sistema)"); o.value = n; sel.appendChild(o); });
         sel.value = atual || "";
         return sel;
@@ -4689,7 +4696,7 @@ const _dgEditor = (raiz, lim, op) => {
         const titulo = el("span", "dgTit");
         const rem = el("button", cBtn + " dgRem", "Remover"); rem.type = "button"; rem.setAttribute("aria-label", "Remover este grupo");
         cab.appendChild(titulo); cab.appendChild(rem);
-        const nome = comLista ? seletor(g.nome) : entrada("text", g.nome, 40, "ex.: Rações", "Nome do grupo");
+        const nome = comLista ? seletor(g.nome) : entrada("text", g.nome, 80, "ex.: Rações", "Nome do grupo");
         const max = entrada("text", g.maxPct, 6, "ex.: 10", "Desconto máximo (%)"); max.inputMode = "decimal";
         const temTermos = Array.isArray(g.termos) && g.termos.length > 0;
         const termos = entrada("text", (Array.isArray(g.termos) ? g.termos : []).join(", "), 600, "ex.: racao, petisco", "Palavras da descrição");
@@ -4727,7 +4734,8 @@ const _dgEditor = (raiz, lim, op) => {
             if (n === null || n < 0 || n > 100) return falha(rot + " (" + nome + "): o desconto máximo deve ser um número de 0 a 100.", l.max);
             const termos = [], vistos = new Set();
             if (l.comTermos) String(l.termos.value || "").split(/[,;\n]+/).forEach(t => { t = t.replace(/\s+/g, " ").trim(); const k = _dgNorm(t); if (t && !vistos.has(k)) { vistos.add(k); termos.push(t); } });
-            if (!comLista && !termos.length) return falha(rot + " (" + nome + "): informe pelo menos uma palavra da descrição dos itens do grupo.", l.termos);
+            const _jaSalvo = gruposIni.some(x => x && _dgNorm(String(x.nome == null ? "" : x.nome)) === chave);   // grupo já gravado sem palavras: não trava o salvamento das demais configurações
+            if (!comLista && !termos.length && !_jaSalvo) return falha(rot + " (" + nome + "): informe pelo menos uma palavra da descrição dos itens do grupo.", l.termos);
             if (termos.some(t => t.length > _DG_MAX_TERMO)) return falha(rot + " (" + nome + "): cada palavra pode ter até " + _DG_MAX_TERMO + " caracteres.", l.termos);
             const g = { nome: nome, maxPct: _dgPct2(n) };
             if (termos.length) g.termos = termos;

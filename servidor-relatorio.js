@@ -5,13 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.37.0
+ * @version 2.37.1
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.37.0 - 2026-12-09 - Limites de desconto por grupo (config.json → limitesDesconto): validação, /api/config e código compartilhado com os painéis.
+ *   2.37.1 - 2026-12-09 - Nome do grupo de desconto aceita até 80 caracteres, como a lista de grupos do sistema.
  */
 
 
@@ -19,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.37.0";
+const SERVER_VERSION = "2.37.1";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -464,7 +464,7 @@ var _sanitizarTeclas = function(lista) {
 // "nome" é um grupo de produto do banco do PDV; "termos" (opcional) são palavras da descrição, para banco que não informa o grupo.
 // Devolve { ok: true, valor } com tudo normalizado (nomes e termos sem caracteres de controle nem repetição, limites de
 // 0 a 100 com até 2 casas) ou { ok: false, erro } com o motivo, sem gravar nada. null limpa a política.
-var MAX_GRUPOS_DESCONTO = 40, MAX_TERMOS_GRUPO = 60, MAX_TAM_TERMO_DESCONTO = 60, MAX_TAM_NOME_GRUPO = 40;
+var MAX_GRUPOS_DESCONTO = 40, MAX_TERMOS_GRUPO = 60, MAX_TAM_TERMO_DESCONTO = 60, MAX_TAM_NOME_GRUPO = 80;
 var _numPctDesconto = function(v) {
     if (typeof v !== "number" && typeof v !== "string") return null;
     var t = String(v).trim().replace(",", ".");

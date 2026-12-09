@@ -1,7 +1,6 @@
 /* paineis/painel.js — Central de Relatórios FDB · conteúdo comum dos painéis de tela única.
- * @version 1.11.0
- *   1.11.0 - 2026-12-09 - Descontos acima do permitido por grupo: alerta na linha e no detalhe da venda, botão e janela
- *                         "Descontos" (só com resultado) e editor da política em Editar configurações, como no clássico.
+ * @version 1.11.1
+ *   1.11.1 - 2026-12-09 - Descontos acima do permitido por grupo (alerta, botão e janela "Descontos", editor da política); a janela mostra o resumo no alto.
  * Histórico completo das versões: CHANGELOG.md no repositório.
  * Usa o motor (ENG) para os dados reais e o ao vivo. Cada tema só posiciona e estiliza os blocos
  * (ids): #kpis, #tipos, #pagtos, #caixas, #horas, #produtos, #conv, #vends, #cab, #feed, #rod,
@@ -1113,7 +1112,7 @@
     fecharCfg(); fecharMenu();
     const ov = document.createElement("div"); ov.id = o.id; ov.className = "edOv on";
     ov.innerHTML = `<div class="edJan${o.cls ? " " + o.cls : ""}" role="dialog" aria-modal="true" aria-labelledby="${o.id}T">` +
-      `<div class="edCab"><div class="edCabTx"><h2 id="${o.id}T">${o.titulo}</h2>${o.sub ? `<p class="edSub">${o.sub}</p>` : ""}</div>` +
+      `<div class="edCab"><div class="edCabTx"><h2 id="${o.id}T">${o.titulo}</h2>${o.sub !== undefined ? `<p class="edSub">${o.sub}</p>` : ""}</div>` +
       `<button type="button" class="edBtn" data-j="fechar">${ICO_X}Fechar</button></div>` +
       `<div class="edCorpo">${o.corpo || ""}</div>${o.pe ? `<div class="edPe">${o.pe}</div>` : ""}</div>`;
     document.body.appendChild(ov); janelas.push(ov);

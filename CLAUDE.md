@@ -59,6 +59,10 @@
 - **Antes de entregar:** `npm test` verde; validar no navegador (Playwright) o que
   mudou na tela, no computador, no tablet (em pé e deitado) e no celular. Mudou a tela:
   `npm run layout` (alinhamento e encaixe em 25 tamanhos) sem problemas.
+- **Capturas sempre atualizadas (pedido do dono do repositório):** toda mudança que o usuário veja na tela
+  (recurso novo ou correção visual) refaz as imagens do README com `npm run capturas` no mesmo PR; recurso
+  novo ganha captura própria em `scripts/capturas.js` (dados de exemplo neutros) e entra na seção "Capturas
+  de tela" do README. Conferir cada imagem gerada a olho antes de entregar.
 - **Pull requests:** depois de abrir o PR e com os testes verdes, **fazer o merge
   automaticamente** (pedido do dono do repositório) — não esperar aprovação manual.
 

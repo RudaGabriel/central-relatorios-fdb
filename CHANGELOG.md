@@ -7,8 +7,8 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.37.0 |
-| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.43.0 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.37.1 |
+| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.43.1 |
 | [`api.ps1`](#apips1) | 1.8.1 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.2 |
 | [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.1 |
@@ -25,8 +25,8 @@ Versões em uso hoje:
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.1 |
-| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.0 |
-| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.0 |
+| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.1 |
+| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.1 |
 | [`paineis/comum.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
 | [`paineis/corpo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.0 |
 | [`paineis/relevo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.0 |
@@ -41,6 +41,10 @@ Versões em uso hoje:
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.37.1 — 2026-12-09
+
+- O nome do grupo de desconto aceita até 80 caracteres (antes, 40), o mesmo limite da lista de grupos do sistema; nomes longos escolhidos na lista deixavam de casar com os itens.
 
 ### 2.37.0 — 2026-12-09
 
@@ -460,6 +464,15 @@ Antes o servidor gravava o número cru do banco ("061449") e o gerador "61449" �
 ## `gerar-relatorio-html.js`
 
 Gerador do relatório.
+
+### 3.43.1 — 2026-12-09
+
+- Nome do grupo de desconto de até 80 caracteres, como na lista do sistema.
+- Item sem valor na venda: o desconto não é repartido, e nenhum alerta é emitido (antes, o item vizinho podia ser acusado sem motivo).
+- A leitura dos grupos continua nos demais lotes de códigos quando um lote falha.
+- A ordem das vendas na área Descontos considera a data e a hora; a busca do grupo tenta o código como vendido e sem zeros à esquerda.
+- Janela Descontos no celular: percentual, grupo e excesso em linhas próprias, sem sobreposição; total à direita e colunas fixas.
+- Editor: um grupo já salvo sem palavras não impede mais o salvamento das demais configurações, e o nome salvo que difere da lista só por acento ou maiúscula é selecionado na lista.
 
 ### 3.43.0 — 2026-12-09
 
@@ -1593,6 +1606,15 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.20.0 — 2026-12-09
+
+**Janela Descontos legível no celular.** (1.20.0 é a versão da pasta; `painel.js` 1.11.1 e `base.css` 1.14.1. Os demais arquivos da pasta não mudam.)
+
+- O resumo (quantidade de vendas, de itens e valor excedido) agora aparece no alto da janela *Descontos acima do permitido* dos painéis; antes o subtítulo não era criado.
+
+- Na janela *Descontos acima do permitido* do painel, em telas estreitas, o percentual, o limite e o valor excedido de cada item ficavam um sobre o outro; agora ocupam linhas próprias, alinhadas à direita. A auditoria de layout (`npm run layout`) passou a conferir também esse tipo de sobreposição.
+- As capturas do README foram refeitas e ganharam duas novas: a janela de descontos no relatório clássico e no painel (celular). O `scripts/capturas.js` passou a incluir vendas com desconto e a política de exemplo.
 
 ### 1.19.0 — 2026-12-09
 

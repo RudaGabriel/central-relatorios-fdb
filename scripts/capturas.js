@@ -17,7 +17,7 @@
 //  5. encerra os servidores e apaga as pastas temporárias, mesmo que algo falhe.
 //
 // Imagens geradas (docs/capturas/): classico-pc, classico-celular, painel-pc, painel-celular,
-// busca-coringas, pin e banner. O ícone do banner é lido de docs/marca/icone.svg.
+// busca-coringas, descontos-classico, descontos-painel, pin e banner. O ícone do banner é lido de docs/marca/icone.svg.
 // Os dados são fictícios (Loja Exemplo, VENDEDOR A a C, PRODUTO A...); nada vem de um banco real.
 // Os únicos arquivos gravados no projeto ficam em docs/capturas/. A captura do PIN só é feita
 // quando a máquina tem endereço IP de rede (o PIN vale apenas para acessos pela rede).
@@ -46,9 +46,19 @@ const CATALOGO = {
     "RACAO 15 KG": 189.9, "RACAO 3 KG": 49.9, "ACESSORIO A": 34.9, "ACESSORIO B": 19.9,
     "SERVICO A": 60, "SERVICO B": 85, "SERVICO C": 120
 };
+// Política de descontos de exemplo (Editar configurações > Descontos por grupo): os grupos se
+// reconhecem pelas palavras da descrição do item (o Firebird simulado não tem grupos de cadastro).
+const LIMITES_DESCONTO = {
+    padraoPct: null,
+    grupos: [
+        { nome: "RACOES", maxPct: 10, termos: ["RACAO"] },
+        { nome: "SERVICOS", maxPct: 20, termos: ["SERVICO"] }
+    ]
+};
 // Vendas do dia, da mais antiga para a mais recente:
 // [minutos atrás, modelo (99 = gerencial, 65 = NFC-e), vendedor, caixa, cliente, itens, pagamentos]
-// itens = [descrição, quantidade]; pagamentos = [forma, valor], e a forma sem valor recebe o restante.
+// itens = [descrição, quantidade] ou [descrição, quantidade, total da linha] (o terceiro valor serve para
+// as linhas de "DESCONTO", sempre negativas); pagamentos = [forma, valor], e a forma sem valor recebe o restante.
 // As formas seguem o padrão do PDV ("04 Cartao CREDITO"): o sistema remove o código e o "Cartao".
 // Os totais são todos diferentes, para o auto-teste não apontar possível duplicidade.
 const VENDAS = [
@@ -73,7 +83,11 @@ const VENDAS = [
     [24.82, 65, "VENDEDOR A", "2", "CLIENTE C", [["ACESSORIO B", 1], ["PRODUTO A", 3]], [["03 PIX"]]],
     [15.40, 99, "VENDEDOR B", "1", "", [["RACAO 3 KG", 3]], [["03 PIX"]]],
     [8.63, 99, "VENDEDOR C", "3", "", [["PRODUTO D", 1], ["PRODUTO C", 1]], [["01 DINHEIRO"]]],
-    [4.27, 65, "VENDEDOR A", "2", "", [["SERVICO C", 1], ["ACESSORIO B", 1]], [["04 Cartao CREDITO"]]]
+    [4.27, 65, "VENDEDOR A", "2", "", [["SERVICO C", 1], ["ACESSORIO B", 1]], [["04 Cartao CREDITO"]]],
+    // Vendas com desconto: a 1ª e a 2ª passam do limite do grupo RACOES (10%); a 3ª fica dentro do limite de SERVICOS (20%).
+    [28.40, 99, "VENDEDOR B", "1", "", [["RACAO 15 KG", 1], ["DESCONTO", 1, -40]], [["03 PIX"]]],
+    [19.65, 65, "VENDEDOR A", "2", "", [["RACAO 3 KG", 2], ["PRODUTO C", 1], ["DESCONTO", 1, -18]], [["05 Cartao DEBITO"]]],
+    [11.18, 99, "VENDEDOR C", "3", "", [["SERVICO B", 1], ["DESCONTO", 1, -10]], [["01 DINHEIRO"]]]
 ];
 
 const arredondar = n => Math.round(n * 100) / 100;
@@ -98,9 +112,9 @@ function montarEstado() {
     let gerencial = 31200, fiscal = 8840;
     for (const [minutos, modelo, vendedor, caixa, cliente, itens, pagamentos] of VENDAS) {
         const numero = String(modelo === 99 ? ++gerencial : ++fiscal);
-        const linhas = itens.map(([desc, qtd]) => {
-            if (!(CATALOGO[desc] > 0)) throw new Error("item sem preço no catálogo de exemplo: " + desc);
-            return { pedido: numero, desc, qtd, total: arredondar(CATALOGO[desc] * qtd), caixa };
+        const linhas = itens.map(([desc, qtd, fixo]) => {
+            if (fixo === undefined && !(CATALOGO[desc] > 0)) throw new Error("item sem preço no catálogo de exemplo: " + desc);
+            return { pedido: numero, desc, qtd, total: fixo !== undefined ? fixo : arredondar(CATALOGO[desc] * qtd), caixa };
         });
         const total = arredondar(linhas.reduce((soma, l) => soma + l.total, 0));
         nfce.push({ numero, hora: horaHaMin(minutos * escala), modelo, total, vendedor, caixa, cliente });
@@ -400,7 +414,7 @@ async function principal() {
 
     try {
         console.log("Preparando os dados de exemplo e o servidor...");
-        const dir = montarPasta({ appName: NOME_LOJA }, estado);
+        const dir = montarPasta({ appName: NOME_LOJA, limitesDesconto: LIMITES_DESCONTO }, estado);
         pastas.push(dir);
         const srv = await iniciarServidor(dir);
         servidores.push(srv);
@@ -465,6 +479,35 @@ async function principal() {
                 const x = Math.max(0, Math.floor(caixa.x - MARGEM_AJUDA));
                 const largura = Math.min(TELA_PC.width - x, Math.ceil(caixa.width + 2 * MARGEM_AJUDA));
                 return await capturaEstavel(pagina, "busca-coringas.png", avisos, { x, y: 0, width: largura, height: TELA_PC.height });
+            } finally { await contexto.close(); }
+        });
+
+        // Área "Descontos acima do permitido": janela com as vendas acima do limite do grupo (recorte central).
+        await capturar("descontos-classico.png", "Janela \"Descontos acima do permitido\" do relatório clássico (recorte central da tela)", async () => {
+            const contexto = await contextoPc();
+            try {
+                const pagina = await abrirClassico(contexto);
+                await pagina.waitForSelector("#btnDescontos:not([hidden])", { timeout: 15000 });
+                await pagina.click("#btnDescontos");
+                await pagina.waitForSelector("#ovDesc .modal", { state: "visible" });
+                await aguardarAnimacoes(pagina);
+                const caixa = await pagina.locator("#ovDesc .modal").boundingBox();
+                if (!caixa) throw new Error("a janela de descontos não apareceu");
+                const x = Math.max(0, Math.floor(caixa.x - MARGEM_AJUDA));
+                const largura = Math.min(TELA_PC.width - x, Math.ceil(caixa.width + 2 * MARGEM_AJUDA));
+                return await capturaEstavel(pagina, "descontos-classico.png", avisos, { x, y: 0, width: largura, height: TELA_PC.height });
+            } finally { await contexto.close(); }
+        });
+        await capturar("descontos-painel.png", "Painel \"Relevo\" com a janela \"Descontos acima do permitido\" aberta (celular)", async () => {
+            const contexto = await contextoCelular();
+            try {
+                const pagina = await abrirPainel(contexto);
+                await pagina.waitForSelector("#btnDesc:not([hidden])", { timeout: 15000 });
+                await pagina.click("#btnDesc");
+                await pagina.waitForSelector("#jDesc", { state: "visible" });
+                await aguardarAnimacoes(pagina);
+                await conferirRolagemLateral(pagina, "descontos-painel.png", avisos);
+                return await capturaEstavel(pagina, "descontos-painel.png", avisos);
             } finally { await contexto.close(); }
         });
 

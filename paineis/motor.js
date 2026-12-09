@@ -1,9 +1,6 @@
 /* paineis/motor.js — Central de Relatórios FDB · motor dos painéis de tela única (dados reais, somente leitura).
  * @version 1.6.1
  *   1.6.1 - 2026-12-09 - Cada item do detalhe guarda a posição original (di), para marcar só a linha com desconto acima do limite.
- *   1.6.0 - 2026-12-04 - Como no relatório clássico: avisos de correção de horário, conferência de reserva pelo
- *                        /api/status (venda nova mesmo sem a conexão em tempo real), aviso de servidor fora do ar
- *                        com retomada automática e erros da tela registrados no relatorio.log.
  * Histórico completo das versões: CHANGELOG.md no repositório.
  * Nada aqui escreve no banco: as páginas só leem o que o servidor já entrega ao relatório. */
 (function(){

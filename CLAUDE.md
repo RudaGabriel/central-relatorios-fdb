@@ -57,7 +57,8 @@
 - **Arquivos do Windows:** `iniciar-tray.ps1`, `api.ps1` e os `.vbs` ficam 100% ASCII
   (acentos no tray como `\uXXXX`, convertidos por `L()`); preservar BOM/CRLF onde existir.
 - **Antes de entregar:** `npm test` verde; validar no navegador (Playwright) o que
-  mudou na tela, no computador e no celular.
+  mudou na tela, no computador, no tablet (em pé e deitado) e no celular. Mudou a tela:
+  `npm run layout` (alinhamento e encaixe em 25 tamanhos) sem problemas.
 - **Pull requests:** depois de abrir o PR e com os testes verdes, **fazer o merge
   automaticamente** (pedido do dono do repositório) — não esperar aprovação manual.
 

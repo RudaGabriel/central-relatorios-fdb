@@ -1,5 +1,6 @@
 /* paineis/motor.js — Central de Relatórios FDB · motor dos painéis de tela única (dados reais, somente leitura).
- * @version 1.6.0
+ * @version 1.6.1
+ *   1.6.1 - 2026-12-09 - Cada item do detalhe guarda a posição original (di), para marcar só a linha com desconto acima do limite.
  *   1.6.0 - 2026-12-04 - Como no relatório clássico: avisos de correção de horário, conferência de reserva pelo
  *                        /api/status (venda nova mesmo sem a conexão em tempo real), aviso de servidor fora do ar
  *                        com retomada automática e erros da tela registrados no relatorio.log.
@@ -52,8 +53,8 @@
   function itensDe(x){
     const det = Array.isArray(x.itensDetalhe) ? x.itensDetalhe.filter(i => i && !i.cancelado) : [];
     const lista = det.length
-      ? det.map(i => { const tot = (i.total != null && i.total !== "" && isFinite(i.total)) ? Number(i.total) : null, d = String(i.desc || "");
-          return {q: Number(i.qtd) || 1, d, tot, aj: (tot !== null && tot < 0) || AJUSTE_RE.test(d)}; })
+      ? det.map((i, di) => { const tot = (i.total != null && i.total !== "" && isFinite(i.total)) ? Number(i.total) : null, d = String(i.desc || "");
+          return {q: Number(i.qtd) || 1, d, tot, di, aj: (tot !== null && tot < 0) || AJUSTE_RE.test(d)}; })
       : String(x.itens || "").split(/\n+/).map(s => s.replace(/^⤷\s*/, "").trim()).filter(Boolean).map(s => {
           const m = /^(\d+(?:[.,]\d+)?)\s*x\s*(.+)$/i.exec(s), d = m ? m[2] : s; return {q: m ? Number(m[1].replace(",", ".")) || 1 : 1, d, tot: null, aj: AJUSTE_RE.test(d)};
         });

@@ -12,10 +12,10 @@
 </p>
 
 <p align="center">
-  <img alt="servidor: v2.36.0" src="https://img.shields.io/badge/servidor-v2.36.0-2563EB?style=flat">
-  <img alt="gerador: v3.42.0" src="https://img.shields.io/badge/gerador-v3.42.0-2563EB?style=flat">
+  <img alt="servidor: v2.37.0" src="https://img.shields.io/badge/servidor-v2.37.0-2563EB?style=flat">
+  <img alt="gerador: v3.43.0" src="https://img.shields.io/badge/gerador-v3.43.0-2563EB?style=flat">
   <img alt="bandeja: v1.9.2" src="https://img.shields.io/badge/bandeja-v1.9.2-2563EB?style=flat">
-  <img alt="testes: 50 passando" src="https://img.shields.io/badge/testes-50%20passando-22C55E?style=flat">
+  <img alt="testes: 54 passando" src="https://img.shields.io/badge/testes-54%20passando-22C55E?style=flat">
   <img alt="plataforma: Windows 10 | 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4?style=flat">
   <img alt="banco: somente leitura" src="https://img.shields.io/badge/banco-somente%20leitura-DC2626?style=flat">
   <a href="LICENSE"><img alt="licença: proprietária" src="https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-6B7280?style=flat"></a>
@@ -70,6 +70,7 @@ As capturas usam dados fictícios e são geradas pelo próprio projeto (`npm run
 - **Computador e celular.** Layout próprio para cada tela. O celular abre o relatório com um QR code, e as páginas saem compactadas (gzip) para gastar menos dados.
 - **De qualquer lugar.** Pelo Tailscale (gratuito), no 4G ou em outro Wi-Fi, sem abrir porta no roteador e sem expor nada na internet. Veja [Acesso fora da loja](#fora).
 - **Cada aparelho do seu jeito.** Avisos, termos proibidos, teclas de atalho, apelido e opções de tela são guardados por aparelho; só o computador do servidor muda o padrão de todos.
+- **Controle de descontos por grupo.** Você escolhe os grupos de produto do sistema e o desconto máximo de cada um; a venda com item acima do limite ganha um alerta e entra numa área só dela (botão **Descontos**, que só aparece quando há resultado). Veja [Descontos acima do permitido](#descontos).
 - **Somente leitura, de verdade.** Nenhum `INSERT`, `UPDATE` ou `DELETE`: duas travas independentes impedem qualquer escrita no banco do caixa. Veja [Segurança](#leitura).
 - **PIN de acesso opcional.** Com um PIN, cada aparelho da rede precisa digitá-lo uma vez; o computador do servidor nunca pede.
 - **Funciona sem internet.** Gráficos, ícones e QR code são gerados pelo próprio sistema.
@@ -119,6 +120,7 @@ Só são tocados processos `node`, `powershell`, `wscript` e `cscript` que citam
 | Dar um nome ao aparelho ou mudar avisos, proibidos e teclas só dele | **Configurações → Minhas preferências** (veja [Aparelhos](#aparelhos)) |
 | Ocultar as vendas com itens proibidos | Botão **Proibidos** ou a tecla `Insert` |
 | Tirar todos os filtros | Botão **Limpar filtros** |
+| Ver as vendas com desconto acima do permitido | Botão **Descontos** (só aparece quando há venda assim) ou o ícone de alerta na venda. Os limites ficam em **Configurações → Descontos por grupo** (veja [Descontos acima do permitido](#descontos)) |
 | Trocar o banco | Bandeja → *Configurações → Selecionar banco (FDB)*, ou `http://IP:7734/selecionar-fdb` |
 | Configurar o sistema | Botão **Configurações** no computador do servidor, ou `http://IP:7734/config` |
 | Ver quem está conectado ou editar um aparelho | Bandeja → *Dispositivos conectados* |
@@ -135,6 +137,19 @@ Fora dos campos de texto:
 | `Esc` | Fecha as janelas |
 | `↑` `↓`, `Enter` e `/` (painéis) | Escolhem a linha, abrem o detalhe da venda e vão para a busca |
 | Personalizadas | **Configurações → Teclas de atalho**: F1 a F12, Insert, Delete, Home, End, PageUp, PageDown e combinações com Ctrl e Alt. A tecla coloca um comando na busca e pode executar uma ação (copiar, coringas, período, atualizar, abrir no celular, limpar, trocar o tema etc.) |
+
+<a id="descontos"></a>
+## Descontos acima do permitido
+
+Para saber quando um vendedor deu mais desconto do que o permitido, você define o limite de cada **grupo de produtos** e o sistema avisa quando um item passa dele.
+
+1. Abra **Configurações** (no computador do servidor) e vá em **Descontos por grupo**. Toque em **Adicionar grupo**, **escolha o grupo na lista** (são os grupos de produto cadastrados no sistema do PDV, trazidos do banco) e informe o **desconto máximo, em %**. Repita para outros grupos. Em **Demais itens**, se quiser, defina um limite para os produtos que não estão em nenhum grupo da lista (vazio = sem limite). Depois, **Salvar configurações**.
+2. Quando uma venda tiver um item com desconto maior que o limite do grupo dele, ela ganha um **ícone de alerta** na lista (e no cartão do celular). Passe o mouse (ou segure o dedo) no ícone para ver quais itens passaram.
+3. O botão **Descontos**, no topo, só aparece quando há alguma venda assim (e mostra quantas). Ele abre a área **Descontos acima do permitido**: todas as vendas com item acima do limite, da mais recente para a mais antiga, com o item, o grupo, o desconto dado, o limite e quanto passou. É possível filtrar por vendedor; ao clicar numa venda, abrem-se os detalhes, onde o item aparece marcado.
+
+Como o desconto de cada item é calculado: o PDV guarda o desconto numa linha própria. A linha logo abaixo de um item vale para **esse** item; a linha no fim da venda (com 2 ou mais itens) vale para **todos**, na mesma proporção. O percentual é o desconto dividido pelo valor do item sem desconto; **exatamente no limite é permitido**.
+
+> Os grupos de produto são lidos do banco só com consulta de leitura. Se o seu banco não informar os grupos, a lista fica vazia: o campo passa a ser de texto e você informa as palavras que aparecem na descrição dos itens do grupo (por exemplo, `racao, petisco`). Veja também [Solução de problemas](#problemas).
 
 <a id="busca"></a>
 ## Busca e filtros
@@ -180,7 +195,7 @@ Em todos eles:
 - **Indicadores:** total vendido, ticket médio, itens vendidos, maior venda (vendedor e hora), média por hora, última venda e quanto saiu em documento fiscal.
 - **Tabela compacta de vendas:** hora com segundos, tipo, número, caixa, vendedor, cliente ou natureza, itens, desconto (percentual, com o valor na dica), pagamento e total. Clique no título da coluna para ordenar; o rodapé mostra quantidade, soma e ticket do que está na lista.
 - **Painéis em volta:** por tipo, formas de pagamento e caixas (um clique filtra a tabela), ranking de vendedores, vendas por hora (com o pico em destaque e uma dica por barra), produtos mais vendidos e conversões em nota fiscal.
-- **As mesmas ferramentas do relatório clássico:** botão **Atualizar** no topo (lê o banco novamente sem recarregar a página; o ícone gira até os dados chegarem), busca com todos os coringas, **Copiar** (tudo, com itens, sem dinheiro, só gerencial), **Coringas**, **Proibidos**, **Limpar filtros**, teclas de atalho, **Gerar por período**, **Abrir no celular**, **Duplicatas** e **Auto-teste**.
+- **As mesmas ferramentas do relatório clássico:** botão **Atualizar** no topo (lê o banco novamente sem recarregar a página; o ícone gira até os dados chegarem), busca com todos os coringas, **Copiar** (tudo, com itens, sem dinheiro, só gerencial), **Coringas**, **Proibidos**, **Limpar filtros**, teclas de atalho, **Gerar por período**, **Abrir no celular**, **Duplicatas**, **Auto-teste** e **Descontos** (ícone de alerta na venda, botão que só aparece com resultado e a mesma área do clássico).
 - **Sempre em dia, como o clássico:** além da conexão em tempo real, o painel confere o servidor a cada 2,5 segundos (venda nova aparece mesmo em redes que bloqueiam o tempo real), mostra os avisos de correção de horário, exibe uma faixa quando o servidor sai do ar e busca os dados assim que ele volta. Erros da tela vão para o `relatorio.log`.
 - **Detalhe da venda:** tipo, número, caixa, hora, vendedor, cliente, natureza, itens, desconto e cada forma de pagamento com o valor, além das cópias da venda.
 - **Logo e fotos:** o logo dos painéis e as fotos dos vendedores (no Administrativo) são trocados com um clique, no computador do servidor. O ícone do sistema (`favicon.png`) não muda.
@@ -272,6 +287,7 @@ O `config.json` não vem com o sistema: ele é criado automaticamente na pasta d
 | `maxLogLines` / `logDebug` | `5000` / `false` | Tamanho do `relatorio.log` / detalhes de rotina |
 | `favicon` | `""` | Ícone personalizado (arquivo da pasta do sistema) |
 | `proibidos` | `[]` | Termos do filtro de proibidos; cada aparelho pode ter a sua lista |
+| `limitesDesconto` | `{ "padraoPct": vazio, "grupos": [] }` | Limites de desconto por grupo de produto, editados em Configurações → *Descontos por grupo* (só no computador do servidor; vale para todos os aparelhos). Cada grupo tem `nome` (grupo do sistema), `maxPct` (0 a 100) e, se o banco não informar o grupo, `termos` (palavras da descrição) |
 | `teclasPersonalizadas` | `[]` | Atalhos: `{ "tecla": "F2", "comando": "[-proibidos]>150", "acao": "" }`; cada aparelho pode ter os seus |
 | `programas` | `[]` | Programas que a bandeja e o `api.ps1` podem abrir: `{ "nome": "Sistema do PDV", "caminho": "C:\\PDV\\PDV.exe", "args": "" }` (só editável neste arquivo) |
 
@@ -285,7 +301,7 @@ O sistema **nunca escreve no banco do PDV**: nenhum `UPDATE`, `INSERT`, `DELETE`
 1. **Comando:** só sai para o banco SQL que começa com `SELECT` ou `WITH`; qualquer outro é recusado antes.
 2. **Transação:** toda leitura roda numa transação **somente leitura** do Firebird (READ COMMITTED, sem espera). Mesmo que um comando de escrita escapasse, o próprio Firebird o recusaria.
 
-Verificado num Firebird 3 em uso: milhares de transações observadas em `MON$TRANSACTIONS`, **todas somente leitura**. O sistema também **não cria índices**: se faltarem, o log diz o que pedir ao suporte do PDV.
+Verificado num Firebird 3 em uso: milhares de transações observadas em `MON$TRANSACTIONS`, **todas somente leitura**. O sistema também **não cria índices**: se faltarem, o log diz o que pedir ao suporte do PDV. A leitura dos grupos de produto (para os [limites de desconto](#descontos)) também é só `SELECT`.
 
 **Os dados ficam na loja.** Não há servidor externo, análise de uso nem rastreamento: o relatório é servido pelo computador da loja, e o acesso de fora passa só pela rede privada do Tailscale.
 
@@ -395,7 +411,7 @@ Tudo vai para o **`relatorio.log`**, na pasta do sistema, no formato `[DD-MM-AAA
 | `[DEBUG]` · `[SISTEMA]` | Detalhes (com `"logDebug": true`) · demais mensagens |
 
 ```
-[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.36.0 | Gerador v3.42.0
+[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.37.0 | Gerador v3.43.0
 [07-10-2026] [08:00:06] [BANCO] Índices: NFCE.DATA, PAGAMENT.DATA — ok (consultas rápidas).
 [07-10-2026] [12:43:31] [VENDAS] FastPoll: Gerencial: vendas 30 → 31 (↑ +1) ... → regerando.
 ```
@@ -432,7 +448,7 @@ _instalar-node.ps1 · node-firebird.bat
                           Instalam o Node.js e o node-firebird (versão fixa).
 test/                     Testes automáticos por assunto, auxiliares (apoio.js), executar-testes.bat e o
                           Firebird simulado (mock-firebird/).
-scripts/                  lint.js (verificação estática) e capturas.js (imagens deste README).
+scripts/                  lint.js (verificação estática), capturas.js (imagens deste README) e auditar-layout.js (alinhamento e encaixe em todos os tamanhos de tela).
 docs/                     Capturas de tela e ícone do projeto.
 CHANGELOG.md              Histórico completo de versões de cada arquivo.
 ```
@@ -463,7 +479,7 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 | QR code | **Gerador próprio** (ISO/IEC 18004, correção M) | QR do endereço na loja e fora dela |
 | Bandeja do Windows | **PowerShell 5.1**, **WinForms/.NET** (com trechos em C#) e **VBScript** | Ícone, menu, watchdog, janela *Dispositivos conectados* e inicialização automática |
 | Acesso de fora (opcional) | **[Tailscale](https://tailscale.com)** (aplicativo externo, gratuito) | Rede privada entre a loja e os celulares, sem nada exposto na internet |
-| Testes e capturas | **`node:test`** (nativo, Node.js 22+), Firebird simulado em `test/mock-firebird` e **[Playwright](https://playwright.dev)** (só para gerar as capturas) | `npm test`, sem banco real; `npm run capturas` |
+| Testes e capturas | **`node:test`** (nativo, Node.js 22+), Firebird simulado em `test/mock-firebird` e **[Playwright](https://playwright.dev)** (só para gerar as capturas e auditar o layout) | `npm test`, sem banco real; `npm run capturas`; `npm run layout` |
 | Lint e automação | **`scripts/lint.js`** (Node puro) e **[GitHub Actions](https://github.com/features/actions)** | `npm run lint`; lint e testes a cada envio ao GitHub |
 
 ## Limitações conhecidas
@@ -497,6 +513,8 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 | "Erro ao gerar relatório — Falha ao iniciar node … ENOENT" | O Node.js foi atualizado com o servidor ligado. O servidor localiza o Node novamente e tenta outra vez; se ainda aparecer, use *Reiniciar servidor* na bandeja ou execute o instalador |
 | O sistema não inicia com o Windows | Abra o sistema uma vez e, depois de 30 segundos, procure no `relatorio.log` as linhas `[TRAY] Inicializacao automatica:`. Elas mostram a tarefa encontrada e o motivo (tarefa de outro usuário, de outra pasta, desabilitada ou nenhuma). Em todos os casos, execute `instalar-na-inicializacao.bat` novamente **nesta pasta** e veja a linha `[INSTALL] Usuario da tarefa:` |
 | O servidor reinicia a todo momento | Veja no `relatorio.log` as linhas `[TRAY]`: "demorou a responder" (máquina sobrecarregada; o servidor só é reiniciado após cerca de 60 s sem resposta) ou "o processo do servidor terminou (código de saída …)" (as linhas `[SERVIDOR]` logo antes mostram o motivo) |
+| Em Descontos por grupo a lista de grupos está vazia (o campo pede o nome e as palavras) | O banco não informou os grupos de produto: confira no `relatorio.log` a linha `AVISO GRUPOS`. O sistema procura a coluna do grupo na tabela de produtos (`GRUPO`, `GRUPOPRODUTO`, `GRUPO_PRODUTO`, `CATEGORIA`, `DEPARTAMENTO`, `SECAO` ou `SETOR`). Enquanto isso, informe o nome do grupo e as palavras da descrição dos itens |
+| O botão Descontos não aparece | Ele só aparece quando há venda com item acima do limite. Confira se há limites salvos em Configurações e se os itens da venda têm desconto (a linha de desconto do PDV) |
 | Relatório de período longo não termina | Aumente `spawnTimeoutMs` (até 600000) |
 | Qualquer outro problema | O `relatorio.log` registra erros, avisos e a versão em uso |
 
@@ -523,12 +541,13 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 Os testes rodam **sem Firebird real**: um banco simulado em `test/mock-firebird` responde às consultas.
 
 ```bash
-npm test          # 50 testes (Node.js 22 ou superior)
+npm test          # 54 testes (Node.js 22 ou superior)
 npm run lint      # verificação estática, sem dependências
+npm run layout    # confere alinhamento e encaixe em 25 tamanhos de tela (celular, tablet e computador)
 npm run capturas  # refaz as imagens deste README com dados fictícios (requer o Playwright: npm install --no-save playwright && npx playwright install chromium)
 ```
 
-- **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 50 testes cobrem a garantia de somente leitura, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip, o PIN de acesso, os painéis de tela única, o botão Atualizar (hoje e período), o detalhe da venda no celular e o layout do tablet na horizontal. Alguns testes de horário são pulados de propósito logo depois da meia-noite.
+- **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 54 testes cobrem a garantia de somente leitura, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip, o PIN de acesso, os painéis de tela única, o botão Atualizar (hoje e período), o detalhe da venda no celular, o layout do tablet na horizontal e os limites de desconto por grupo (análise, grupos lidos do banco e validação). Alguns testes de horário são pulados de propósito logo depois da meia-noite.
 - **Lint** (`scripts/lint.js`): sintaxe de todo JavaScript, arquivos do Windows 100% ASCII, CRLF nos `.bat` e `.vbs`, ausência de emojis e nenhum arquivo criado automaticamente pelo sistema (`config.json`, logs, caches, ícones, fotos, chave do PIN) dentro do repositório.
 - **Automação:** a cada envio ao GitHub, o lint e os testes rodam no GitHub Actions (`.github/workflows/testes.yml`).
 - **Histórico:** cada arquivo traz no cabeçalho só a versão atual; o histórico completo fica no [`CHANGELOG.md`](CHANGELOG.md).

@@ -5,13 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.36.0
+ * @version 2.37.0
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.36.0 - 2026-12-04 - /atualizar?i=&f= refaz o relatório de um período (botão Atualizar dos painéis e do período).
+ *   2.37.0 - 2026-12-09 - Limites de desconto por grupo (config.json → limitesDesconto): validação, /api/config e código compartilhado com os painéis.
  */
 
 
@@ -19,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.36.0";
+const SERVER_VERSION = "2.37.0";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -458,6 +458,63 @@ var _sanitizarTeclas = function(lista) {
         saida.push({ tecla: tecla, comando: comando, acao: acao });
     }
     return saida;
+};
+
+// Limites de desconto por grupo de itens (v2.37.0): { padraoPct: número ou null, grupos: [{ nome, maxPct, termos? }] }.
+// "nome" é um grupo de produto do banco do PDV; "termos" (opcional) são palavras da descrição, para banco que não informa o grupo.
+// Devolve { ok: true, valor } com tudo normalizado (nomes e termos sem caracteres de controle nem repetição, limites de
+// 0 a 100 com até 2 casas) ou { ok: false, erro } com o motivo, sem gravar nada. null limpa a política.
+var MAX_GRUPOS_DESCONTO = 40, MAX_TERMOS_GRUPO = 60, MAX_TAM_TERMO_DESCONTO = 60, MAX_TAM_NOME_GRUPO = 40;
+var _numPctDesconto = function(v) {
+    if (typeof v !== "number" && typeof v !== "string") return null;
+    var t = String(v).trim().replace(",", ".");
+    if (!t) return null;
+    var n = Number(t);
+    if (!isFinite(n) || n < 0 || n > 100) return null;
+    return Math.round(n * 100) / 100;
+};
+var _chaveSemAcento = function(t) { return String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toUpperCase(); };
+var _sanitizarLimitesDesconto = function(v) {
+    var falha = function(erro) { return { ok: false, erro: erro }; };
+    if (v === null) return { ok: true, valor: { padraoPct: null, grupos: [] } };
+    if (!v || typeof v !== "object" || Array.isArray(v)) return falha("Limites de desconto: formato inválido.");
+    var padrao = null;
+    if (v.padraoPct !== undefined && v.padraoPct !== null && String(v.padraoPct).trim() !== "") {
+        padrao = _numPctDesconto(v.padraoPct);
+        if (padrao === null) return falha("O limite dos demais itens deve ser um número de 0 a 100.");
+    }
+    var lista = v.grupos === undefined ? [] : v.grupos;
+    if (!Array.isArray(lista)) return falha("Limites de desconto: a lista de grupos é inválida.");
+    if (lista.length > MAX_GRUPOS_DESCONTO) return falha("No máximo " + MAX_GRUPOS_DESCONTO + " grupos de desconto.");
+    var saida = [], nomes = {};
+    for (var i = 0; i < lista.length; i++) {
+        var g = lista[i], rot = "Grupo " + (i + 1);
+        if (!g || typeof g !== "object" || Array.isArray(g)) return falha(rot + ": formato inválido.");
+        var nome = _textoSeguroLog(g.nome, MAX_TAM_NOME_GRUPO).replace(/\s+/g, " ");
+        if (!nome) return falha(rot + ": informe o nome do grupo.");
+        var kn = _chaveSemAcento(nome);
+        if (nomes[kn]) return falha("Já existe um grupo chamado \"" + nome + "\".");
+        nomes[kn] = true;
+        var max = _numPctDesconto(g.maxPct);
+        if (max === null) return falha(rot + " (" + nome + "): o desconto máximo deve ser um número de 0 a 100.");
+        // As palavras da descrição são opcionais: o grupo normalmente é o grupo de produto do banco, escolhido pelo nome.
+        var brutos = g.termos === undefined || g.termos === null ? [] : (Array.isArray(g.termos) ? g.termos : (typeof g.termos === "string" ? g.termos.split(/[,;\n]+/) : null));
+        if (!brutos) return falha(rot + " (" + nome + "): as palavras do grupo estão em formato inválido.");
+        var termos = [], vistos = {};
+        for (var j = 0; j < brutos.length; j++) {
+            if (typeof brutos[j] !== "string" && typeof brutos[j] !== "number") continue;
+            var t = String(brutos[j]).replace(/[\x00-\x1F\x7F]+/g, " ").replace(/\s+/g, " ").trim();
+            if (!t) continue;
+            if (t.length > MAX_TAM_TERMO_DESCONTO) return falha(rot + " (" + nome + "): cada termo pode ter até " + MAX_TAM_TERMO_DESCONTO + " caracteres.");
+            var kt = _chaveSemAcento(t);
+            if (vistos[kt]) continue;
+            vistos[kt] = true;
+            termos.push(t);
+        }
+        if (termos.length > MAX_TERMOS_GRUPO) return falha(rot + " (" + nome + "): no máximo " + MAX_TERMOS_GRUPO + " termos.");
+        saida.push({ nome: nome, termos: termos, maxPct: max });
+    }
+    return { ok: true, valor: { padraoPct: padrao, grupos: saida } };
 };
 
 // Texto vindo da rede antes de ir para o relatorio.log: remove caracteres de
@@ -5208,7 +5265,7 @@ var _buscaComum = function() {
             js = "(function(){\nvar DADOS = { vendas: [] };\n" + partes.join("\n") +
                 "\nvar _TIPOS = { \"Gerencial\": \"gerencial\", \"NFC-e\": \"nfce\", \"NF-e\": \"nfe\" };\n" +
                 "window.BUSCA = { pronto: true,\n" +
-                " indexar: function(d){ DADOS = (d && Array.isArray(d.vendas)) ? d : { vendas: [] }; _indexarVendas(); },\n" +
+                " indexar: function(d){ DADOS = (d && Array.isArray(d.vendas)) ? d : { vendas: [] }; _indexarVendas(); if (typeof _dgConfigurar === \"function\") _dgConfigurar(DADOS.limitesDesconto); },\n" +
                 " ctx: function(q, tipo, vend){ tipoBusca = _TIPOS[tipo] || \"todos\"; vendAtual = vend || \"\"; qAtual = String(q || \"\"); qInc = parseBusca(qAtual).inc;\n" +
                 "   var c = _construirCtxFiltro(qAtual, \"\"); if (c.ehSoma) { somaKey = \"\"; calcSomaSel(); } return c; },\n" +
                 " passa: function(raw, i, c){ return passaFiltroFast(raw, i, c); },\n" +
@@ -5230,6 +5287,12 @@ var _buscaComum = function() {
                 "   escolha: function(d){ return _dupLerEscolha(d); }, salvar: function(d, v){ _dupSalvarEscolha(d, v); },\n" +
                 "   manterTodas: function(v){ if (v === undefined) return _dupLerManterTodas(); _dupSalvarManterTodas(!!v); return !!v; },\n" +
                 "   chave: function(d){ return _dupChaveItem(d); }, rotDoc: function(d){ return _dupRotDoc(d); }, rotOrigem: function(d){ return _dupRotOrigem(d); } } : null,\n" +
+                // v2.37.0: descontos acima do permitido por grupo (análise, resumo e editor da política) iguais aos do clássico.
+                " descontos: (typeof _dgAnalisar === \"function\") ? {\n" +
+                "   configurar: function(l){ _dgConfigurar(l); }, ativo: function(){ return _dgAtivo(); },\n" +
+                "   analisar: function(v){ return _dgAnalisar(v); }, contar: function(){ return _dgContar(); }, resumo: function(){ return _dgResumo(); },\n" +
+                "   tip: function(a){ return _dgTip(a); }, textoItem: function(i){ return _dgTextoItem(i); }, svg: function(n){ return _dgSvg(n); },\n" +
+                "   fmtPct: function(n){ return _dgFmtPct(n); }, editor: function(r, l, o){ return _dgEditor(r, l, o); } } : null,\n" +
                 " autoteste: (typeof executarAutoTesteCliente === \"function\") ? { tela: function(){ return executarAutoTesteCliente(); }, chaveVisto: LS_AUTOTESTE_VISTO } : null };\n})();";
         }
         _buscaCache = { mt: mt, js: js };
@@ -5919,7 +5982,8 @@ var server=http.createServer(function(req,res){
             spawnTimeoutMs:        _SPAWN_TIMEOUT_MS,
             janelaCorrecaoHoraMin: Math.round(_HORA_GERENCIAL_JANELA_MS / 60000),
             proibidos:             Array.isArray(_config.proibidos) ? _config.proibidos : [],
-            teclasPersonalizadas:  Array.isArray(_config.teclasPersonalizadas) ? _config.teclasPersonalizadas : []
+            teclasPersonalizadas:  Array.isArray(_config.teclasPersonalizadas) ? _config.teclasPersonalizadas : [],
+            limitesDesconto:       (_config.limitesDesconto && typeof _config.limitesDesconto === "object" && !Array.isArray(_config.limitesDesconto)) ? _config.limitesDesconto : { padraoPct: null, grupos: [] }
         };
         _cOut.servidor = _cSrv;
         _cOut.escopo = !_cSrv ? "aparelho" : (_cAlvo ? "aparelho-editado" : "servidor");
@@ -6008,6 +6072,17 @@ var server=http.createServer(function(req,res){
                 if(p.proibidos            !== undefined && Array.isArray(p.proibidos)){ obj.proibidos=_sanitizarProibidos(p.proibidos); }
                 if(p.teclasPersonalizadas !== undefined && Array.isArray(p.teclasPersonalizadas)){
                     obj.teclasPersonalizadas = _sanitizarTeclas(p.teclasPersonalizadas);
+                }
+                // Limites de desconto por grupo (v2.37.0): valor inválido recusa o pedido inteiro (nada é gravado).
+                if(p.limitesDesconto !== undefined){
+                    var _ldR = _sanitizarLimitesDesconto(p.limitesDesconto);
+                    if(!_ldR.ok){
+                        res.writeHead(400,{"Content-Type":"application/json; charset=utf-8"});
+                        res.end(JSON.stringify({ok:false,erro:_ldR.erro}));
+                        return;
+                    }
+                    obj.limitesDesconto = _ldR.valor;
+                    logTs("Limites de desconto por grupo: " + _ldR.valor.grupos.length + " grupo(s)" + (_ldR.valor.padraoPct !== null ? ", demais itens até " + _ldR.valor.padraoPct + "%" : "") + ".", "CONFIG");
                 }
 
                 // PRECISÃO FIX (v2.6.7): gravação atômica do config.json. Este

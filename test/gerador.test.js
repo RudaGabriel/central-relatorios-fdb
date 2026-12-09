@@ -357,3 +357,14 @@ test("gerador: venda com desconto ganha o chip vermelho com o percentual", () =>
     assert.strictEqual(descontoVenda({ itensDetalhe: [{ desc: "X", total: 200 }, { desc: "DESCONTO", total: -1 }] }).rotulo, "Desconto de 0,5% (\u2212R$ 1,00)");
     assert.ok(html.includes('class="tdItemChip tdItemDesc"'), "chip com a classe tdItemDesc ausente no HTML");
 });
+
+test("gerador: detalhe da venda — coluna de preço sem largura fixa (desconto com percentual não é cortado no celular)", () => {
+    const html = gerar(montarPasta());
+    const regra = (html.match(/\.itensDetalheList td\.ipreco \{([^}]*)\}/) || [])[1] || "";
+    assert.ok(regra, "regra da coluna de preço ausente");
+    assert.match(regra, /\bwidth:\s*auto\b/, "o width:auto anula o width:80px da 3ª coluna da tabela principal");
+    assert.match(regra, /\bflex:\s*0 0 auto\b/, "a coluna não encolhe");
+    assert.doesNotMatch(regra, /(^|[;\s])width:\s*\d+px/, "nenhuma largura fixa em px");
+    const cel = (html.match(/@media \(max-width: 680px\) \{ \.itensDetalheList td\.idesc \{([^}]*)\}/) || [])[1] || "";
+    assert.match(cel, /padding-left:\s*8px/, "no celular o recuo da descrição cede espaço ao preço");
+});

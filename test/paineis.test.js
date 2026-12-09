@@ -202,3 +202,30 @@ test("servidor: Atualizar — /atualizar refaz hoje ou só o período pedido; pa
         }
     } finally { srv.parar(); }
 });
+
+test("paineis: tablet na horizontal — duas colunas até 1359 px com a lista de vendas à esquerda; clássico compacto (a lista não fica espremida)", () => {
+    const ler = id => fs.readFileSync(path.join(RAIZ_PROJETO, "paineis", id + ".html"), "utf8");
+    // Painéis em grade: com três colunas a lista ficava com cerca de 540 px entre 1181 e 1359 px.
+    for (const id of ["relevo", "relevo-escuro", "comando", "vidro", "nitido"]) {
+        const css = ler(id);
+        const duas = css.match(/@media \(max-width:1359px\)\{(\.grade\{grid-template-columns:minmax\(0,1fr\) 300px;[^}]*\}[^@]*)\}/);
+        assert.ok(duas, id + ": bloco de duas colunas até 1359 px ausente");
+        assert.match(duas[1], /\.cx-tab\{grid-row:1\/3/, id + ": a lista de vendas ocupa as duas linhas, à esquerda");
+        assert.match(duas[1], /\.cx-prod,\.cx-conv\{display:none\}/, id + ": produtos e conversões saem para dar espaço");
+        // Indicadores e busca só encolhem de 1180 px para baixo (entre 1181 e 1359 px os 7 indicadores cabem).
+        assert.match(css, /@media \(max-width:1180px\)\{\.busca\{width:200px\}#kpis\{grid-template-columns:repeat\(4,/, id + ": 4 indicadores só até 1180 px");
+        assert.ok(css.indexOf("@media (min-width:1600px)") < css.indexOf("@media (max-width:1359px)"), id + ": a regra de tablet vem depois da de tela grande");
+    }
+    // Administrativo: lista à esquerda abaixo do gráfico e mais altura em telas baixas (depois do bloco de 1180 px, para valer).
+    const adm = ler("administrativo");
+    assert.match(adm, /@media \(min-width:1181px\) and \(max-width:1359px\)\{\s*\.grade\{[^}]*grid-template-areas:"hr vend" "tab esq" "tab cx"/, "administrativo: duas colunas entre 1181 e 1359 px");
+    const alto = adm.indexOf("@media (min-width:821px) and (max-width:1359px) and (max-height:900px){");
+    assert.ok(alto > adm.indexOf("@media (max-width:1180px){"), "administrativo: o ajuste de altura vem depois do bloco de 1180 px");
+    assert.match(adm.slice(alto, alto + 400), /\.tt\{display:none\}/, "administrativo: o título sai em telas baixas");
+    // Clássico: topo e título da lista compactos e vendedor em uma linha, só em tablet (921 a 1366 px, até 900 px de altura).
+    const html = gerar(montarPasta());
+    const bloco = (html.match(/@media \(min-width: 921px\) and \(max-width: 1366px\) and \(max-height: 900px\) \{([\s\S]*?)\n\}/) || [])[1] || "";
+    assert.ok(bloco, "clássico: bloco de tablet ausente");
+    assert.match(bloco, /tbody td:nth-child\(1\) \{ white-space: nowrap; text-overflow: ellipsis; \}/, "clássico: nome do vendedor em uma linha");
+    assert.match(bloco, /\.tableTop \{ padding: 10px 16px;/, "clássico: título da lista compacto");
+});

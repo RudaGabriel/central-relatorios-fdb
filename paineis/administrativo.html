@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- paineis/administrativo.html — Central de Relatórios FDB · painel de tela única "Administrativo (neutro, com menu lateral e modo claro ou escuro)".
-     @version 1.6.1
-       1.6.1 - 2026-11-19 - No celular, os botões do topo da lista de vendas ficam alinhados à direita.
+     @version 1.7.0
+       1.7.0 - 2026-12-09 - Tablet na horizontal: duas colunas até 1359 px, título oculto e mais altura para a lista de vendas em telas baixas.
      Histórico completo das versões: CHANGELOG.md no repositório.
      Montado pelo servidor em /painel/administrativo/: o marcador COMUM recebe comum.css + base.css, o
      CORPO recebe corpo.html e o MOTOR recebe painel.js + motor.js. -->
@@ -129,6 +129,12 @@ html[data-menu="recolhido"] .sbTop,html[data-menu="recolhido"] .sbPe{justify-con
 @media (min-width:1181px) and (max-width:1599px){html:not([data-menu="aberto"]) .top .marca{display:flex}html:not([data-menu="aberto"]) .top .marca .logo{display:none}}
 @media (min-width:1600px){html[data-menu="recolhido"] .top .marca{display:flex}html[data-menu="recolhido"] .top .marca .logo{display:none}}
 @media (max-height:800px) and (min-width:821px){.tt{padding:10px 20px 8px}.tt h1{font-size:19px}.tt p{font-size:12.5px}.kp{padding:9px 12px}.kp b{margin-top:3px}.grade{grid-template-rows:190px minmax(0,1.3fr) minmax(0,1fr);padding-top:10px}}
+/* Tablet na horizontal (821 a 1359 px): a lista de vendas fica à esquerda, abaixo do gráfico, e as listas de apoio à direita
+   (com 4 colunas ela ficava com cerca de 500 px de largura). Em telas baixas, o título e os indicadores ocupam menos
+   altura, e a lista ganha as linhas que sobram. */
+@media (min-width:1181px) and (max-width:1359px){
+ .grade{grid-template-columns:minmax(0,1fr) 290px;grid-template-rows:200px minmax(0,1fr) minmax(150px,.55fr);grid-template-areas:"hr vend" "tab esq" "tab cx"}
+ .cx-prod,.cx-conv{display:none}}
 @media (max-width:1180px){
  .sb{position:fixed;left:0;top:0;bottom:0;z-index:70;width:270px!important;transform:translateX(-105%);transition:transform .22s;box-shadow:0 0 40px rgba(0,0,0,.3)}
  .sb .sbNm,.sb .sbGrp,.sb .sbIt span,.sb .sbIt em,.sb .sbPe div{display:block!important}.sb .sbIt{justify-content:flex-start!important;padding:0 8px!important}.sb .sbIt span{flex:1}.sb .sbIt em{display:inline!important}
@@ -138,6 +144,9 @@ html[data-menu="recolhido"] .sbTop,html[data-menu="recolhido"] .sbPe{justify-con
  .grade{grid-template-columns:minmax(0,1fr) 290px;grid-template-rows:200px minmax(0,1fr) minmax(150px,.55fr);grid-template-areas:"hr vend" "tab esq" "tab cx"}
  .cx-prod,.cx-conv{display:none}#kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.kp5,.kp6,.kp7{display:none}
  .btnPri{display:none}.lk .lkTxt{display:none}}
+@media (min-width:821px) and (max-width:1359px) and (max-height:900px){
+ .tt{display:none}.kp{padding:9px 12px}.kp b{margin-top:3px}
+ .grade{grid-template-rows:170px minmax(0,1fr) minmax(130px,.5fr);padding-top:10px}}
 @media (max-width:820px){
  .top{height:auto;flex-wrap:wrap;gap:8px;padding:10px}.seg{order:5;width:100%}.seg button{flex:1;padding:6px 4px}
  .lk #btnModo{display:none}.top .marca .logo{display:none}.top .lk button{height:34px}

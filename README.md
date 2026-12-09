@@ -58,6 +58,10 @@ Ela roda em segundo plano no Windows, com ícone na bandeja: inicia com o comput
 |---|---|---|
 | ![Janela de ajuda com os coringas da busca: exclusões por colchetes e filtros por valor](docs/capturas/busca-coringas.png) | <img src="docs/capturas/classico-celular.png" alt="Relatório clássico no celular, com cartões compactos e a barra fixa de ações" width="220"> | <img src="docs/capturas/pin.png" alt="Página para digitar o PIN de acesso, exibida aos aparelhos da rede quando o PIN está ligado" width="220"> |
 
+| Descontos acima do permitido (clássico) | Descontos no painel (celular) |
+|---|---|
+| ![Janela com as vendas que passaram do desconto máximo do grupo, com o percentual aplicado, o limite e o valor excedido](docs/capturas/descontos-classico.png) | <img src="docs/capturas/descontos-painel.png" alt="Painel Relevo no celular, com a janela de descontos acima do permitido aberta" width="260"> |
+
 As capturas usam dados fictícios e são geradas pelo próprio projeto (`npm run capturas`).
 
 <a id="recursos"></a>

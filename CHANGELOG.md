@@ -26,7 +26,7 @@ Versões em uso hoje:
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.1 |
 | [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.0 |
-| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.0 |
+| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.1 |
 | [`paineis/comum.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
 | [`paineis/corpo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.0 |
 | [`paineis/relevo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.0 |
@@ -1593,6 +1593,13 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.20.0 — 2026-12-09
+
+**Janela Descontos legível no celular.** (1.20.0 é a versão da pasta; `base.css` 1.14.1. Os demais arquivos da pasta não mudam.)
+
+- Na janela *Descontos acima do permitido* do painel, em telas estreitas, o percentual, o limite e o valor excedido de cada item ficavam um sobre o outro; agora ocupam linhas próprias, alinhadas à direita. A auditoria de layout (`npm run layout`) passou a conferir também esse tipo de sobreposição.
+- As capturas do README foram refeitas e ganharam duas novas: a janela de descontos no relatório clássico e no painel (celular). O `scripts/capturas.js` passou a incluir vendas com desconto e a política de exemplo.
 
 ### 1.19.0 — 2026-12-09
 

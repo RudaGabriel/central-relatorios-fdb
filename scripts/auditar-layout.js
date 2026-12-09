@@ -172,6 +172,18 @@ function medir(cfg) {
               { nome: "item", sel: ".dgItens .dgItDesc", modo: "esquerda" }, { nome: "grupo", sel: ".dgItens .dgGrp", modo: "centro" }, { nome: "percentual", sel: ".dgItens .dgPct", modo: "centro" }, { nome: "excesso", sel: ".dgItens .dgExc", modo: "direita" }],
             icones: [{ nome: "ícone do item", ico: ".dgItens li .dgIco", linha: "li", texto: ".dgItDesc" }], alvos: [".dgChip", ".dgSale"], contarReticencias: true });
           reg("janela", mB); cob.janelaVendas += await p.locator(classico ? "#ovDesc .dgSale" : "#jDesc .dgSale").count(); cob.janelaItens += await p.locator(classico ? "#ovDesc .dgItens li" : "#jDesc .dgItens li").count(); cob.estados++;
+          // Sobreposição entre os elementos de uma mesma linha de item (um texto por cima do outro).
+          const sobre = await p.evaluate(() => {
+            let n = 0;
+            document.querySelectorAll(".dgItens li").forEach(li => {
+              const r = Array.from(li.children).map(c => c.getBoundingClientRect()).filter(b => b.width > 0 && b.height > 0);
+              for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) {
+                if (Math.min(r[i].right, r[j].right) - Math.max(r[i].left, r[j].left) > 1 && Math.min(r[i].bottom, r[j].bottom) - Math.max(r[i].top, r[j].top) > 1) n++;
+              }
+            });
+            return n;
+          });
+          if (sobre) problemas.push({ vp: vn, pagina: pn, estado: "janela", problema: "textos sobrepostos nas linhas de item: " + sobre });
           // C) detalhe da venda
           await p.locator(classico ? "#ovDesc .dgSale" : "#jDesc .dgSale").first().click();
           await p.waitForSelector(classico ? "#ov.on .dgNota" : "#ov.on .dt-dg", { timeout: 8000 });

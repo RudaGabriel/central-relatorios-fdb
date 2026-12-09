@@ -24,7 +24,7 @@ Versões em uso hoje:
 | [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.1 |
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
-| [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.0 |
+| [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.1 |
 | [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.0 |
 | [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.0 |
 | [`paineis/comum.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
@@ -1596,8 +1596,11 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 
 ### 1.19.0 — 2026-12-09
 
-**Descontos acima do permitido nos painéis e ajustes de encaixe.** (1.19.0 é a versão da pasta; `painel.js` 1.11.0, `base.css` 1.14.0 e `corpo.html` 1.4.0. Os demais arquivos da pasta não mudam.)
+**Descontos acima do permitido nos painéis e ajustes de encaixe.** (1.19.0 é a versão da pasta; `painel.js` 1.11.0, `motor.js` 1.6.1, `base.css` 1.14.0 e `corpo.html` 1.4.0. Os demais arquivos da pasta não mudam.)
 
+- **Itens repetidos:** quando uma venda tem duas linhas com a mesma descrição e só uma passa do limite, apenas essa linha é marcada no detalhe.
+- **Ordem da área Descontos:** as vendas ficam da mais recente para a mais antiga considerando a data e a hora (antes, só a hora).
+- **Código do produto com zeros à esquerda:** a busca do grupo no cadastro tenta o código como vendido e sem os zeros.
 - Os mesmos recursos do relatório clássico: ícone de alerta na linha da venda, faixa de aviso e item marcado no detalhe, botão *Descontos* no topo da lista de vendas (só com resultado; também em Configurações → Ferramentas), janela com todas as vendas acima do limite (com filtro por vendedor) e a seção *Descontos por grupo* em Editar configurações, com a lista de grupos do sistema.
 - **Cabeçalho que cabe na tela:** entre 821 e 1180 px, o botão Atualizar fica só com o ícone e a busca cede espaço; antes, em tablets e celulares deitados, a barra do topo passava de 5 a 65 px da largura da tela e criava rolagem lateral.
 - **Lista de vendas estreita:** em lista de até 520 px (tablet em pé ou celular deitado com a coluna lateral), as colunas ficam mais justas e o total não é cortado.

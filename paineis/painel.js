@@ -425,11 +425,11 @@
     const info = [["Tipo", x.t], ["Número", x.n], ["Caixa", x.cx || "—"], ["Hora", x.seg || x.h], ["Vendedor", x.vend], ["Cliente", x.cli || "—"], ["Natureza", x.nat || "—"], ["Itens", qtd(q) + " un em " + nl + " linha" + (nl === 1 ? "" : "s")]];
     if (x.dsc) info.push(["Desconto", x.dsc.pct != null ? pctDesc(x.dsc.pct) + "% (−" + en.fmt(x.dsc.valor) + ")" : "sem valor registrado"]);
     // Desconto acima do permitido: faixa no alto e marca nas linhas dos itens.
-    const an = dgAn(x), acima = an && an.temAcima ? an.acima : [], marcados = new Set(acima.map(i => i.desc));
+    const an = dgAn(x), acima = an && an.temAcima ? an.acima : [], marcados = new Set(acima.map(i => i.idx));
     const faixa = acima.length ? `<div class="dt-dg" role="alert">${DG().svg(18)}<div><b>Desconto acima do permitido</b><ul>${acima.map(i => `<li>${es(DG().textoItem(i))}</li>`).join("")}</ul></div></div>` : "";
     return `<div class="dt-k" style="--c:${COR[x.t] || "#94a3b8"}"><i class="tg">${es(SIG[x.t] || x.t)}</i> Nº ${es(x.n)} · ${es(x.seg || x.h)}</div><h2 class="mn">${es(en.fmt(x.tot))}</h2>` + faixa +
       `<div class="dt-g">${info.map(([a, b]) => `<div><small>${a}</small><span>${es(b)}</span></div>`).join("")}</div>` +
-      `<div class="dt-s">Itens</div><div class="dt-t">${x.itens.length ? x.itens.map(i => i.aj ? `<div class="dt-p dt-aj"><span>${es(i.d)}</span><b class="mn">${i.tot != null ? num(i.tot) : "—"}</b></div>` : `<div${marcados.has(i.d) ? ' class="dt-ac"' : ""}><span class="mn">${qtd(i.q)}×</span><span>${marcados.has(i.d) ? `<i class="dgAl" title="Desconto acima do permitido">${DG().svg(12)}</i>` : ""}${es(i.d)}</span><b class="mn">${i.tot != null ? num(i.tot) : "—"}</b></div>`).join("") : `<div class="dt-p"><span>Sem itens.</span><b></b></div>`}</div>` +
+      `<div class="dt-s">Itens</div><div class="dt-t">${x.itens.length ? x.itens.map(i => i.aj ? `<div class="dt-p dt-aj"><span>${es(i.d)}</span><b class="mn">${i.tot != null ? num(i.tot) : "—"}</b></div>` : `<div${marcados.has(i.di) ? ' class="dt-ac"' : ""}><span class="mn">${qtd(i.q)}×</span><span>${marcados.has(i.di) ? `<i class="dgAl" title="Desconto acima do permitido">${DG().svg(12)}</i>` : ""}${es(i.d)}</span><b class="mn">${i.tot != null ? num(i.tot) : "—"}</b></div>`).join("") : `<div class="dt-p"><span>Sem itens.</span><b></b></div>`}</div>` +
       `<div class="dt-s dt-sc">Pagamento</div><div class="dt-t">${fs.map(f => `<div class="dt-pg"><span>${es(f.k)}</span><b class="mn">${f.v != null ? num(f.v) : "—"}</b></div>`).join("")}<div class="dt-p dt-tot"><span>Total</span><b class="mn">${num(x.tot)}</b></div></div>`;
   }
 

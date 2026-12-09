@@ -1806,7 +1806,7 @@
 					if (cfgLimitesDesconto.grupos.length && _camEst.has("CODIGO")) {
 						const _normCod = c => String(c).trim().replace(/^0+(?=\d)/, "");
 						const _codigos = new Set();
-						for (const lista of altItensMap.values()) for (const it of lista) if (it.cod) _codigos.add(_normCod(it.cod));
+						for (const lista of altItensMap.values()) for (const it of lista) if (it.cod) { _codigos.add(_normCod(it.cod)); _codigos.add(String(it.cod).trim()); }
 						const _porCodigo = new Map(), _lista = [..._codigos];
 						for (let k = 0; k < _lista.length; k += 80) {
 							const parte = _lista.slice(k, k + 80);
@@ -4608,7 +4608,7 @@ const _dgTodas = () => {
     if (!_dgAtivo()) return [];
     const lista = [];
     (Array.isArray(DADOS.vendas) ? DADOS.vendas : []).forEach(v => { const a = _dgAnalisar(v); if (a && a.temAcima) lista.push({ venda: v, an: a }); });
-    lista.sort((x, y) => String(y.venda.hora || "").localeCompare(String(x.venda.hora || "")));
+    lista.sort((x, y) => (String(y.venda._dtKey || "") + " " + String(y.venda.hora || "")).localeCompare(String(x.venda._dtKey || "") + " " + String(x.venda.hora || "")));
     return lista;
 };
 const _dgResumo = () => {

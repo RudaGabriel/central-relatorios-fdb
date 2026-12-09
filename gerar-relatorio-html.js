@@ -1,11 +1,11 @@
 /**
  * gerar-relatorio-html.js
- * @version 3.41.0
+ * @version 3.42.0
  * @author Ruda Gabriel
  * @description Gerador de relatório HTML (subprocesso spawnado pelo servidor). SOMENTE LEITURA.
  * @changelog (único, exclusivo desta versão — sem acumular histórico de versões anteriores)
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   3.41.0 - 2026-12-04 - Atualizar refaz o próprio período; ações de atalho "Atualizar os dados" e "Abrir no celular".
+ *   3.42.0 - 2026-12-09 - Tablet na horizontal: topo e título da lista compactos e vendedor em uma linha; detalhe da venda sem cortar o desconto.
  */
 
 (function() {
@@ -13,7 +13,7 @@
     // Embutida no HTML gerado (comentário + atributo data-*) para rastreabilidade:
     // suporte técnico consegue identificar qual versão do script gerou um relatório
     // específico sem precisar abrir o gerar-relatorio-html.js.
-    const SCRIPT_VERSION = "3.41.0";
+    const SCRIPT_VERSION = "3.42.0";
     // Lista-mestra dos temas. id = valor de data-theme no HTML e de "fdb_theme" salvo no navegador;
     // ordem = ordem no menu e no "próximo tema". O CSS de cada id é o bloco [data-theme="id"] do <style>
     // (variáveis) mais, nos temas de estilo, as regras html[data-theme="id"] (forma: cantos, bordas,
@@ -3219,9 +3219,14 @@ tbody tr:hover .tdItemDesc { color: var(--danger, #e55); border-color: var(--dan
 /* Desc: ocupa TODO o espaço restante — trunca se ultrapassar */
 .itensDetalheList td.idesc { flex:1 1 0; min-width:0; color:var(--text-main); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding-left:78px; }
 .itensDetalheList td.idesc .icancelLabel { font-size:10px; color:var(--danger,#e55); margin-left:6px; font-weight:600; letter-spacing:0.04em; }
-/* Preço: largura fixa à direita — mono, negrito */
-.itensDetalheList td.ipreco { flex-shrink:0; text-align:right; white-space:nowrap; font-family:'JetBrains Mono',Consolas,monospace; font-weight:600; color:var(--text-main); width:120px; }
+/* Preço: à direita — mono, negrito. Largura mínima de 120px e cresce conforme o texto (desconto
+   com percentual, como "−R$ 150,00 (60%)", passava de 120px e era cortado no celular). O width:auto
+   anula o "tbody td:nth-child(3) { width:80px }" da tabela principal, que também atinge esta coluna. */
+.itensDetalheList td.ipreco { flex:0 0 auto; width:auto; min-width:120px; box-sizing:border-box; text-align:right; white-space:nowrap; font-family:'JetBrains Mono',Consolas,monospace; font-weight:600; color:var(--text-main); }
 .itensDetalheList td.ipreco.desc { color:var(--danger,#e55); }
+/* Celular: o recuo de 78px da descrição não cede em telas estreitas e empurrava o preço para fora da
+   janela; com 8px o nome do item ganha espaço e o preço (inclusive desconto com percentual) cabe. */
+@media (max-width: 680px) { .itensDetalheList td.idesc { padding-left:8px; } }
 /* Scroll estilizado para o corpo dos itens (scroll Y fino, 6px) */
 .itensDetalheScroll { overflow-y:auto; flex:1 1 auto; min-height:0; }
 .itensDetalheScroll::-webkit-scrollbar { width:6px; }
@@ -3262,6 +3267,22 @@ tbody tr:hover .tdItemDesc { color: var(--danger, #e55); border-color: var(--dan
 .cardPay { color: var(--text-muted); }
 
 @media (max-width: 1024px) { .top { grid-template-columns: minmax(0, 1fr); padding: 16px 20px; } .top .right { justify-content: flex-start; flex-wrap: wrap; } .content { padding: 20px; } }
+/* Tablet na horizontal (921 a 1366 px de largura, até 900 px de altura): mais linhas de venda na tela. O topo, a lateral e o
+   título da lista ficam mais compactos, e a coluna do vendedor deixa de quebrar o nome em duas linhas (cada linha
+   ficava com o dobro da altura). No computador com tela alta e no celular, nada muda. */
+@media (min-width: 921px) and (max-width: 1366px) and (max-height: 900px) {
+  .top { padding: 10px 20px; gap: 10px; }
+  .main { grid-template-columns: 236px minmax(0, 1fr); }
+  .sidebar { padding: 16px 14px; }
+  .content { padding: 12px; }
+  .tableTop { padding: 10px 16px; gap: 2px; }
+  .tableTitle { font-size: 17px; }
+  .count { margin: 2px 4px; }
+  .btns { padding-top: 2px; padding-bottom: 2px; }
+  thead th:nth-child(1), tbody td:nth-child(1) { width: 19%; }
+  tbody td:nth-child(1) { white-space: nowrap; text-overflow: ellipsis; }
+  tbody td { padding: 9px 8px; }
+}
 @media (max-width: 920px) { .main { grid-template-columns: minmax(0, 1fr); } .sidebar { display: none; } .vendBtn { display: flex; } #acoes { display: inline-flex; } .radioBusca { flex: 1 1 100%; justify-content: space-between; } }
 @media (max-width: 680px) {
   .content { padding: 12px; } .tableTop { padding: 20px; } table { display: none; } .cards { display: block; padding-bottom: 100px; }

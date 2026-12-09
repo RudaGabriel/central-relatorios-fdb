@@ -8,7 +8,7 @@ Versões em uso hoje:
 | Arquivo | Versão |
 |---|---|
 | [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.36.0 |
-| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.41.0 |
+| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.42.0 |
 | [`api.ps1`](#apips1) | 1.8.1 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.2 |
 | [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.1 |
@@ -29,12 +29,12 @@ Versões em uso hoje:
 | [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.13.0 |
 | [`paineis/comum.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
 | [`paineis/corpo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.3.0 |
-| [`paineis/relevo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.3.0 |
-| [`paineis/relevo-escuro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.3.0 |
-| [`paineis/comando.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.3.0 |
-| [`paineis/vidro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.3.0 |
-| [`paineis/nitido.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.3.0 |
-| [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.1 |
+| [`paineis/relevo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.0 |
+| [`paineis/relevo-escuro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.0 |
+| [`paineis/comando.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.0 |
+| [`paineis/vidro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.0 |
+| [`paineis/nitido.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.0 |
+| [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.0 |
 
 ---
 
@@ -453,6 +453,20 @@ Antes o servidor gravava o número cru do banco ("061449") e o gerador "61449" �
 ## `gerar-relatorio-html.js`
 
 Gerador do relatório.
+
+### 3.42.0 — 2026-12-09
+
+**Tablet na horizontal: a lista de vendas não fica mais espremida.**
+
+- Em telas de 921 a 1366 px de largura e até 900 px de altura (tablets na horizontal e notebooks pequenos), o topo da página e o título da lista ficam mais compactos, a lateral dos vendedores fica um pouco mais estreita e a coluna do vendedor deixa de quebrar o nome em duas linhas (cada linha ficava com o dobro da altura). Em 1024 x 768, as linhas visíveis passaram de 8 para 14 e a lista ganhou cerca de 60 px de largura. Em telas altas e no celular, nada muda.
+- Inclui a correção do detalhe da venda (abaixo).
+
+### 3.41.1 — 2026-12-09
+
+**Detalhe da venda: desconto não é mais cortado no celular.**
+
+- No detalhe de uma venda, o valor do desconto com percentual (por exemplo, "−R$ 150,00 (60%)") aparecia cortado ("−R$ 150,00 (60%"). A coluna de preço tinha uma largura que não comportava o texto, e uma regra da tabela principal (largura de 80 px na 3ª coluna) também atingia essa coluna. Agora ela cresce conforme o valor, com no mínimo 120 px.
+- No celular, o recuo de 78 px da descrição do item passa a 8 px: em telas estreitas (320 a 360 px) ele empurrava o preço para fora da janela. O nome do item ganha espaço (continua com reticências e a dica quando é longo). No computador, nada muda.
 
 ### 3.41.0 — 2026-12-04
 
@@ -1562,6 +1576,13 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.18.0 — 2026-12-09
+
+**Tablet na horizontal.** (1.18.0 é a versão da pasta; `relevo.html`, `relevo-escuro.html`, `comando.html`, `vidro.html` e `nitido.html` 1.4.0; `administrativo.html` 1.7.0. Os demais arquivos da pasta não mudam.)
+
+- **Relevo, Relevo escuro, Central de comando, Vidro e Nítido:** o layout de duas colunas (lista de vendas à esquerda, em toda a altura, e as listas de apoio à direita) passa a valer até 1359 px de largura, e não só até 1180 px. Com três colunas, a lista de vendas ficava com cerca de 540 px em um tablet de 1194 px, perdia o nome do vendedor ("VENDED…") e escondia as colunas de número e pagamento; agora fica com cerca de 850 px e mostra tudo. Entre 1181 e 1359 px, os sete indicadores continuam visíveis (só os painéis Produtos mais vendidos e Conversões em nota fiscal saem para dar espaço, como já ocorria abaixo de 1180 px). Acima de 1360 px, nada muda.
+- **Administrativo:** o mesmo layout de duas colunas entre 1181 e 1359 px (a lista tinha cerca de 500 px de largura) e, em telas baixas (até 900 px de altura), o título "Visão geral" sai e os indicadores e o gráfico ocupam menos altura. A lista de vendas ganhou de 80 a 130 px de altura (em 1024 x 768, de 339 para 428 px).
 
 ### 1.17.0 — 2026-12-04
 

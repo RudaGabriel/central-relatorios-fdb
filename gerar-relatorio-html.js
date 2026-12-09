@@ -3280,8 +3280,9 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
 .dgPct small { color: var(--text-muted); font-weight: 500; font-size: 11px; }
 .dgExc { text-align: right; white-space: nowrap; }
 @media (max-width: 680px) {
-  .dgSaleHead { grid-template-columns: 74px 84px 52px minmax(0, 1fr); row-gap: 4px; }
-  .dgSaleHead .dgTot { grid-column: 1 / -1; text-align: right; }
+  .dgSaleHead { grid-template-columns: 64px 72px 48px minmax(0, 1fr); row-gap: 4px; }
+  .dgSaleHead .dgVend { grid-column: 1 / 4; grid-row: 2; }
+  .dgSaleHead .dgTot { grid-column: 4; grid-row: 2; text-align: right; }
   .dgItens li { grid-template-columns: 16px minmax(0, 1fr) auto; row-gap: 2px; }
   .dgItens li .dgIco { grid-column: 1; grid-row: 1; }
   .dgItens li .dgItDesc { grid-column: 2; grid-row: 1; }

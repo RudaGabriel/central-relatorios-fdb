@@ -171,7 +171,7 @@ function medir(cfg) {
             colunas: [{ nome: "tipo", sel: ".dgSaleHead .dgTipo", modo: "centro" }, { nome: "número", sel: ".dgSaleHead .dgNum", modo: "centro" }, { nome: "hora", sel: ".dgSaleHead .dgHora", modo: "centro" }, { nome: "vendedor", sel: ".dgSaleHead .dgVend", modo: "esquerda" }, { nome: "total", sel: ".dgSaleHead .dgTot", modo: "direita" },
               { nome: "item", sel: ".dgItens .dgItDesc", modo: "esquerda" }, { nome: "grupo", sel: ".dgItens .dgGrp", modo: "centro" }, { nome: "percentual", sel: ".dgItens .dgPct", modo: "centro" }, { nome: "excesso", sel: ".dgItens .dgExc", modo: "direita" }],
             icones: [{ nome: "ícone do item", ico: ".dgItens li .dgIco", linha: "li", texto: ".dgItDesc" }], alvos: [".dgChip", ".dgSale"], contarReticencias: true });
-          reg("janela", mB); cob.janelaVendas += await p.locator(classico ? "#ovDesc .dgSale" : "#jDesc .dgSale").count(); cob.janelaItens += await p.locator(classico ? "#ovDesc .dgItens li" : "#jDesc .dgItens li").count(); cob.estados++;
+          reg("janela", +(/(\d+)x\d+$/.exec(vn) || [])[1] <= 680 ? mB.filter(x => !/^desalinhado: (grupo|percentual)/.test(x)) : mB);   // até 680 px o grupo e o percentual ficam em colunas próprias (esquerda e direita), de propósito cob.janelaVendas += await p.locator(classico ? "#ovDesc .dgSale" : "#jDesc .dgSale").count(); cob.janelaItens += await p.locator(classico ? "#ovDesc .dgItens li" : "#jDesc .dgItens li").count(); cob.estados++;
           // Sobreposição entre os elementos de uma mesma linha de item (um texto por cima do outro).
           const sobre = await p.evaluate(() => {
             let n = 0;

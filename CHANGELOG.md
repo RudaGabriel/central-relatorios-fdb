@@ -35,7 +35,7 @@ Versões em uso hoje:
 | [`paineis/vidro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
 | [`paineis/nitido.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
 | [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.2 |
-| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.0.1 |
+| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.0.2 |
 
 ---
 
@@ -1628,6 +1628,15 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.23.2 — 2026-12-10
+
+**Cartão do total vendido com mais detalhes.** (1.23.2 é a versão da pasta; `operacional.html` 1.0.2. Os demais arquivos não mudam.)
+
+- O cartão azul do total deixa de ficar vazio: abaixo do valor, que continua grande e sempre inteiro, aparecem o **pico de vendas** (hora, valor e quantidade de vendas, com um minigráfico por hora que destaca a barra do pico), a **composição por tipo de documento** (barra segmentada com valor e percentual de cada tipo) e a **primeira e a última venda** do período.
+- Os detalhes são calculados da própria lista filtrada, acompanham os filtros e somem quando não há vendas.
+- Em telas baixas os detalhes se recolhem por etapas (a legenda e a linha de primeira e última venda primeiro; depois o pico e a barra), para o valor do total nunca ser coberto.
+- O valor do total passa a ter tamanho máximo de 60 px e os indicadores ganham altura mínima proporcional à tela.
 
 ### 1.23.1 — 2026-12-10
 

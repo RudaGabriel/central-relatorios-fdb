@@ -275,6 +275,7 @@ test("painel Cockpit operacional: navegação em dock ou painel lateral, ações
     for (const k of ["todos", "Gerencial", "NFC-e", "NF-e"]) assert.ok(op.includes('data-tipo="' + k + '"'), "botão de documento filtra pelo atributo data-tipo: " + k);
     assert.ok(op.includes("fdb_oper_grupos") && op.includes("aria-expanded"), "grupos do painel lateral expansíveis, com a escolha guardada");
     assert.ok(op.includes("fdb_oper_dock") && op.includes("dkMin"), "dock minimizável com preferência guardada");
+    assert.ok(op.includes("function extras()") && op.includes("Pico de vendas") && op.includes("Detalhes do total vendido"), "cartão do total com pico de vendas, composição por tipo e primeira e última venda");
     assert.ok(op.includes("data-dica") && !op.includes('setAttribute("data-tip"'), "não reutiliza o atributo data-tip do painel.js");
     // Catálogo: o painel consta com cores de miniatura completas.
     const cat = JSON.parse(ler("temas.json")), p = cat.paineis.find((x) => x.id === "operacional");

@@ -35,7 +35,7 @@ Versões em uso hoje:
 | [`paineis/vidro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
 | [`paineis/nitido.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
 | [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.2 |
-| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.0.3 |
+| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.0.4 |
 
 ---
 
@@ -1628,6 +1628,15 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.23.4 — 2026-12-10
+
+**Menos espaços vazios no Cockpit operacional.** (1.23.4 é a versão da pasta; `operacional.html` 1.0.4. Os demais arquivos não mudam.)
+
+- **Ao lado do total vendido** (telas largas): painel de ritmo com a última hora de vendas, o intervalo médio entre vendas e a maior pausa. O valor do total se ajusta para nunca ser coberto.
+- **Rodapé em cada indicador** (telas largas e altas): ticket médio (menor venda e mediana), itens (maior venda em itens e vendas de 1 item), maior venda (parte do total e segunda maior), média por hora (horas com venda e hora mais fraca), última venda (venda anterior e intervalo) e documento fiscal (vendas com e sem nota).
+- **Tabela de vendas:** a coluna *Cliente / natureza* some quando todas as linhas estão vazias (o espaço vai para os itens); *Hora*, *Tipo*, *Nº*, *Cx* e *Cliente* ficam centralizados; a coluna *Tipo* é mais larga (a etiqueta *NFC-e* não é mais cortada); *Desc.*, *Pagamento* e *Total* ficam mais próximas.
+- **Conversões em nota fiscal:** o cartão mantém o tamanho e, sem nenhuma conversão registrada, mostra a situação real das gerenciais: valor com e sem nota fiscal (barra e percentuais) e as maiores gerenciais ainda sem nota. Tudo vem do banco; nada é inventado.
 
 ### 1.23.3 — 2026-12-10
 

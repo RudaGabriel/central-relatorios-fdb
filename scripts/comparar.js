@@ -81,13 +81,13 @@ function normalizar(texto, versoes) {
 // Descreve a primeira diferença entre dois textos, com um pedaço de cada lado.
 function primeiraDiferenca(a, b) {
     const la = a.split("\n"), lb = b.split("\n");
+    let primeira = -1, total = 0;
     for (let i = 0; i < Math.max(la.length, lb.length); i++) {
-        if (la[i] !== lb[i]) {
-            const corte = t => JSON.stringify(String(t === undefined ? "(fim do arquivo)" : t).slice(0, 160));
-            return "linha " + (i + 1) + ":\n    antes : " + corte(la[i]) + "\n    agora : " + corte(lb[i]);
-        }
+        if (la[i] !== lb[i]) { total++; if (primeira < 0) primeira = i; }
     }
-    return "tamanhos diferentes";
+    if (primeira < 0) return "tamanhos diferentes";
+    const corte = t => JSON.stringify(String(t === undefined ? "(fim do arquivo)" : t).slice(0, 160));
+    return "linha " + (primeira + 1) + " (" + total + " linha(s) diferem no total; " + la.length + " antes e " + lb.length + " agora):\n    antes : " + corte(la[primeira]) + "\n    agora : " + corte(lb[primeira]);
 }
 
 async function buscar(base, rota) {

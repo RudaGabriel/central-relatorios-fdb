@@ -122,3 +122,22 @@ test("contrato: sem relatorio/script o servidor avisa no log e os painéis segue
         assert.match(log, /AVISO: não foi possível ler relatorio\/script/, "o servidor deveria avisar no log");
     } finally { srv.parar(); }
 });
+
+test("contrato: cada arquivo de relatorio/script tem nome NN-nome.js, cabeçalho com @version, sintaxe válida e trechos da busca fechados nele", () => {
+    const pasta = path.join(RAIZ_PROJETO, "relatorio", "script");
+    const todos = fs.readdirSync(pasta);
+    const nomes = todos.filter(n => /^\d{2}-[a-z0-9-]+\.js$/.test(n));
+    assert.deepStrictEqual(todos.filter(n => !nomes.includes(n)), [], "arquivos fora do padrão NN-nome.js (o gerador e o servidor os ignoram)");
+    assert.ok(nomes.length >= 2, "o script do relatório deveria estar dividido em módulos");
+    assert.strictEqual(new Set(nomes.map(n => n.slice(0, 2))).size, nomes.length, "prefixos numéricos repetidos (a ordem ficaria ambígua)");
+    let abertos = 0;
+    for (const n of nomes.slice().sort()) {
+        const txt = fs.readFileSync(path.join(pasta, n), "utf8");
+        assert.match(txt.slice(0, 600), /^\/\*[\s\S]*@version \d+\.\d+\.\d+/, n + ": sem cabeçalho com @version");
+        try { new vm.Script(txt, { filename: n }); } catch (e) { assert.fail(n + ": erro de sintaxe: " + e.message); }
+        const a = (txt.match(/\/\* ==BUSCA-COMUM==/g) || []).length, f = (txt.match(/\/\* ==\/BUSCA-COMUM== \*\//g) || []).length;
+        assert.strictEqual(a, f, n + ": trecho da busca aberto e não fechado no mesmo arquivo (" + a + " aberturas, " + f + " fechamentos)");
+        abertos += a;
+    }
+    assert.ok(abertos >= 4, "trechos da busca esperados em relatorio/script: " + abertos);
+});

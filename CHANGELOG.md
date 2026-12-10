@@ -25,7 +25,7 @@ Versões em uso hoje:
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
 | [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.0.0 |
 | [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.0.0 |
-| [`relatorio/script/00-cliente.js`](#relatorio-pasta-do-relatório-clássico) | 1.0.0 |
+| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (22 arquivos) | 1.0.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.1 |
 | [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.4 |
@@ -1717,11 +1717,17 @@ Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cad
 
 - `estilo.css`: todo o CSS do relatório (temas, tabelas, janelas, impressão e celular).
 - `pagina.html`: o HTML fixo (cabeçalho, barras, tabelas e janelas), com marcadores `{{NOME}}` que o gerador preenche.
-- `script/`: o script do navegador, em arquivos `NN-nome.js` (juntados em ordem de nome), com marcadores `__GERADOR_NOME__`.
+- `script/`: o script do navegador, em módulos por assunto `NN-nome.js` (juntados em ordem de nome), com marcadores `__GERADOR_NOME__`.
+
+### 1.2.0 — 2026-12-10
+
+**Script dividido em módulos por assunto.** O `script/00-cliente.js` vira 22 arquivos `NN-nome.js` (base, temas, opções da tela, busca, descontos, proibidos, duplicatas, preferências, cópia, renderização, painéis, recarga, ajuda, botões, atualização no lugar, atalhos, QR code, configurações, recarga sem piscar e auto-teste), todos 1.0.0 e cada um com sintaxe válida por conta própria; juntos, na ordem do nome, dão exatamente o script de antes (conferido com `npm run comparar`).
+
+- Única diferença na página gerada: um comentário do script que dizia "no `<style>`" passa a dizer "em relatorio/estilo.css" (o estilo saiu do código na versão 1.0.0 da pasta).
 
 ### 1.1.0 — 2026-12-10
 
-**Script do navegador.** Nova subpasta `script/` com os arquivos `NN-nome.js` do script do relatório (hoje `00-cliente.js` 1.0.0, tirado do `gerar-relatorio-html.js` 3.44.0 sem nenhuma alteração). Os arquivos são juntados em ordem de nome; o servidor lê os mesmos arquivos para os trechos da busca dos painéis. `estilo.css` e `pagina.html` não mudam.
+**Script do navegador.** Nova subpasta `script/` com os arquivos `NN-nome.js` do script do relatório (na época `00-cliente.js` 1.0.0, tirado do `gerar-relatorio-html.js` 3.44.0 sem nenhuma alteração). Os arquivos são juntados em ordem de nome; o servidor lê os mesmos arquivos para os trechos da busca dos painéis. `estilo.css` e `pagina.html` não mudam.
 
 ### 1.0.0 — 2026-12-10
 

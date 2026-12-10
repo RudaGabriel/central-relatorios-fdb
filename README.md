@@ -13,9 +13,9 @@
 
 <p align="center">
   <img alt="servidor: v2.41.1" src="https://img.shields.io/badge/servidor-v2.41.1-2563EB?style=flat">
-  <img alt="gerador: v3.45.0" src="https://img.shields.io/badge/gerador-v3.45.0-2563EB?style=flat">
+  <img alt="gerador: v3.46.0" src="https://img.shields.io/badge/gerador-v3.46.0-2563EB?style=flat">
   <img alt="bandeja: v1.9.3" src="https://img.shields.io/badge/bandeja-v1.9.3-2563EB?style=flat">
-  <img alt="testes: 66 passando" src="https://img.shields.io/badge/testes-66%20passando-22C55E?style=flat">
+  <img alt="testes: 67 passando" src="https://img.shields.io/badge/testes-67%20passando-22C55E?style=flat">
   <img alt="plataforma: Windows 10 | 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4?style=flat">
   <img alt="banco: somente leitura" src="https://img.shields.io/badge/banco-somente%20leitura-DC2626?style=flat">
   <a href="LICENSE"><img alt="licença: proprietária" src="https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-6B7280?style=flat"></a>
@@ -170,7 +170,7 @@ Para saber quando um vendedor deu mais desconto do que o permitido, você define
 
 Como o desconto de cada item é calculado: o PDV guarda o desconto numa linha própria. A linha logo abaixo de um item vale para **esse** item; a linha no fim da venda (com 2 ou mais itens) vale para **todos**, na mesma proporção. O percentual é o desconto dividido pelo valor do item sem desconto; **exatamente no limite é permitido**.
 
-> Os grupos de produto são lidos do banco só com consulta de leitura. Se o seu banco não informar os grupos, a lista fica vazia: o campo passa a ser de texto e você informa as palavras que aparecem na descrição dos itens do grupo (por exemplo, `racao, petisco`). Quando há limites configurados e algum item fica sem grupo (banco sem a coluna do grupo, produto não cadastrado ou falha de leitura), o sistema avisa no auto-teste e no `relatorio.log`; esses itens só são alcançados pelas palavras da descrição do grupo. Veja também [Solução de problemas](#problemas).
+> Os grupos de produto são lidos do banco só com consulta de leitura: o sistema procura na tabela de produtos a coluna do grupo (pelo nome, também variações como categoria, departamento, seção, setor ou família) e, se ela guardar só códigos, procura a tabela com os nomes (grupos, categorias etc.). Se o seu banco não informar os grupos, a lista fica vazia, a janela explica o motivo e mostra as colunas e tabelas parecidas que encontrou, e o campo passa a ser de texto: você informa as palavras que aparecem na descrição dos itens do grupo (por exemplo, `racao, petisco`). Quando há limites configurados e algum item fica sem grupo (banco sem a coluna do grupo, produto não cadastrado ou falha de leitura), o sistema avisa no auto-teste e no `relatorio.log`; esses itens só são alcançados pelas palavras da descrição do grupo. Veja também [Solução de problemas](#problemas).
 
 <a id="busca"></a>
 ## Busca e filtros
@@ -440,7 +440,7 @@ Tudo vai para o **`relatorio.log`**, na pasta do sistema, no formato `[DD-MM-AAA
 | `[DEBUG]` · `[SISTEMA]` | Detalhes (com `"logDebug": true`) · demais mensagens |
 
 ```
-[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.41.1 | Gerador v3.45.0
+[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.41.1 | Gerador v3.46.0
 [07-10-2026] [08:00:06] [BANCO] Índices: NFCE.DATA, PAGAMENT.DATA — ok (consultas rápidas).
 [07-10-2026] [12:43:31] [VENDAS] FastPoll: Gerencial: vendas 30 → 31 (↑ +1) ... → regerando.
 ```
@@ -547,7 +547,7 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 | "Erro ao gerar relatório — Falha ao iniciar node … ENOENT" | O Node.js foi atualizado com o servidor ligado. O servidor localiza o Node novamente e tenta outra vez; se ainda aparecer, use *Reiniciar servidor* na bandeja ou execute o instalador |
 | O sistema não inicia com o Windows | Abra o sistema uma vez e, depois de 30 segundos, procure no `relatorio.log` as linhas `[TRAY] Inicializacao automatica:`. Elas mostram a tarefa encontrada e o motivo (tarefa de outro usuário, de outra pasta, desabilitada ou nenhuma). Em todos os casos, execute `instalar-na-inicializacao.bat` novamente **nesta pasta** e veja a linha `[INSTALL] Usuario da tarefa:` |
 | O servidor reinicia a todo momento | Veja no `relatorio.log` as linhas `[TRAY]`: "demorou a responder" (máquina sobrecarregada; o servidor só é reiniciado após cerca de 60 s sem resposta) ou "o processo do servidor terminou (código de saída …)" (as linhas `[SERVIDOR]` logo antes mostram o motivo) |
-| Em Descontos por grupo a lista de grupos está vazia (o campo pede o nome e as palavras) | O banco não informou os grupos de produto: confira no `relatorio.log` a linha `AVISO GRUPOS`. O sistema procura a coluna do grupo na tabela de produtos (`GRUPO`, `GRUPOPRODUTO`, `GRUPO_PRODUTO`, `CATEGORIA`, `DEPARTAMENTO`, `SECAO` ou `SETOR`). Enquanto isso, informe o nome do grupo e as palavras da descrição dos itens |
+| Em Descontos por grupo a lista de grupos está vazia (o campo pede o nome e as palavras) | O banco não informou os grupos de produto: confira no `relatorio.log` a linha `AVISO GRUPOS`. O sistema procura a coluna do grupo na tabela de produtos (`GRUPO`, `GRUPOPRODUTO`, `GRUPO_PRODUTO`, `NOMEGRUPO`, `CATEGORIA`, `DEPARTAMENTO`, `SECAO`, `SETOR`, `FAMILIA`, `SUBGRUPO` ou qualquer coluna de nome parecido) e, quando ela guarda só números, a tabela com os nomes. A própria janela mostra o motivo e as colunas e tabelas parecidas que o sistema viu; se a sua tabela de grupos tiver outro nome, envie essa informação para o ajuste. Enquanto isso, informe o nome do grupo e as palavras da descrição dos itens |
 | O botão Descontos não aparece | Ele só aparece quando há venda com item acima do limite. Confira se há limites salvos em Configurações e se os itens da venda têm desconto (a linha de desconto do PDV) |
 | Relatório de período longo não termina | Aumente `spawnTimeoutMs` (até 600000) |
 | Qualquer outro problema | O `relatorio.log` registra erros, avisos e a versão em uso |
@@ -575,14 +575,14 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 Os testes rodam **sem Firebird real**: um banco simulado em `test/mock-firebird` responde às consultas.
 
 ```bash
-npm test          # 66 testes (Node.js 22 ou superior)
+npm test          # 67 testes (Node.js 22 ou superior)
 npm run lint      # verificação estática, sem dependências
 npm run layout    # confere alinhamento e encaixe em 25 tamanhos de tela (celular, tablet e computador)
 npm run comparar  # compara o relatório e as páginas gerados agora com os de outra versão do projeto (padrão: a main do GitHub); serve de prova nas mudanças que só reorganizam o código
 npm run capturas  # refaz as imagens deste README com dados fictícios (requer o Playwright: npm install --no-save playwright && npx playwright install chromium)
 ```
 
-- **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso`, `contrato` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 66 testes cobrem a garantia de somente leitura, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip, o PIN de acesso, a recusa de requisições de outros sites, do ícone que não seja imagem de períodos acima de 366 dias o teto de consultas simultâneas dos itens da venda e os níveis de acesso pelo Tailscale, os painéis de tela única, o botão Atualizar (hoje e período), o detalhe da venda no celular, o layout do tablet na horizontal os limites de desconto por grupo (análise, grupos lidos do banco, aviso de itens sem grupo e validação) e o contrato entre o servidor e o gerador (versão, lista de temas, busca dos painéis e sintaxe de todos os scripts entregues ao navegador). Alguns testes de horário são pulados de propósito logo depois da meia-noite.
+- **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso`, `contrato` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 67 testes cobrem a garantia de somente leitura, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip, o PIN de acesso, a recusa de requisições de outros sites, do ícone que não seja imagem de períodos acima de 366 dias o teto de consultas simultâneas dos itens da venda e os níveis de acesso pelo Tailscale, os painéis de tela única, o botão Atualizar (hoje e período), o detalhe da venda no celular, o layout do tablet na horizontal os limites de desconto por grupo (análise, grupos lidos do banco, aviso de itens sem grupo e validação) e o contrato entre o servidor e o gerador (versão, lista de temas, busca dos painéis e sintaxe de todos os scripts entregues ao navegador). Alguns testes de horário são pulados de propósito logo depois da meia-noite.
 - **Lint** (`scripts/lint.js`): sintaxe de todo JavaScript, arquivos do Windows 100% ASCII, CRLF nos `.bat` e `.vbs`, ausência de emojis e nenhum arquivo criado automaticamente pelo sistema (`config.json`, logs, caches, ícones, fotos, chave do PIN) dentro do repositório.
 - **Automação:** a cada envio ao GitHub, o lint e os testes rodam no GitHub Actions (`.github/workflows/testes.yml`).
 - **Histórico:** cada arquivo traz no cabeçalho só a versão atual; o histórico completo fica no [`CHANGELOG.md`](CHANGELOG.md).

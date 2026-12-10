@@ -437,7 +437,7 @@ test("gerador: itens sem grupo de produto geram aviso (auto-teste) quando há li
     // Banco sem a tabela de produtos: avisa também, dizendo o motivo.
     d = dadosDoHtml(gerar(montarPasta(politica, base)));
     const ach2 = d.autoteste.achados.find(a => a.codigo === "ITENS_SEM_GRUPO");
-    assert.ok(ach2 && /não tem coluna de grupo/.test(ach2.msg), "motivo: " + JSON.stringify(ach2));
+    assert.ok(ach2 && /tabela ESTOQUE não foi encontrada/.test(ach2.msg), "motivo: " + JSON.stringify(ach2));
     // Todos com grupo, ou sem limites configurados: nenhum aviso.
     d = dadosDoHtml(gerar(montarPasta(politica, Object.assign({ estoque: [{ codigo: "123", grupo: "Rações" }, { codigo: "555", grupo: "Brinquedos" }] }, base))));
     assert.ok(!codigos(d).includes("ITENS_SEM_GRUPO"));
@@ -467,4 +467,29 @@ test("gerador: grupos de produto vêm do banco (lista e grupo de cada item); sem
     // Acento em coluna sem charset (bytes) sai certo.
     d = dadosDoHtml(gerar(montarPasta(politica, Object.assign({ estoque: [{ codigo: "123", grupo: "Ração Úmida" }] }, base))));
     assert.deepStrictEqual(d.gruposProduto, ["Ração Úmida"]);
+});
+
+test("gerador: grupos de produto — outra coluna de grupo, código numérico com tabela de nomes e diagnóstico quando nada é encontrado", () => {
+    const base = { nfce: [{ numero: "101", hora: "10:00:00", total: 100 }],
+        alt: [{ pedido: "101", desc: "RACAO PREMIUM", qtd: 1, total: 250, codigo: "00123" }, { pedido: "101", desc: "BRINQUEDO", qtd: 1, total: 30, codigo: "555" }] };
+    const politica = { limitesDesconto: { padraoPct: null, grupos: [{ nome: "Rações", maxPct: 10 }] } };
+    // 1) Coluna com outro nome (FAMILIA): o gerador a reconhece pelo nome parecido.
+    let d = dadosDoHtml(gerar(montarPasta(politica, Object.assign({ estoqueColunas: ["CODIGO", "DESCRICAO", "FAMILIA"],
+        estoque: [{ codigo: "123", grupo: "Rações" }, { codigo: "555", grupo: "Brinquedos" }] }, base))));
+    assert.deepStrictEqual(d.gruposProduto, ["Brinquedos", "Rações"]); assert.strictEqual(d.gruposDiag, null, "sem diagnóstico quando há grupos");
+    assert.ok(d.vendas[0].itensDetalhe.some(i => i.grupo === "Rações"), "grupo do item achado pela coluna FAMILIA");
+    // 2) Coluna só com códigos (IDGRUPO) e tabela GRUPOS com os nomes: a lista e o grupo dos itens saem com os nomes.
+    d = dadosDoHtml(gerar(montarPasta(politica, Object.assign({ estoqueColunas: ["CODIGO", "DESCRICAO", "IDGRUPO"],
+        estoque: [{ codigo: "123", grupo: "7" }, { codigo: "555", grupo: "8" }],
+        tabelasExtras: { GRUPOS: { colunas: ["ID", "NOME"], linhas: [{ k: 7, n: "Rações" }, { k: 8, n: "Brinquedos" }] } } }, base))));
+    assert.deepStrictEqual(d.gruposProduto, ["Brinquedos", "Rações"]);
+    assert.ok(d.vendas[0].itensDetalhe.some(i => i.grupo === "Rações"), "o grupo do item vem pelo nome, não pelo código");
+    // 3) Códigos sem tabela de nomes: a lista fica vazia (não mostra números) e o diagnóstico explica e cita as colunas parecidas.
+    d = dadosDoHtml(gerar(montarPasta(politica, Object.assign({ estoqueColunas: ["CODIGO", "DESCRICAO", "IDGRUPO"],
+        estoque: [{ codigo: "123", grupo: "7" }] }, base))));
+    assert.deepStrictEqual(d.gruposProduto, []);
+    assert.ok(d.gruposDiag && /códigos numéricos/.test(d.gruposDiag.motivo) && d.gruposDiag.colunas.includes("IDGRUPO"), JSON.stringify(d.gruposDiag));
+    // 4) Sem nenhuma coluna parecida com grupo: o diagnóstico diz isso.
+    d = dadosDoHtml(gerar(montarPasta(politica, Object.assign({ estoqueColunas: ["CODIGO", "DESCRICAO"], estoque: [{ codigo: "123", grupo: "Rações" }] }, base))));
+    assert.deepStrictEqual(d.gruposProduto, []); assert.match(d.gruposDiag.motivo, /não tem coluna de grupo/);
 });

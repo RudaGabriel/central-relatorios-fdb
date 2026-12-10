@@ -8,7 +8,7 @@ Versões em uso hoje:
 | Arquivo | Versão |
 |---|---|
 | [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.41.1 |
-| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.45.0 |
+| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.46.0 |
 | [`api.ps1`](#apips1) | 1.8.2 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.3 |
 | [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.2 |
@@ -25,10 +25,10 @@ Versões em uso hoje:
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
 | [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.0.0 |
 | [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.0.0 |
-| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (22 arquivos) | 1.0.0 |
+| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (22 arquivos; `20-descontos-analise.js` e `92-configuracoes.js` em 1.1.0, os demais em 1.0.0) | 1.0.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.1 |
-| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.4 |
+| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.5 |
 | [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.3 |
 | [`paineis/comum.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
 | [`paineis/corpo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.1 |
@@ -516,6 +516,15 @@ Antes o servidor gravava o número cru do banco ("061449") e o gerador "61449" �
 ## `gerar-relatorio-html.js`
 
 Gerador do relatório.
+
+### 3.46.0 — 2026-12-10
+
+**Grupos de produto vindos do banco.** Em Descontos por grupo, a lista de escolha passa a mostrar as categorias que o banco devolve, em vez de exigir que o grupo seja digitado.
+
+- Reconhece outras colunas de grupo na tabela de produtos (`NOMEGRUPO`, `CATEGORIA`, `DEPARTAMENTO`, `SECAO`, `SETOR`, `FAMILIA`, `SUBGRUPO` e, na falta delas, qualquer coluna de nome parecido).
+- Quando a coluna guarda só códigos numéricos, procura a tabela com os nomes e traduz tanto a lista quanto o grupo de cada item. Sem a tabela de nomes, a lista fica vazia (nunca mostra números).
+- Com a lista vazia, informa o motivo e as colunas e tabelas parecidas que encontrou (`gruposDiag` nos dados), exibido na janela de configurações.
+- Somente consultas de leitura (`SELECT`), como antes.
 
 ### 3.45.0 — 2026-12-10
 
@@ -1719,6 +1728,10 @@ Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cad
 - `pagina.html`: o HTML fixo (cabeçalho, barras, tabelas e janelas), com marcadores `{{NOME}}` que o gerador preenche.
 - `script/`: o script do navegador, em módulos por assunto `NN-nome.js` (juntados em ordem de nome), com marcadores `__GERADOR_NOME__`.
 
+### 1.3.0 — 2026-12-10
+
+**Descontos por grupo.** `script/20-descontos-analise.js` e `script/92-configuracoes.js` (1.1.0) exibem, no editor sem lista, o motivo de o banco não ter devolvido os grupos e as colunas e tabelas parecidas. Os demais módulos não mudam.
+
 ### 1.2.0 — 2026-12-10
 
 **Script dividido em módulos por assunto.** O `script/00-cliente.js` vira 22 arquivos `NN-nome.js` (base, temas, opções da tela, busca, descontos, proibidos, duplicatas, preferências, cópia, renderização, painéis, recarga, ajuda, botões, atualização no lugar, atalhos, QR code, configurações, recarga sem piscar e auto-teste), todos 1.0.0 e cada um com sintaxe válida por conta própria; juntos, na ordem do nome, dão exatamente o script de antes (conferido com `npm run comparar`).
@@ -1743,6 +1756,10 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.23.10 — 2026-12-10
+
+**Descontos por grupo.** (1.23.10 é a versão da pasta; `painel.js` 1.11.5.) O editor de descontos dos painéis recebe o diagnóstico dos grupos de produto e informa o motivo quando o banco não devolve a lista. Os demais arquivos não mudam.
 
 ### 1.23.9 — 2026-12-10
 

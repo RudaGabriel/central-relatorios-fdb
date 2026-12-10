@@ -99,8 +99,21 @@ function query(sql, params, cb) {
             // ESTOQUE (produtos): estado.estoque = [{ codigo, grupo }] (sem ele, a tabela "não existe").
             // estado.estoqueFalha=true: a consulta do grupo dos itens é recusada (a geração deve seguir).
             // Colunas de uma tabela: só ESTOQUE tem esquema simulado; as demais tabelas voltam sem colunas (como se não existissem).
-            if (/rdb\$relation_fields rf/i.test(s))
-                return cb(null, params[0] === "ESTOQUE" && st.estoque ? ["CODIGO", "DESCRICAO", "GRUPO"].map(c => ({ C: c })) : []);
+            // estado.estoqueColunas = ["CODIGO", ...]: colunas de ESTOQUE diferentes das padrão (testa outros nomes de coluna de grupo).
+            // estado.tabelasExtras = { NOME: { colunas: [...], linhas: [{ k, n }] } }: tabelas de apoio (nomes dos grupos por código).
+            if (/rdb\$relation_fields rf/i.test(s)) {
+                if (st.tabelasExtras && st.tabelasExtras[params[0]]) return cb(null, st.tabelasExtras[params[0]].colunas.map(c => ({ C: c })));
+                return cb(null, params[0] === "ESTOQUE" && st.estoque ? (st.estoqueColunas || ["CODIGO", "DESCRICAO", "GRUPO"]).map(c => ({ C: c })) : []);
+            }
+            if (/from rdb\$relations/i.test(s))
+                return cb(null, Object.keys(st.tabelasExtras || {}).concat(["ESTOQUE", "NFCE"]).map(t => ({ T: t })));
+            {
+                const mLk = /as LK, .* as LN from (\w+)/i.exec(s);
+                if (mLk) {
+                    const t = st.tabelasExtras && st.tabelasExtras[String(mLk[1]).toUpperCase()];
+                    return cb(t ? null : new Error("Table unknown: " + mLk[1]), t ? t.linhas.map(r => ({ LK: String(r.k), LN: /character set octets/i.test(s) ? Buffer.from(String(r.n), "latin1") : String(r.n) })) : undefined);
+                }
+            }
             if (/select distinct .* as GRP from ESTOQUE/i.test(s)) {
                 if (st.estoqueFalha) return cb(new Error("Table unknown: ESTOQUE"));
                 const _g = v => (/character set octets/i.test(s) ? Buffer.from(String(v), "latin1") : String(v));

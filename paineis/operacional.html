@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- paineis/operacional.html — Central de Relatórios FDB · painel de tela única "Cockpit operacional (visual sóbrio, navegação em dock ou painel lateral e alertas)".
-     @version 1.0.6
-       1.0.6 - 2026-12-10 - Painel lateral com anel de atualização (idade da última leitura), linhas compactas, tela cheia e paleta de comandos (Ctrl+K ou Cmd+K), valendo também na navegação em dock.
+     @version 1.0.7
+       1.0.7 - 2026-12-10 - Rosca em Por tipo e Formas de pagamento em todos os tamanhos: completa, ao lado da lista, quando o cartão tem largura (container query); mini rosca no canto do título em cartões estreitos (notebook).
      Histórico completo das versões: CHANGELOG.md no repositório.
      Montado pelo servidor em /painel/operacional/: o marcador COMUM recebe comum.css + base.css, o
      CORPO recebe corpo.html e o MOTOR recebe painel.js + motor.js. -->
@@ -292,11 +292,16 @@ html[data-modo="escuro"] .kp:not(.kp1):before{filter:brightness(1.15)}
 .don{width:92px;height:92px;border-radius:50%;place-items:center;position:relative;flex:none}
 .don:before{content:"";position:absolute;inset:13px;border-radius:50%;background:var(--card)}
 .don span{position:relative;text-align:center;font:650 12px/1.25 Inter,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}.don small{display:block;font:500 12px/1.2 Inter,"Segoe UI",sans-serif;color:var(--mu)}
-@media (min-width:1800px){html:not([data-nav="lateral"]) :is(.cx-pag,.cx-tipos){display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:16px}html:not([data-nav="lateral"]) :is(.cx-pag,.cx-tipos)>h3{grid-column:1/-1}html:not([data-nav="lateral"]) :is(.cx-pag,.cx-tipos) .don{display:grid;grid-row:2;align-self:start}html:not([data-nav="lateral"]) :is(.cx-pag,.cx-tipos) :is(#pagtos,#tipos){grid-row:2;grid-column:2}html:not([data-nav="lateral"]) :is(.cx-pag,.cx-tipos) .br-b{display:none}}
+/* Rosca em qualquer tamanho: aparece sempre que o cartão tem largura para ela e a lista (container query no próprio cartão); mais estreito, só a lista. */
+:is(.cx-pag,.cx-tipos){container-type:inline-size;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:16px}
+:is(.cx-pag,.cx-tipos)>h3{grid-column:1/-1}:is(.cx-pag,.cx-tipos) :is(#pagtos,#tipos){grid-row:2;grid-column:1/-1}
+/* Cartão estreito (notebook): mini rosca no canto do título, só com as fatias; o total fica nos indicadores. */
+:is(.cx-pag,.cx-tipos){position:relative}
+@media (max-width:820px){body[data-aba="resumo"] .cx-tipos[data-de~="resumo"],body[data-aba="pagtos"] .cx-pag[data-de~="pagtos"]{display:grid!important}}
+@container (max-width:289px){:is(.cx-pag,.cx-tipos) .don{display:block;position:absolute;top:7px;right:14px;width:34px;height:34px}:is(.cx-pag,.cx-tipos) .don:before{inset:9px}:is(.cx-pag,.cx-tipos) .don span{display:none}:is(.cx-pag,.cx-tipos)>h3{padding-right:46px}:is(.cx-pag,.cx-tipos)>h3 em{display:none}}
+@container (min-width:290px){:is(.cx-pag,.cx-tipos) .don{display:grid;grid-row:2;align-self:start}:is(.cx-pag,.cx-tipos) :is(#pagtos,#tipos){grid-column:2}:is(.cx-pag,.cx-tipos) .br-b{display:none}}
 /* Com a rosca, a linha de Por tipo e Formas de pagamento tem a altura do conteúdo; o espaço que sobra vai para as outras listas. */
 @media (min-width:1800px){html:not([data-nav="lateral"]) .grade{grid-template-rows:minmax(0,1fr) auto minmax(0,1fr)}}
-@media (min-width:2050px){html[data-nav="lateral"] :is(.cx-pag,.cx-tipos){display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:16px}html[data-nav="lateral"] :is(.cx-pag,.cx-tipos)>h3{grid-column:1/-1}html[data-nav="lateral"] :is(.cx-pag,.cx-tipos) .don{display:grid;grid-row:2;align-self:start}html[data-nav="lateral"] :is(.cx-pag,.cx-tipos) :is(#pagtos,#tipos){grid-row:2;grid-column:2}html[data-nav="lateral"] :is(.cx-pag,.cx-tipos) .br-b{display:none}}
-@media (max-width:820px){:is(.cx-pag,.cx-tipos){display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:16px}:is(.cx-pag,.cx-tipos)>h3{grid-column:1/-1}:is(.cx-pag,.cx-tipos) .don{display:grid;grid-row:2;align-self:start}:is(.cx-pag,.cx-tipos) :is(#pagtos,#tipos){grid-row:2;grid-column:2}:is(.cx-pag,.cx-tipos) .br-b{display:none}}
 /* Dock somente com ícones: lupa magnética e texto completo ao aproximar o mouse (estilo dock do Windows) */
 .dkTip{position:fixed;z-index:60;left:0;top:0;pointer-events:none;background:#0f1f3d;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:7px 11px;font:600 13px/1.2 Inter,"Segoe UI",sans-serif;white-space:nowrap;box-shadow:0 8px 20px -6px rgba(0,0,0,.5);opacity:0;visibility:hidden;transition:opacity .12s}
 .dkTip.on{opacity:1;visibility:visible}.dkTip b{font-weight:700;color:#9fc4f5;margin-left:6px;font-variant-numeric:tabular-nums}

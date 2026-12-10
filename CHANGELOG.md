@@ -35,7 +35,7 @@ Versões em uso hoje:
 | [`paineis/vidro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
 | [`paineis/nitido.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
 | [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.2 |
-| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.0.6 |
+| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.0.7 |
 
 ---
 
@@ -1644,6 +1644,13 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.23.7 — 2026-12-10
+
+**Rosca em todos os tamanhos.** (1.23.7 é a versão da pasta; `operacional.html` 1.0.7 e o teste. Os demais arquivos não mudam.)
+
+- As roscas de **Por tipo** e **Formas de pagamento** deixam de depender da largura da tela e passam a depender da largura do próprio cartão (container query): com 290 px ou mais de conteúdo, a rosca completa (com o total) fica ao lado da lista e as barras dão lugar a ela; em cartão mais estreito (notebook, com ou sem painel lateral), uma **mini rosca** aparece no canto do título, só com as fatias, e a lista de barras continua inteira.
+- No celular, a rosca segue na aba Pagamentos e na aba Resumo.
 
 ### 1.23.6 — 2026-12-10
 

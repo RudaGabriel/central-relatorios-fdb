@@ -7,7 +7,7 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.38.0 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.39.0 |
 | [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.43.5 |
 | [`api.ps1`](#apips1) | 1.8.1 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.2 |
@@ -42,6 +42,14 @@ Versões em uso hoje:
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.39.0 — 2026-12-10
+
+- **Dispositivo do próprio computador:** o servidor passa a reconhecer os endereços atuais das placas de rede da máquina (lidos do sistema, com cache de 15 s), e não só o endereço registrado na inicialização; trocas de IP e do endereço do Tailscale deixam de tratar o próprio computador como outro dispositivo.
+- **PIN:** o endereço de retorno após o PIN rejeita caracteres de controle; há um limite global de 60 tentativas erradas por janela (resposta 429), que impede contornar o limite por IP com muitos endereços; ao exceder 1.000 registros, só os 200 mais antigos são descartados (antes, todos).
+- **Atualização do dia:** `/atualizar` não apaga o relatório de hoje enquanto ele está sendo gerado ou interrompido.
+- **Período:** o intervalo máximo é de 366 dias em `/periodo` (resposta 400 com mensagem) e em `/atualizar` (volta para `/periodo`).
+- Testes novos em `test/acesso.test.js` (período acima do limite e retorno com caractere de controle).
 
 ### 2.38.0 — 2026-12-10
 

@@ -98,8 +98,9 @@ function query(sql, params, cb) {
                 return cb(null, ["DATA", "PEDIDO", "CAIXA", "DESCRICAO", "QUANTIDADE", "TOTAL", "ITEM"].concat((st.alt || []).some(r => r.codigo !== undefined) ? ["CODIGO"] : []).map(c => ({ C: c })));
             // ESTOQUE (produtos): estado.estoque = [{ codigo, grupo }] (sem ele, a tabela "não existe").
             // estado.estoqueFalha=true: a consulta do grupo dos itens é recusada (a geração deve seguir).
-            if (/rdb\$relation_fields rf/i.test(s) && params[0] === "ESTOQUE")
-                return cb(null, st.estoque ? ["CODIGO", "DESCRICAO", "GRUPO"].map(c => ({ C: c })) : []);
+            // Colunas de uma tabela: só ESTOQUE tem esquema simulado; as demais tabelas voltam sem colunas (como se não existissem).
+            if (/rdb\$relation_fields rf/i.test(s))
+                return cb(null, params[0] === "ESTOQUE" && st.estoque ? ["CODIGO", "DESCRICAO", "GRUPO"].map(c => ({ C: c })) : []);
             if (/select distinct .* as GRP from ESTOQUE/i.test(s)) {
                 if (st.estoqueFalha) return cb(new Error("Table unknown: ESTOQUE"));
                 const _g = v => (/character set octets/i.test(s) ? Buffer.from(String(v), "latin1") : String(v));
@@ -109,7 +110,7 @@ function query(sql, params, cb) {
                 if (st.estoqueFalha) return cb(new Error("Table unknown: ESTOQUE"));
                 registrar("ESTOQUE " + JSON.stringify(params));
                 const _g = v => (/character set octets/i.test(s) ? Buffer.from(String(v), "latin1") : String(v));
-                return cb(null, (st.estoque || []).filter(r => params.some(c => String(r.codigo).replace(/^0+(?=\d)/, "") === String(c))).map(r => ({ COD: String(r.codigo), GRP: _g(r.grupo) })));
+                return cb(null, (st.estoque || []).filter(r => params.some(c => String(r.codigo) === String(c))).map(r => ({ COD: String(r.codigo), GRP: _g(r.grupo) })));
             }
             if (/from ALTERACA where DATA between/i.test(s))
                 return cb(null, (st.alt || []).map(r => ({
@@ -145,6 +146,7 @@ function query(sql, params, cb) {
                 }));
                 return st.atrasoGeracaoMs ? setTimeout(() => cb(null, _resp), st.atrasoGeracaoMs) : cb(null, _resp);
             }
+            registrar("SQL_DESCONHECIDO " + s.replace(/\s+/g, " ").slice(0, 160));   // o mock não conhece esta consulta: devolve vazio, mas deixa rastro
             return cb(null, []);
         } catch (e) { cb(e); }
     });

@@ -1,11 +1,11 @@
 /**
  * gerar-relatorio-html.js
- * @version 3.43.4
+ * @version 3.43.5
  * @author Ruda Gabriel
  * @description Gerador de relatório HTML (subprocesso spawnado pelo servidor). SOMENTE LEITURA.
  * @changelog (único, exclusivo desta versão — sem acumular histórico de versões anteriores)
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   3.43.4 - 2026-12-10 - Acessibilidade: contraste mínimo de 4,5:1 nos textos e nos temas, foco visível por teclado, título principal e regiões nomeadas, e descrição da página.
+ *   3.43.5 - 2026-12-10 - Descontos: a janela do relatório clássico identifica a venda por chave estável e se redesenha quando a lista é atualizada no lugar (antes abria outra venda); itens sem grupo de produto geram aviso no log e no auto-teste.
  */
 
 (function() {
@@ -13,7 +13,7 @@
     // Embutida no HTML gerado (comentário + atributo data-*) para rastreabilidade:
     // suporte técnico consegue identificar qual versão do script gerou um relatório
     // específico sem precisar abrir o gerar-relatorio-html.js.
-    const SCRIPT_VERSION = "3.43.4";
+    const SCRIPT_VERSION = "3.43.5";
     // Lista-mestra dos temas. id = valor de data-theme no HTML e de "fdb_theme" salvo no navegador;
     // ordem = ordem no menu e no "próximo tema". O CSS de cada id é o bloco [data-theme="id"] do <style>
     // (variáveis) mais, nos temas de estilo, as regras html[data-theme="id"] (forma: cantos, bordas,
@@ -371,6 +371,7 @@
         const porVendedor = Array.isArray(ctx.vendTotaisDia) ? ctx.vendTotaisDia : [];
         const dup = ctx.duplicatas || {};
         const falhasLeitura = Array.isArray(ctx.falhasLeitura) ? ctx.falhasLeitura : [];
+        const semGrupo = ctx.semGrupo || { itens: 0, semGrupo: 0, motivo: "" };
         const nfeRejeitadas = Array.isArray(ctx.nfeRejeitadas) ? ctx.nfeRejeitadas : [];
         const dedupAmbiguos = Array.isArray(ctx.dedupAmbiguos) ? ctx.dedupAmbiguos : [];
         const dedupFundidas = Array.isArray(ctx.dedupFundidas) ? ctx.dedupFundidas : [];
@@ -382,6 +383,10 @@
             for (const f of falhasLeitura) {
                 alertar("critico", "LEITURA_FALHOU", "Falha ao ler " + f.fonte + " (" + f.detalhe + "): parte das vendas pode estar faltando e o total do dia pode estar abaixo do real.");
             }
+
+            // 1b) Itens sem grupo de produto: o controle de desconto por grupo não os alcança.
+            verificar(!(semGrupo.semGrupo > 0), "aviso", "ITENS_SEM_GRUPO",
+                semGrupo.semGrupo + " de " + semGrupo.itens + " item(ns) sem grupo de produto" + (semGrupo.motivo ? " (" + semGrupo.motivo + ")" : "") + ": o limite por grupo só os alcança pelas palavras da descrição cadastradas em cada grupo.");
 
             // 2) Valores e totais que precisam fechar.
             const invalidas = linhas.filter((l) => !Number.isFinite(Number(l.total)) || Number(l.total) <= 0);
@@ -1036,6 +1041,7 @@
 			// Alimentam o auto-teste (executarAutoTeste) com o que a geração vê e o resultado final não mostra.
 			const _nfeRejeitadas = [];  // NF-e rejeitadas pela SEFAZ deixadas de fora
 			const _falhasLeitura = [];  // leituras do banco que falharam sem derrubar a geração
+			const _semGrupo = { itens: 0, semGrupo: 0, motivo: "" };  // v3.43.5: itens sem grupo de produto (limites de desconto não valem para eles)
 			const _dedupAmbiguos = [];  // grupos de NF-e de mesmo valor/data mantidos separados
 			const _dedupFundidas = [];   // NF-e fundidas por virem das duas tabelas com números diferentes
 
@@ -1787,9 +1793,12 @@
 			//    (consulta só dos códigos que aparecem nas vendas, em lotes, pela chave da tabela de produtos).
 			// Banco sem a tabela ou sem a coluna de grupo: a lista sai vazia e o relatório segue igual.
 			let gruposProduto = [];
+			let _motivoSemGrupo = "";
 			try {
 				const _camEst = await camposTabela("ESTOQUE");
 				const _campoGrp = ["GRUPO", "GRUPOPRODUTO", "GRUPO_PRODUTO", "CATEGORIA", "DEPARTAMENTO", "SECAO", "SETOR"].find(c => _camEst.has(c));
+				if (!_campoGrp) _motivoSemGrupo = "a tabela ESTOQUE não tem coluna de grupo de produto";
+				else if (!_camEst.has("CODIGO")) _motivoSemGrupo = "a tabela ESTOQUE não tem a coluna CODIGO para ligar o item ao grupo";
 				if (_campoGrp) {
 					const _selGrp = _txt("trim(" + _campoGrp + ")", 80);
 					const _rGrp = await query(db, `select distinct ${_selGrp} as GRP from ESTOQUE where ${_campoGrp} is not null`, []);
@@ -1817,7 +1826,14 @@
 						for (const lista of altItensMap.values()) for (const it of lista) { const g = it.cod ? _porCodigo.get(_normCod(it.cod)) : null; if (g) it.grupo = g; }
 					}
 				}
-			} catch (eGrp) { console.log("AVISO GRUPOS: " + (eGrp && eGrp.message || eGrp)); }
+			} catch (eGrp) { console.log("AVISO GRUPOS: " + (eGrp && eGrp.message || eGrp)); _motivoSemGrupo = "a leitura dos grupos de produto falhou (" + String(eGrp && eGrp.message || eGrp).slice(0, 120) + ")"; }
+			// v3.43.5: com limites de desconto configurados, conta os itens que ficaram sem grupo e avisa (log e auto-teste),
+			// em vez de simplesmente não alertar nenhum desconto desses itens.
+			if (cfgLimitesDesconto.grupos.length) {
+				for (const lista of altItensMap.values()) for (const it of lista) { _semGrupo.itens++; if (!it.grupo) _semGrupo.semGrupo++; }
+				_semGrupo.motivo = _motivoSemGrupo;
+				if (_semGrupo.semGrupo > 0) console.log("AVISO GRUPOS: " + _semGrupo.semGrupo + " de " + _semGrupo.itens + " item(ns) ficaram sem grupo de produto" + (_motivoSemGrupo ? " (" + _motivoSemGrupo + ")" : "") + "; o limite por grupo só os alcança pelas palavras da descrição cadastradas em cada grupo.");
+			}
 			for (const lista of altItensMap.values()) for (const it of lista) delete it.cod;   // o código não vai para o relatório
 
 			// ── DEDUPLICAÇÃO NF-e ──────────────────────────────────────────────
@@ -2368,7 +2384,7 @@
 				_resultadoAutoTeste = executarAutoTeste({
 					linhas, totais: { qtd: qtdGeral, total: totalGeral }, totaisDia, vendTotaisDia,
 					duplicatas: { confirmadas: _duplicatasConfirmadas, provaveis: _duplicatasProvaveis },
-					nfeRejeitadas: _nfeRejeitadas, falhasLeitura: _falhasLeitura, dedupAmbiguos: _dedupAmbiguos, dedupFundidas: _dedupFundidas,
+					nfeRejeitadas: _nfeRejeitadas, falhasLeitura: _falhasLeitura, semGrupo: _semGrupo, dedupAmbiguos: _dedupAmbiguos, dedupFundidas: _dedupFundidas,
 					toleranciaMinutos: TOLERANCIA_MINUTOS
 				});
 			} catch (eAuto) {
@@ -4524,6 +4540,9 @@ const normP=v=>rmAcento(v).trim().toUpperCase().replace(/\s+/g," ");
 // Deve ser declarada antes da primeira chamada de _indexarVendas(): uma constante não pode ser usada antes da declaração.
 const textoBusca=x=>rmAcento((x.vendedor||"")+" "+(x.tipo||"")+" "+(x.pagamentos||"")+" "+(x.itens||"")+" "+(x.caixa||"")+" "+(x.numero||"")+" "+(x.cliente||"")+" "+(x.natureza||"")).toLowerCase();
 
+// Chave estável de uma venda (v3.43.5): não muda quando a lista é atualizada no lugar, ao contrário do
+// _idx (posição na lista). A janela Descontos a usa para abrir sempre a venda que o cartão mostra.
+const _chaveVenda = x => [Number(x.modelo || 0) + (x.is_recebimento ? "r" : ""), String(x.numero == null ? "" : x.numero).replace(/^0+(?=\d)/, ""), x.caixa || "", x._dtKey || "", String(x.hora || "").substring(0, 8)].join("|");
 const _indexarVendas = () => { for(let i=0; i<DADOS.vendas.length; i++){
     const x = DADOS.vendas[i];
     x._idx = i;
@@ -5372,7 +5391,7 @@ const abrirDescontos = () => {
     let filtro = "";   // vendedor escolhido ("" = todos)
     const cartao = e => {
         const v = e.venda;
-        return '<div class="dgSale" role="button" tabindex="0" data-idx="' + v._idx + '">'
+        return '<div class="dgSale" role="button" tabindex="0" data-chave="' + esc(_chaveVenda(v)) + '">'
             + '<div class="dgSaleHead"><span class="dgTipo">' + esc(_tipoLabel(v)) + '</span><span class="mono dgNum">#' + esc(v.numero || "") + '</span>'
             + '<span class="mono dgHora">' + esc(String(v.hora || "").substring(0, 5)) + '</span><span class="dgVend">' + esc(v.vendedor || "") + '</span>'
             + '<span class="mono dgTot">' + esc(fmt(v.total || 0)) + '</span></div>'
@@ -5396,8 +5415,10 @@ const abrirDescontos = () => {
         bg.querySelector("#dgFechar").addEventListener("click", fechar);
     };
     const abrirVenda = el => {
-        const v = DADOS.vendas.find(x => String(x._idx) === el.getAttribute("data-idx"));
-        if (!v) return;
+        // Pela chave estável: depois de uma atualização no lugar, a posição (_idx) pode apontar para outra venda.
+        const chave = el.getAttribute("data-chave") || "";
+        const v = DADOS.vendas.find(x => _chaveVenda(x) === chave);
+        if (!v) { render(); return; }   // a venda saiu da lista nesta atualização: redesenha a janela
         fechar();
         setTimeout(() => abrirModal(v), 120);   // a janela da venda abre assim que esta termina de sair
     };
@@ -5411,6 +5432,7 @@ const abrirDescontos = () => {
     bg.addEventListener("keydown", e => {
         if ((e.key === "Enter" || e.key === " ") && e.target && e.target.classList && e.target.classList.contains("dgSale")) { e.preventDefault(); abrirVenda(e.target); }
     });
+    bg._render = render;   // a atualização no lugar redesenha a janela aberta
     render();
     if (!document.getElementById("ovDesc") && bg.querySelector(".modal")) {
         document.body.appendChild(bg);
@@ -7816,6 +7838,7 @@ const mb3=qs("#mbMais");if(mb3)mb3.addEventListener("click",abrirAcoes);
         _invalidarCtxCache(); _passaFiltroKeyCache = "";
         somaKey = ""; calcSomaSel();
         renderTudo();
+        try { const od = document.getElementById("ovDesc"); if (od && typeof od._render === "function") od._render(); } catch (_) {}   // janela Descontos aberta: dados novos
         try { if (_dshVisivel()) _dshRender(); } catch (_) {}
         try { if (typeof window.__linhaUnica === "function") window.__linhaUnica(); } catch (_) {}
     };

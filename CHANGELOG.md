@@ -7,8 +7,8 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.37.1 |
-| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.43.3 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.37.2 |
+| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.43.4 |
 | [`api.ps1`](#apips1) | 1.8.1 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.2 |
 | [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.1 |
@@ -25,22 +25,26 @@ Versões em uso hoje:
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.1 |
-| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.1 |
-| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.2 |
+| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.2 |
+| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.3 |
 | [`paineis/comum.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
-| [`paineis/corpo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.0 |
-| [`paineis/relevo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.1 |
-| [`paineis/relevo-escuro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.1 |
-| [`paineis/comando.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.1 |
-| [`paineis/vidro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.1 |
-| [`paineis/nitido.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.1 |
-| [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.1 |
+| [`paineis/corpo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.1 |
+| [`paineis/relevo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
+| [`paineis/relevo-escuro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
+| [`paineis/comando.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
+| [`paineis/vidro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
+| [`paineis/nitido.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
+| [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.2 |
 
 ---
 
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.37.2 — 2026-12-10
+
+- O selo "servidor ao vivo" exibido nas páginas passa a usar fonte de 12 px e cores com contraste mínimo de 4,5:1.
 
 ### 2.37.1 — 2026-12-09
 
@@ -464,6 +468,15 @@ Antes o servidor gravava o número cru do banco ("061449") e o gerador "61449" �
 ## `gerar-relatorio-html.js`
 
 Gerador do relatório.
+
+### 3.43.4 — 2026-12-10
+
+**Acessibilidade do relatório clássico.**
+
+- Contraste mínimo de 4,5:1 no texto da quantidade de itens e nos temas Índigo, HUD, Âmbar e Brasa.
+- Foco visível (contorno) em todo controle acionado pelo teclado; tabelas, listas e janelas com rolagem passam a ser alcançáveis pelo teclado.
+- Título principal da página, região principal e descrição da página (`meta description`) para leitores de tela e buscadores; o botão Descontos ganha nome acessível mais curto.
+- O tamanho das fontes e a altura dos botões no celular não mudam.
 
 ### 3.43.3 — 2026-12-09
 
@@ -1614,6 +1627,17 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.22.0 — 2026-12-10
+
+**Acessibilidade e leitura nos painéis.** (1.22.0 é a versão da pasta; `base.css` 1.14.3, `painel.js` 1.11.2, `corpo.html` 1.4.1, `relevo.html`, `relevo-escuro.html`, `comando.html`, `vidro.html` e `nitido.html` 1.4.2 e `administrativo.html` 1.7.2.)
+
+- Nenhuma fonte fica abaixo de 12 px (antes havia de 9 a 11,5 px).
+- Todas as cores de texto passam a ter contraste mínimo de 4,5:1 nos temas claros e escuros, incluindo o vermelho dos descontos (novo `--dsc` por tema), o verde "ao vivo" e o âmbar dos rótulos.
+- Foco visível em todos os controles e rolagem por teclado nas regiões que de fato rolam.
+- Título principal, menus e regiões com nomes acessíveis; descrição da página em cada painel.
+- Celular: botões, abas e campos com altura mínima de 44 px para o toque.
+- Em tablets entre 821 e 980 px, o painel Comando ajusta o espaçamento da barra do topo e não gera mais rolagem lateral.
 
 ### 1.21.0 — 2026-12-09
 

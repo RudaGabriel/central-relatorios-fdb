@@ -12,8 +12,8 @@
 </p>
 
 <p align="center">
-  <img alt="servidor: v2.37.1" src="https://img.shields.io/badge/servidor-v2.37.1-2563EB?style=flat">
-  <img alt="gerador: v3.43.3" src="https://img.shields.io/badge/gerador-v3.43.3-2563EB?style=flat">
+  <img alt="servidor: v2.37.2" src="https://img.shields.io/badge/servidor-v2.37.2-2563EB?style=flat">
+  <img alt="gerador: v3.43.4" src="https://img.shields.io/badge/gerador-v3.43.4-2563EB?style=flat">
   <img alt="bandeja: v1.9.2" src="https://img.shields.io/badge/bandeja-v1.9.2-2563EB?style=flat">
   <img alt="testes: 54 passando" src="https://img.shields.io/badge/testes-54%20passando-22C55E?style=flat">
   <img alt="plataforma: Windows 10 | 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4?style=flat">
@@ -77,6 +77,7 @@ As capturas usam dados fictícios e são geradas pelo próprio projeto (`npm run
 - **Controle de descontos por grupo.** Você escolhe os grupos de produto do sistema e o desconto máximo de cada um; a venda com item acima do limite ganha um alerta e entra numa área só dela (botão **Descontos**, que só aparece quando há resultado). Veja [Descontos acima do permitido](#descontos).
 - **Somente leitura, de verdade.** Nenhum `INSERT`, `UPDATE` ou `DELETE`: duas travas independentes impedem qualquer escrita no banco do caixa. Veja [Segurança](#leitura).
 - **PIN de acesso opcional.** Com um PIN, cada aparelho da rede precisa digitá-lo uma vez; o computador do servidor nunca pede.
+- **Fácil de ler e de usar.** Textos com contraste confortável, letras de no mínimo 12 px nos painéis, botões grandes o bastante para o toque no celular e navegação completa pelo teclado, com o foco sempre visível (leitores de tela também são atendidos).
 - **Funciona sem internet.** Gráficos, ícones e QR code são gerados pelo próprio sistema.
 - **Sempre no ar.** Inicialização automática, watchdog que reinicia o servidor se ele cair ou travar, reconexão automática com o banco e aviso na tela quando o servidor sai do ar.
 
@@ -203,6 +204,7 @@ Em todos eles:
 - **Sempre em dia, como o clássico:** além da conexão em tempo real, o painel confere o servidor a cada 2,5 segundos (venda nova aparece mesmo em redes que bloqueiam o tempo real), mostra os avisos de correção de horário, exibe uma faixa quando o servidor sai do ar e busca os dados assim que ele volta. Erros da tela vão para o `relatorio.log`.
 - **Detalhe da venda:** tipo, número, caixa, hora, vendedor, cliente, natureza, itens, desconto e cada forma de pagamento com o valor, além das cópias da venda.
 - **Logo e fotos:** o logo dos painéis e as fotos dos vendedores (no Administrativo) são trocados com um clique, no computador do servidor. O ícone do sistema (`favicon.png`) não muda.
+- **Leitura e acessibilidade:** fontes de no mínimo 12 px, contraste de cores de no mínimo 4,5 para 1, foco visível ao navegar com a tecla Tab, listas com rolagem alcançáveis pelo teclado e botões com pelo menos 44 px de altura no celular.
 - **No celular:** abas **Resumo**, **Vendas**, **Pagamentos** e **Equipe**, cada uma cabendo na tela.
 - **No tablet na horizontal:** a lista de vendas fica à esquerda, em toda a altura, com os indicadores em cima e as listas de apoio à direita (a coluna rola; "Conversões em nota fiscal" fica sempre visível, logo abaixo de "Por tipo"); assim ela mostra o nome do vendedor e as colunas de número e pagamento mesmo em tablets de 1194 a 1359 pixels de largura.
 - **Configurações:** **Nesta tela** (desempenho, atualização, tamanho do texto), **Editar configurações** ou **Minhas preferências**, **Ferramentas**, **Abrir o relatório clássico** e **Trocar o logo**.
@@ -415,7 +417,7 @@ Tudo vai para o **`relatorio.log`**, na pasta do sistema, no formato `[DD-MM-AAA
 | `[DEBUG]` · `[SISTEMA]` | Detalhes (com `"logDebug": true`) · demais mensagens |
 
 ```
-[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.37.1 | Gerador v3.43.3
+[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.37.2 | Gerador v3.43.4
 [07-10-2026] [08:00:06] [BANCO] Índices: NFCE.DATA, PAGAMENT.DATA — ok (consultas rápidas).
 [07-10-2026] [12:43:31] [VENDAS] FastPoll: Gerencial: vendas 30 → 31 (↑ +1) ... → regerando.
 ```

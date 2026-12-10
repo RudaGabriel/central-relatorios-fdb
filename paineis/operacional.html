@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- paineis/operacional.html — Central de Relatórios FDB · painel de tela única "Cockpit operacional (visual sóbrio, navegação em dock ou painel lateral e alertas)".
      @version 1.0.1
-       1.0.1 - 2026-12-10 - No modo claro, o dock usa o azul do botão Atualizar e o painel lateral uma superfície clara; os grupos do painel lateral passam a abrir e fechar, com a escolha guardada; sai o cartão Vendas por hora e a lista de vendas ocupa o espaço.
+       1.0.1 - 2026-12-10 - O dock e o painel lateral usam as cores do tema (claras no modo claro) e o dock ganha uma borda azul própria para se destacar; os grupos do painel lateral passam a abrir e fechar, com a escolha guardada; sai o cartão Vendas por hora e a lista de vendas ocupa o espaço.
      Histórico completo das versões: CHANGELOG.md no repositório.
      Montado pelo servidor em /painel/operacional/: o marcador COMUM recebe comum.css + base.css, o
      CORPO recebe corpo.html e o MOTOR recebe painel.js + motor.js. -->
@@ -17,12 +17,11 @@ if(m!=="claro"&&m!=="escuro"){try{m=matchMedia("(prefers-color-scheme: dark)").m
 <!--COMUM-->
 <style>
 :root{--ink:#0f1f3d;--dsc:#b42727;--bg:#eef2f8;--card:#ffffff;--pn:#ffffff;--cab:#f5f8fc;--mbg:#ffffff;--tx:#0f1f3d;--tx2:#33425e;--mu:#5a6a85;--ln:#dbe2ee;--ln2:#e9eef6;--ac:#1a73e0;--on-ac:#ffffff;--hv:#f3f6fb;--sel:#e3eefc;--trk:#e6ecf5;--sombra:0 1px 2px rgba(15,31,61,.06);--gap:16px;
- --h1bg:#1a73e0;--h1bd:#1a73e0;--h1tx:#ffffff;--h1mu:#ffffff;--h1lb:#ffffff;--dkbg:#ffffff;--dkbd:#c9d6ea;--dktx:#0f1f3d;--dkmu:#4a5b78;--dkon:#1a73e0;--dkontx:#ffffff;--dkhv:rgba(26,115,224,.09);--dkln:#dbe2ee;--dkfo:#1a73e0;--sdw:0 12px 28px -8px rgba(15,31,61,.4);
+ --h1bg:#1a73e0;--h1bd:#1a73e0;--h1tx:#ffffff;--h1mu:#ffffff;--h1lb:#ffffff;--dkbg:#ffffff;--dkbd:#c9d6ea;--dkbdk:#1a73e0;--dktx:#0f1f3d;--dkmu:#4a5b78;--dkon:#1a73e0;--dkontx:#ffffff;--dkhv:rgba(26,115,224,.09);--dkln:#dbe2ee;--dkfo:#1a73e0;--sdw:0 12px 28px -8px rgba(15,31,61,.4);
  --t1:#1a73e0;--t2:#0fa3b8;--t3:#6a5fd8;--t4:#e0902a;--p1:#1a73e0;--p2:#2a9d4a;--p3:#f0a030;--p4:#e05252;--p5:#6c4fd8;--p6:#1a9db8;--p7:#8cbf3f;--p8:#d4549c;--cxc:#5a6a85;
  --d-bg:#ffffff;--d-tx:#0f1f3d;--d-mu:#5a6a85;--d-ac:#1a73e0;--d-ln:#dbe2ee}
-html:not([data-modo="escuro"]):not([data-nav="lateral"]){--dkbg:#1a73e0;--dkbd:#1a73e0;--dktx:#ffffff;--dkmu:#ffffff;--dkon:#ffffff;--dkontx:#1a73e0;--dkhv:rgba(255,255,255,.18);--dkln:rgba(255,255,255,.3);--dkfo:#ffffff;--dkfoon:#0f1f3d}
 html[data-modo="escuro"]{color-scheme:dark;--ink:#eaf0fb;--dsc:#ff8a8a;--bg:#0a1428;--card:#111f3a;--pn:#111f3a;--cab:#162744;--mbg:#111f3a;--tx:#eaf0fb;--tx2:#c5d3ea;--mu:#9fb2d1;--ln:#223458;--ln2:#1b2b4a;--ac:#5aa2ff;--on-ac:#0a1428;--hv:#162744;--sel:#17325c;--trk:#223458;--sombra:0 1px 2px rgba(0,0,0,.4);
- --h1bg:#1459a8;--h1bd:#1459a8;--h1tx:#ffffff;--h1mu:#ffffff;--h1lb:#ffffff;--dkbg:#0c1830;--dkbd:#223458;--dktx:#eaf0fb;--dkmu:#9db4d8;--dkon:#1d5fc4;--dkontx:#ffffff;--dkhv:rgba(255,255,255,.1);--dkln:rgba(255,255,255,.12);--dkfo:#ffffff;--sdw:0 12px 28px -8px rgba(0,0,0,.7);
+ --h1bg:#1459a8;--h1bd:#1459a8;--h1tx:#ffffff;--h1mu:#ffffff;--h1lb:#ffffff;--dkbg:#0c1830;--dkbd:#223458;--dkbdk:#4a86e8;--dktx:#eaf0fb;--dkmu:#9db4d8;--dkon:#1d5fc4;--dkontx:#ffffff;--dkhv:rgba(255,255,255,.1);--dkln:rgba(255,255,255,.12);--dkfo:#ffffff;--sdw:0 12px 28px -8px rgba(0,0,0,.7);
  --t1:#4690f2;--t2:#22b8bd;--t3:#9484ee;--t4:#e5a23c;--p1:#5aa2ff;--p2:#5fd07a;--p3:#f5b95a;--p4:#f07f7f;--p5:#a595f0;--p6:#5cc7dd;--p7:#b5d27a;--p8:#eb86bd;--cxc:#9fb2d1;
  --d-bg:#111f3a;--d-tx:#eaf0fb;--d-mu:#9fb2d1;--d-ac:#5aa2ff;--d-ln:#223458}
 body{font-family:Inter,"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:var(--bg)}
@@ -117,7 +116,7 @@ html[data-modo="escuro"] .alertas .dg{background:#3a1a22;color:#ffb0b0;border-co
 .dk.on{background:var(--dkon);color:var(--dkontx)}
 .dk em{font:600 12px Inter,"Segoe UI",sans-serif;font-style:normal;color:var(--dkmu);min-width:14px;text-align:center;font-variant-numeric:tabular-nums}.dk.on em{color:inherit;opacity:1}
 .dk em.dg,.dk em.wn{padding:1px 7px;border-radius:99px;min-width:20px;opacity:1}.dk em.dg{background:#d63b3b;color:#fff}.dk em.wn{background:#f5a83a;color:#0f1f3d}.dk em[hidden]{display:none}
-.dock :focus-visible{outline-color:var(--dkfo);outline-offset:-2px}.dock .dk.on:focus-visible{outline-color:var(--dkfoon,#ffffff)}
+.dock :focus-visible{outline-color:var(--dkfo);outline-offset:-2px}.dock .dk.on:focus-visible{outline-color:#ffffff}
 html[data-modo="escuro"] .dock :focus-visible{outline-color:var(--ac)}
 @media (max-width:1499px){html:not([data-nav="lateral"]) .dkG:not(:first-child) .dk span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}html:not([data-nav="lateral"]) .dkG:not(:first-child) .dk{min-width:44px;justify-content:center;padding:0 11px}}
 /* Telas médias: indicadores numa linha só e a grade rola na vertical (nada fica espremido). */
@@ -209,7 +208,7 @@ html[data-modo="escuro"] .kp:not(.kp1):before{filter:brightness(1.15)}
 html[data-modo="escuro"] .dkTip{background:#1d3a6b}
 @media (min-width:821px){
  html:not([data-nav="lateral"]) .dkMin,html:not([data-nav="lateral"]) .dkMinSep{display:inline-flex}
- html:not([data-nav="lateral"]) .dock{position:absolute;left:0;right:0;bottom:16px;z-index:30;width:max-content;max-width:calc(100% - 24px);margin:0 auto;overflow:visible;padding:8px 12px;gap:6px}
+ html:not([data-nav="lateral"]) .dock{border:2px solid var(--dkbdk);position:absolute;left:0;right:0;bottom:16px;z-index:30;width:max-content;max-width:calc(100% - 24px);margin:0 auto;overflow:visible;padding:8px 12px;gap:6px}
  html:not([data-nav="lateral"]) .dock.min{padding:6px;border-radius:99px}html:not([data-nav="lateral"]) .dock.min .dkG,html:not([data-nav="lateral"]) .dock.min .dkSep{display:none}
  html:not([data-nav="lateral"]) .dock .dkMin svg{transition:transform .2s}html:not([data-nav="lateral"]) .dock.min .dkMin svg{transform:rotate(180deg)}
  html:not([data-nav="lateral"]) .dock .dkG{gap:4px}

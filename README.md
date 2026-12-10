@@ -60,7 +60,7 @@ Ela roda em segundo plano no Windows, com ícone na bandeja: inicia com o comput
 
 | Cockpit operacional: painel lateral com grupos recolhidos | Cockpit operacional: modo escuro com o dock |
 |---|---|
-| ![Painel Cockpit operacional com o painel lateral de grupos recolhidos, mostrando só o título de cada grupo e o selo de alertas](docs/capturas/painel-operacional-grupos.png) | ![Painel Cockpit operacional no modo escuro, com o dock em azul-marinho](docs/capturas/painel-operacional-escuro.png) |
+| ![Painel Cockpit operacional com o painel lateral de grupos recolhidos, mostrando só o título de cada grupo e o selo de alertas](docs/capturas/painel-operacional-grupos.png) | ![Painel Cockpit operacional no modo escuro, com o dock em azul-marinho e borda azul](docs/capturas/painel-operacional-escuro.png) |
 
 | Busca com coringas | Relatório clássico no celular | PIN de acesso (opcional) |
 |---|---|---|
@@ -202,7 +202,7 @@ Uma categoria de temas própria, separada dos temas clássicos: em vez de mudar 
 | **Vidro** | Painéis de vidro fosco sobre um fundo de luzes suaves |
 | **Nítido** | Claro e plano: linhas finas e tipografia precisa, com o máximo de linhas na tela |
 | **Administrativo** | Neutro e moderno: menu lateral que recolhe, cartões discretos, vendedores com avatar e modo claro ou escuro (sem escolha, segue o aparelho) |
-| **Cockpit operacional** | Sóbrio e de alta leitura, em azul (o mesmo do botão Atualizar), com o dock em azul (o mesmo do botão Atualizar) e o painel lateral claro no modo claro e em azul-marinho no modo escuro, com verde, âmbar e vermelho nos estados: total do dia em destaque, cartões em mosaico, navegação à sua escolha (dock flutuante ou painel lateral), contagens ao vivo, faixa de alertas e modo claro ou escuro |
+| **Cockpit operacional** | Sóbrio e de alta leitura, em azul (o mesmo do botão Atualizar), com o dock e o painel lateral nas cores do tema (claros no modo claro e em azul-marinho no modo escuro) e uma borda azul própria no dock, com verde, âmbar e vermelho nos estados: total do dia em destaque, cartões em mosaico, navegação à sua escolha (dock flutuante ou painel lateral), contagens ao vivo, faixa de alertas e modo claro ou escuro |
 
 Em todos eles:
 

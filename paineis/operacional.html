@@ -124,13 +124,13 @@ html[data-modo="escuro"] .dock :focus-visible{outline-color:var(--ac)}
  #kpis{grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));grid-template-rows:auto}.kp1{grid-row:1}.kp5,.kp6,.kp7{display:none}
  .top{flex-wrap:wrap}.busca{max-width:none}
  .grade{overflow-y:auto;overflow-x:hidden;align-content:start;grid-template-columns:minmax(0,1fr) 250px;grid-template-rows:minmax(220px,auto) repeat(4,auto);grid-template-areas:"hr vend" "tab tipos" "tab pag" "tab cx" "tab conv"}
- .cx-prod{display:none}.grade .pn{min-height:0}
+ .cx-prod{display:none}.grade .pn{min-height:0}.grade .pn:not(.cx-hr):not(.cx-tab)>:not(h3){flex:none;overflow:visible;max-height:none}.cx-tab{height:clamp(440px,calc(100dvh - 240px),860px);align-self:start}.cx-vend{min-height:220px}
 }
 @media (min-width:1360px) and (max-width:1591px){
  html[data-nav="lateral"] #kpis{grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));grid-template-rows:auto}html[data-nav="lateral"] .kp1{grid-row:1}html[data-nav="lateral"] .kp5,html[data-nav="lateral"] .kp6,html[data-nav="lateral"] .kp7{display:none}
  html[data-nav="lateral"] .top{flex-wrap:wrap}html[data-nav="lateral"] .busca{max-width:none}
  html[data-nav="lateral"] .grade{overflow-y:auto;overflow-x:hidden;align-content:start;grid-template-columns:minmax(0,1fr) 250px;grid-template-rows:minmax(220px,auto) repeat(4,auto);grid-template-areas:"hr vend" "tab tipos" "tab pag" "tab cx" "tab conv"}
- html[data-nav="lateral"] .cx-prod{display:none}html[data-nav="lateral"] .grade .pn{min-height:0}
+ html[data-nav="lateral"] .cx-prod{display:none}html[data-nav="lateral"] .grade .pn{min-height:0}html[data-nav="lateral"] .grade .pn:not(.cx-hr):not(.cx-tab)>:not(h3){flex:none;overflow:visible;max-height:none}html[data-nav="lateral"] .cx-tab{height:clamp(440px,calc(100dvh - 240px),860px);align-self:start}html[data-nav="lateral"] .cx-vend{min-height:220px}
 }
 /* Painel lateral: o mesmo bloco de ações vira uma coluna à esquerda (computador e tablet). */
 @media (min-width:821px){

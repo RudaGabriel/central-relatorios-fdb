@@ -467,7 +467,7 @@ Gerador do relatório.
 
 ### 3.43.3 — 2026-12-09
 
-- Celular: os botões do topo (Ajuda, Descontos, Atualizar, Tema, Por período e Configurações) preenchem a largura de cada linha, sem espaços vazios nas laterais, e a contagem de vendas (abaixo do título da lista) alinha com a borda esquerda do título.
+- Celular: os botões do topo (Ajuda, Descontos, Atualizar, Tema, Por período e Configurações) ficam três por linha, preenchendo a largura (sem espaços vazios nas laterais e sem botão sozinho), e a contagem de vendas (abaixo do título da lista) alinha com a borda esquerda do título.
 
 ### 3.43.2 — 2026-12-09
 

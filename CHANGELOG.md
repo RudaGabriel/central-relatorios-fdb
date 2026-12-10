@@ -35,7 +35,7 @@ Versões em uso hoje:
 | [`paineis/vidro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
 | [`paineis/nitido.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
 | [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.2 |
-| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.0.0 |
+| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.0.1 |
 
 ---
 
@@ -1628,6 +1628,13 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.23.1 — 2026-12-10
+
+**Dock e painel lateral claros no modo claro.** (1.23.1 é a versão da pasta; `operacional.html` 1.0.1. Os demais arquivos não mudam.)
+
+- No modo claro, o dock e o painel lateral usam superfície clara com borda azulada e texto em azul-marinho, em harmonia com os cartões; o azul fica só no item ativo. O modo escuro continua em azul-marinho.
+- Novos tokens de cor (`--dkhv`, `--dkln`, `--dkfo`) para destaque ao passar o mouse, divisórias e anel de foco em cada modo.
 
 ### 1.23.0 — 2026-12-10
 

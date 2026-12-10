@@ -8,7 +8,7 @@ Versões em uso hoje:
 | Arquivo | Versão |
 |---|---|
 | [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.37.1 |
-| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.43.2 |
+| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.43.3 |
 | [`api.ps1`](#apips1) | 1.8.1 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.2 |
 | [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.1 |
@@ -464,6 +464,10 @@ Antes o servidor gravava o número cru do banco ("061449") e o gerador "61449" �
 ## `gerar-relatorio-html.js`
 
 Gerador do relatório.
+
+### 3.43.3 — 2026-12-09
+
+- Celular: os botões do topo (Ajuda, Descontos, Atualizar, Tema, Por período e Configurações) ficam três por linha, preenchendo a largura (sem espaços vazios nas laterais e sem botão sozinho), e a contagem de vendas (abaixo do título da lista) alinha com a borda esquerda do título.
 
 ### 3.43.2 — 2026-12-09
 

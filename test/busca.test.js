@@ -1,15 +1,16 @@
 "use strict";
-// Testes da busca da tela: os trechos ==BUSCA-COMUM== do gerador são executados no módulo
+// Testes da busca da tela: os trechos ==BUSCA-COMUM== do script do relatório são executados no módulo
 // vm do Node, sem navegador e sem banco (auxiliares em test/apoio.js).
 // Uso: npm test (todos os arquivos) ou node --test test/busca.test.js (somente este).
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
+const { scriptDoRelatorio } = require("./apoio");
 
 test("busca: horário (08:26, 9:35, 0*:4*, 1?:00, faixas, >14:00, exclusões e hora:) sem mudar comparações de valor", () => {
-    // Mesmo método do servidor: carrega os trechos ==BUSCA-COMUM== do gerador e roda a busca real.
-    const fonte = fs.readFileSync(path.join(__dirname, "..", "gerar-relatorio-html.js"), "utf8");
+    // Mesmo método do servidor: carrega os trechos ==BUSCA-COMUM== do script do relatório e roda a busca real.
+    const fonte = scriptDoRelatorio();
     const blocos = [...fonte.matchAll(/\/\* ==BUSCA-COMUM==[^\n]*\n([\s\S]*?)\/\* ==\/BUSCA-COMUM== \*\//g)].map(m => m[1]);
     assert.ok(blocos.length >= 4, "trechos compartilhados da busca encontrados");
     const vm = require("node:vm"), mem = {};
@@ -90,8 +91,8 @@ test("busca: horário (08:26, 9:35, 0*:4*, 1?:00, faixas, >14:00, exclusões e h
 });
 
 test("busca: teto da soma (@5000) — as maiores vendas filtradas que cabem no limite, depois dos filtros comuns", () => {
-    // Mesmo método do servidor: carrega os trechos ==BUSCA-COMUM== do gerador e roda a busca real.
-    const fonte = fs.readFileSync(path.join(__dirname, "..", "gerar-relatorio-html.js"), "utf8");
+    // Mesmo método do servidor: carrega os trechos ==BUSCA-COMUM== do script do relatório e roda a busca real.
+    const fonte = scriptDoRelatorio();
     const blocos = [...fonte.matchAll(/\/\* ==BUSCA-COMUM==[^\n]*\n([\s\S]*?)\/\* ==\/BUSCA-COMUM== \*\//g)].map(m => m[1]);
     const vm = require("node:vm"), mem = {};
     const ctx = { window: {}, console, document: { getElementById: () => null }, localStorage: { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } } };

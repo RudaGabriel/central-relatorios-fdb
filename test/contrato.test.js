@@ -84,16 +84,41 @@ test("contrato: o servidor encontra os temas e a busca comum e todo script servi
     } finally { srv.parar(); }
 });
 
-test("contrato: sem a pasta relatorio/ a geração falha com mensagem clara (não entrega página incompleta)", () => {
+test("contrato: sem uma parte da pasta relatorio/ a geração falha com mensagem clara (não entrega página incompleta)", () => {
     const { spawnSync } = require("node:child_process");
+    for (const falta of ["pagina.html", "estilo.css", "script"]) {
+        const dir = montarPasta({}, { nfce: [], pag: [], ger: [] });
+        const alvo = path.join(dir, "relatorio", falta);
+        assert.ok(fs.existsSync(alvo), "relatorio/" + falta + " deveria ter sido copiado para a pasta de teste");
+        fs.rmSync(alvo, { recursive: true });
+        const saida = path.join(dir, "saida.html");
+        const r = spawnSync(process.execPath, ["gerar-relatorio-html.js", "--fdb", "127.0.0.1:/tmp/teste.fdb", "--data", hojeISO(), "--saida", saida],
+            { cwd: dir, env: ambiente(dir), encoding: "utf8", timeout: 60000 });
+        const texto = String(r.stdout) + String(r.stderr);
+        assert.ok(texto.includes("relatorio/" + falta), "a mensagem não cita relatorio/" + falta + ":\n" + texto.slice(0, 600));
+        assert.ok(!fs.existsSync(saida), "não deveria gravar um relatório quando falta relatorio/" + falta);
+    }
+});
+
+test("contrato: sem relatorio/script o servidor avisa no log e os painéis seguem com a busca simples", async () => {
     const dir = montarPasta({}, { nfce: [], pag: [], ger: [] });
-    const arquivo = path.join(dir, "relatorio", "pagina.html");
-    assert.ok(fs.existsSync(arquivo), "relatorio/pagina.html deveria ter sido copiado para a pasta de teste");
-    fs.rmSync(arquivo);
-    const saida = path.join(dir, "saida.html");
-    const r = spawnSync(process.execPath, ["gerar-relatorio-html.js", "--fdb", "127.0.0.1:/tmp/teste.fdb", "--data", hojeISO(), "--saida", saida],
-        { cwd: dir, env: ambiente(dir), encoding: "utf8", timeout: 60000 });
-    const texto = String(r.stdout) + String(r.stderr);
-    assert.ok(/relatorio\/pagina\.html/.test(texto), "a mensagem não cita o arquivo que falta:\n" + texto.slice(0, 600));
-    assert.ok(!fs.existsSync(saida), "não deveria gravar um relatório quando falta parte da página");
+    fs.rmSync(path.join(dir, "relatorio", "script"), { recursive: true });
+    const srv = await iniciarServidor(dir, { RELATORIO_DISP_LOCAL: "1" });
+    try {
+        let corpo = "";
+        for (let i = 0; i < 40; i++) {
+            const r = await fetch(srv.base + "/painel/relevo/");
+            corpo = await r.text();
+            if (r.status === 200) break;
+            await new Promise(ok => setTimeout(ok, 250));
+        }
+        assert.ok(corpo.length > 1000, "o painel não respondeu");
+        assert.ok(!/window\.BUSCA\s*=\s*\{\s*pronto:\s*true/.test(corpo), "sem os trechos da busca o painel não deveria declarar a busca comum");
+        let log = "";
+        for (let i = 0; i < 20 && !/AVISO: não foi possível ler relatorio\/script/.test(log); i++) {
+            await new Promise(ok => setTimeout(ok, 200));
+            try { log = fs.readFileSync(path.join(dir, "relatorio.log"), "utf8"); } catch (_) { log = ""; }
+        }
+        assert.match(log, /AVISO: não foi possível ler relatorio\/script/, "o servidor deveria avisar no log");
+    } finally { srv.parar(); }
 });

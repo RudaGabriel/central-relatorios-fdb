@@ -15,7 +15,7 @@
 //  3. sobe o servidor de cada uma e compara a página do relatório e as páginas de todos os
 //     painéis de tela única servidas por ele.
 // Só diferem, e são desconsiderados: o carimbo de geração (gerado_ts), a hora de geração e a
-// versão do próprio gerador (que sobe a cada mudança).
+// versões do gerador e do servidor (que sobem a cada mudança).
 // Somente leitura: nada é gravado no projeto e nada é gravado no banco (que aqui é simulado).
 // Código de saída: 0 = idêntico; 1 = diferença (ou erro).
 const fs = require("node:fs");
@@ -59,17 +59,20 @@ function extrairReferencia(ref) {
     return raiz;
 }
 
-const versaoDoGerador = raiz => {
-    const cab = fs.readFileSync(path.join(raiz, "gerar-relatorio-html.js"), "utf8").slice(0, 600);
+const versaoDe = (raiz, arquivo) => {
+    const cab = fs.readFileSync(path.join(raiz, arquivo), "utf8").slice(0, 600);
     const m = cab.match(/@version\s+(\d+\.\d+\.\d+)/);
-    if (!m) throw new Error("o gerador de " + raiz + " não tem @version nos primeiros 600 bytes");
+    if (!m) throw new Error(arquivo + " de " + raiz + " não tem @version nos primeiros 600 bytes");
     return m[1];
 };
+const versaoDoGerador = raiz => versaoDe(raiz, "gerar-relatorio-html.js");
+const versaoDoServidor = raiz => versaoDe(raiz, "servidor-relatorio.js");
 
-// Remove o que muda a cada geração: carimbo, hora e a versão do gerador.
-function normalizar(texto, versao) {
+// Remove o que muda a cada geração: carimbo, hora e as versões do gerador e do servidor.
+function normalizar(texto, versoes) {
     return String(texto)
-        .split(versao).join("<VERSAO-GERADOR>")
+        .split(versoes.gerador).join("<VERSAO-GERADOR>")
+        .split(versoes.servidor).join("<VERSAO-SERVIDOR>")
         .replace(/gerado_ts"?\s*:\s*\d+/g, "gerado_ts:<TS>")
         .replace(/\b\d{13}\b/g, "<TS>")
         .replace(/\b\d{2}:\d{2}:\d{2}\b/g, "<HORA>");
@@ -113,8 +116,9 @@ async function principal() {
         const dirAntes = montarPasta(config, estado, raizRef);
         const dirAgora = montarPasta(config, estado, RAIZ_PROJETO);
         pastas.push(dirAntes, dirAgora);
-        const vAntes = versaoDoGerador(raizRef), vAgora = versaoDoGerador(RAIZ_PROJETO);
-        console.log("comparar: referência " + ref + " (gerador " + vAntes + ") contra a pasta atual (gerador " + vAgora + ")");
+        const vAntes = { gerador: versaoDoGerador(raizRef), servidor: versaoDoServidor(raizRef) };
+        const vAgora = { gerador: versaoDoGerador(RAIZ_PROJETO), servidor: versaoDoServidor(RAIZ_PROJETO) };
+        console.log("comparar: referência " + ref + " (gerador " + vAntes.gerador + ", servidor " + vAntes.servidor + ") contra a pasta atual (gerador " + vAgora.gerador + ", servidor " + vAgora.servidor + ")");
 
         const comparar = (rotulo, antes, agora) => {
             const a = normalizar(antes, vAntes), b = normalizar(agora, vAgora);

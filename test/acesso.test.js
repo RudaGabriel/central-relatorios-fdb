@@ -216,3 +216,18 @@ test("servidor: período acima de 366 dias é recusado (sem gerar nada) e perío
         assert.strictEqual(r.st, 302);
     } finally { srv.parar(); }
 });
+
+test("servidor: /api/itens-detalhe tem teto de consultas simultâneas (429) e libera a vaga ao terminar", async () => {
+    const srv = await iniciarServidor(montarPasta());
+    try {
+        await new Promise(r => setTimeout(r, 3000));   // conexão com o banco simulado
+        const hoje = new Date().toISOString().slice(0, 10);
+        const um = () => fetch(srv.base + "/api/itens-detalhe?data=" + hoje + "&chave=1").then(r => r.status);
+        const lote = await Promise.all(Array.from({ length: 12 }, um));
+        assert.ok(lote.every(c => c === 200 || c === 429), "só 200 ou 429: " + lote);
+        assert.ok(lote.includes(429), "o excedente recebe 429: " + lote);
+        const depois = [];
+        for (let i = 0; i < 6; i++) depois.push(await um());
+        assert.ok(depois.every(c => c === 200), "as vagas são liberadas: " + depois);
+    } finally { srv.parar(); }
+});

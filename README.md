@@ -12,10 +12,10 @@
 </p>
 
 <p align="center">
-  <img alt="servidor: v2.39.1" src="https://img.shields.io/badge/servidor-v2.39.1-2563EB?style=flat">
+  <img alt="servidor: v2.40.0" src="https://img.shields.io/badge/servidor-v2.40.0-2563EB?style=flat">
   <img alt="gerador: v3.43.6" src="https://img.shields.io/badge/gerador-v3.43.6-2563EB?style=flat">
   <img alt="bandeja: v1.9.2" src="https://img.shields.io/badge/bandeja-v1.9.2-2563EB?style=flat">
-  <img alt="testes: 59 passando" src="https://img.shields.io/badge/testes-59%20passando-22C55E?style=flat">
+  <img alt="testes: 60 passando" src="https://img.shields.io/badge/testes-60%20passando-22C55E?style=flat">
   <img alt="plataforma: Windows 10 | 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4?style=flat">
   <img alt="banco: somente leitura" src="https://img.shields.io/badge/banco-somente%20leitura-DC2626?style=flat">
   <a href="LICENSE"><img alt="licença: proprietária" src="https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-6B7280?style=flat"></a>
@@ -409,6 +409,7 @@ Tudo responde na porta configurada (padrão `7734`). O **`api.ps1`** (PowerShell
 | `/api/navigate/tema/ID` · `/api/temas` | GET | Troca o tema das telas abertas (tema clássico ou painel) / lista os temas das duas categorias, cada um com o campo `categoria` (`classico` ou `painel`) |
 | `/api/navigate/aviso` | POST | Aviso nas telas abertas: `{ "msg": "texto", "segundos": 12 }` |
 | `/api/sse-clients` | GET | Número de telas conectadas |
+| `/api/itens-detalhe?data=AAAA-MM-DD&chave=PEDIDO` | GET | Itens de uma venda (descrição, quantidade, total e se foi cancelado), consultados no banco ao abrir o detalhe; no máximo 4 consultas ao mesmo tempo (acima disso, resposta 429 para tentar de novo em instantes) |
 | `/api/info` | GET | Versões, máquina, banco, memória e tempo ligado |
 | `/api/log?linhas=N&filtro=texto` | GET | Últimas linhas do `relatorio.log` (rede local) |
 | `/api/dispositivos` | GET | Aparelhos com o relatório aberto: nome, apelido, IP, tipo e rotas; para o computador do servidor, também a chave e as preferências próprias (rede local) |
@@ -438,7 +439,7 @@ Tudo vai para o **`relatorio.log`**, na pasta do sistema, no formato `[DD-MM-AAA
 | `[DEBUG]` · `[SISTEMA]` | Detalhes (com `"logDebug": true`) · demais mensagens |
 
 ```
-[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.39.1 | Gerador v3.43.6
+[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.40.0 | Gerador v3.43.6
 [07-10-2026] [08:00:06] [BANCO] Índices: NFCE.DATA, PAGAMENT.DATA — ok (consultas rápidas).
 [07-10-2026] [12:43:31] [VENDAS] FastPoll: Gerencial: vendas 30 → 31 (↑ +1) ... → regerando.
 ```
@@ -568,13 +569,13 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 Os testes rodam **sem Firebird real**: um banco simulado em `test/mock-firebird` responde às consultas.
 
 ```bash
-npm test          # 59 testes (Node.js 22 ou superior)
+npm test          # 60 testes (Node.js 22 ou superior)
 npm run lint      # verificação estática, sem dependências
 npm run layout    # confere alinhamento e encaixe em 25 tamanhos de tela (celular, tablet e computador)
 npm run capturas  # refaz as imagens deste README com dados fictícios (requer o Playwright: npm install --no-save playwright && npx playwright install chromium)
 ```
 
-- **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 59 testes cobrem a garantia de somente leitura, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip, o PIN de acesso, a recusa de requisições de outros sites, do ícone que não seja imagem e de períodos acima de 366 dias, os painéis de tela única, o botão Atualizar (hoje e período), o detalhe da venda no celular, o layout do tablet na horizontal e os limites de desconto por grupo (análise, grupos lidos do banco, aviso de itens sem grupo e validação). Alguns testes de horário são pulados de propósito logo depois da meia-noite.
+- **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 60 testes cobrem a garantia de somente leitura, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip, o PIN de acesso, a recusa de requisições de outros sites, do ícone que não seja imagem de períodos acima de 366 dias e o teto de consultas simultâneas dos itens da venda, os painéis de tela única, o botão Atualizar (hoje e período), o detalhe da venda no celular, o layout do tablet na horizontal e os limites de desconto por grupo (análise, grupos lidos do banco, aviso de itens sem grupo e validação). Alguns testes de horário são pulados de propósito logo depois da meia-noite.
 - **Lint** (`scripts/lint.js`): sintaxe de todo JavaScript, arquivos do Windows 100% ASCII, CRLF nos `.bat` e `.vbs`, ausência de emojis e nenhum arquivo criado automaticamente pelo sistema (`config.json`, logs, caches, ícones, fotos, chave do PIN) dentro do repositório.
 - **Automação:** a cada envio ao GitHub, o lint e os testes rodam no GitHub Actions (`.github/workflows/testes.yml`).
 - **Histórico:** cada arquivo traz no cabeçalho só a versão atual; o histórico completo fica no [`CHANGELOG.md`](CHANGELOG.md).

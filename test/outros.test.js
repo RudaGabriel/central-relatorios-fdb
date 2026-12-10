@@ -126,6 +126,15 @@ test("conversões gerencial → NFC-e (inclusive as marcadas como convertidas pe
         assert.strictEqual(j.ok, true);
         r = await bin("/logo-painel.png");
         assert.ok(r.s === 200 && r.b.equals(PNG_LOGO), "logo próprio servido");
+        // ETag: o navegador que já tem a mesma versão recebe 304 sem corpo; com outra versão, recebe a nova.
+        const respLogo = await fetch(srv.base + "/logo-painel.png");
+        const etagLogo = respLogo.headers.get("etag"); await respLogo.arrayBuffer();
+        assert.ok(/^"[0-9a-f]+"$/.test(etagLogo || ""), "a logo traz ETag");
+        const r304 = await fetch(srv.base + "/logo-painel.png", { headers: { "If-None-Match": etagLogo } });
+        assert.strictEqual(r304.status, 304, "mesma versão: 304 sem corpo");
+        assert.strictEqual((await r304.arrayBuffer()).byteLength, 0);
+        const rOutra = await fetch(srv.base + "/logo-painel.png", { headers: { "If-None-Match": '"outra-versao"' } });
+        assert.strictEqual(rOutra.status, 200, "versão diferente: 200 com a imagem"); await rOutra.arrayBuffer();
         assert.ok(fs.readFileSync(path.join(dir, "favicon.png")).equals(PNG_FAV), "favicon.png NÃO foi alterado");
         assert.ok((await bin("/favicon.png")).b.equals(PNG_FAV), "o ícone do sistema continua o mesmo");
         const inv = await fetch(srv.base + "/api/upload-logo", { method: "POST", body: "isto nao e imagem" });

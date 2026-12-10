@@ -5,13 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.39.1
+ * @version 2.40.0
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.39.1 - 2026-12-10 - O selo "ao vivo" injetado nas páginas fica oculto para leitores de tela (é apenas decorativo).
+ *   2.40.0 - 2026-12-10 - Desempenho: a virada de dia é vigiada a cada 30 s (antes, um único temporizador até a meia-noite); /api/itens-detalhe aceita até 4 consultas simultâneas (429 no excedente); foto do vendedor e logo dos painéis com ETag (304 sem corpo).
  */
 
 
@@ -19,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.39.1";
+const SERVER_VERSION = "2.40.0";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -1008,10 +1008,19 @@ try {
         }
     });
 }
-(function _agendarResetLogProt() {
-    var agora  = new Date();
-    var amanha = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + 1, 0, 0, 3);
-    setTimeout(function() {
+// v2.40.0: a virada de dia deixou de depender de um único setTimeout até a meia-noite (que se perdia se o
+// relógio do Windows fosse ajustado ou o computador ficasse suspenso). Agora uma conferência a cada 30 s compara
+// o dia atual com o último dia processado; o reinício dos controles acontece uma única vez por dia, mesmo que o
+// computador volte de uma suspensão horas depois.
+function _diaAtualTexto() {
+    var d = new Date();
+    return padDois(d.getDate()) + "-" + padDois(d.getMonth()+1) + "-" + d.getFullYear();
+}
+(function _vigiarViradaDeDia() {
+    function _virou() {
+        var _novoDia = _diaAtualTexto();
+        if (_novoDia === _logProtDia) return;
+        _logProtDia = _novoDia;   // marca primeiro: um erro adiante não repete o reinício a cada 30 s
         _logProtSet.clear();
         _queryLogsHoje = false;
         // Dia novo começa vazio: não há linha de base a registrar — todo
@@ -1027,13 +1036,23 @@ try {
             });
             _salvarHoraFixadaCache();
         } catch(_hfc) {}
-        _logProtDia = (function() {
-            var d = new Date();
-            return padDois(d.getDate()) + "-" + padDois(d.getMonth()+1) + "-" + d.getFullYear();
-        })();
-        _agendarResetLogProt();
-    }, amanha.getTime() - agora.getTime());
+    }
+    var _t = setInterval(function() { try { _virou(); } catch (e) { logTs("WARN virada de dia: " + e.message); } }, 30000);
+    if (_t && typeof _t.unref === "function") _t.unref();
 })();
+// v2.40.0: envia uma imagem com ETag; se o navegador já tem a mesma versão, responde 304 sem corpo
+// (as fotos e a logo dos painéis eram reenviadas por inteiro a cada atualização da tela).
+function _enviarImagemComEtag(req, res, buf, tipo) {
+    var etag = '"' + require("crypto").createHash("sha1").update(buf).digest("hex").slice(0, 24) + '"';
+    var inm = String(req.headers["if-none-match"] || "");
+    var cab = {"ETag": etag, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"};
+    if (inm && inm.split(",").some(function(v) { return v.trim() === etag; })) { res.writeHead(304, cab); res.end(); return; }
+    cab["Content-Type"] = tipo;
+    res.writeHead(200, cab);
+    res.end(buf);
+}
+var _ITENS_DETALHE_MAX = 4;     // consultas simultâneas de /api/itens-detalhe
+var _itensDetalheAtivas = 0;
 function logProtegido(msg) {
     if (_logProtSet.has(msg)) return;
     _logProtSet.add(msg);
@@ -1041,7 +1060,7 @@ function logProtegido(msg) {
 }
 
 // Flag: linhas de progresso do filho (>>, OK:) só aparecem na 1ª geração do dia.
-// Resetado à meia-noite junto com _logProtSet (ver _agendarResetLogProt acima).
+// Resetado à meia-noite junto com _logProtSet (ver _vigiarViradaDeDia acima).
 var _queryLogsHoje = false;
 
 // ---------------------------------------------------------------------------
@@ -5640,8 +5659,7 @@ var server=http.createServer(function(req,res){
     if (_mFoto) {
         fs.readFile(path.join(FOTOS_DIR, _mFoto[1] + ".jpg"), function(eF, bufF) {
             if (eF || !_tipoImagem(bufF)) { res.writeHead(404, {"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-cache"}); res.end("Sem foto."); return; }
-            res.writeHead(200, {"Content-Type": _tipoImagem(bufF), "Cache-Control":"no-cache"});
-            res.end(bufF);
+            _enviarImagemComEtag(req, res, bufF, _tipoImagem(bufF));
         });
         return;
     }
@@ -5650,8 +5668,7 @@ var server=http.createServer(function(req,res){
         if (!_lgArq) { res.writeHead(404, {"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-cache"}); res.end("Sem logo."); return; }
         fs.readFile(_lgArq, function(eLg, bufLg){
             if (eLg) { logTs("WARN logo do painel: " + eLg.message); res.writeHead(404, {"Cache-Control":"no-cache"}); res.end(); return; }
-            res.writeHead(200, {"Content-Type": _tipoImagem(bufLg) || "image/png", "Cache-Control":"no-cache"});
-            res.end(bufLg);
+            _enviarImagemComEtag(req, res, bufLg, _tipoImagem(bufLg) || "image/png");
         });
         return;
     }
@@ -5848,6 +5865,15 @@ var server=http.createServer(function(req,res){
             return;
         }
 
+        // v2.40.0: teto de consultas simultâneas (cada uma abre uma conexão própria com o banco); o excedente
+        // recebe 429 e pode tentar de novo logo em seguida.
+        if (_itensDetalheAtivas >= _ITENS_DETALHE_MAX) {
+            res.writeHead(429, {"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-cache,no-store","Retry-After":"1"});
+            res.end(JSON.stringify({ok:false,erro:"Muitas consultas ao mesmo tempo. Tente novamente em instantes.",itens:[]}));
+            return;
+        }
+        _itensDetalheAtivas++;
+
         var _idOpts = {host:FDB_HOST,port:FIREBIRD_PORT,database:FDB_PATH,user:USER,password:PASS,
                        role:null,charset:FB_CHARSET};
 
@@ -5865,6 +5891,7 @@ var server=http.createServer(function(req,res){
         var _idFechar = function(){
             if (_idFechado) return;
             _idFechado = true;
+            _itensDetalheAtivas = Math.max(0, _itensDetalheAtivas - 1);
             clearTimeout(_idTimer);
             if (_idDbRef) { try { _idDbRef.detach(); } catch(_) { try { _matarConexao(_idDbRef); } catch(__) {} } }
             _idDbRef = null;

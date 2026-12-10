@@ -80,11 +80,11 @@
    "nome": "Cockpit operacional",
    "descricao": "Sóbrio e de alta leitura: total do dia em destaque, navegação em dock ou painel lateral, contagens ao vivo e faixa de alertas.",
    "prev": {
-    "bg": "#f2f1ee",
+    "bg": "#eef2f8",
     "pn": "#ffffff",
-    "ac": "#1f4e79",
-    "tx": "#1c1f26",
-    "ln": "#dedcd6"
+    "ac": "#1a73e0",
+    "tx": "#0f1f3d",
+    "ln": "#dbe2ee"
    }
   }
  ],

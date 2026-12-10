@@ -1633,7 +1633,7 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 
 **Novo painel: Cockpit operacional.** (1.23.0 é a versão da pasta; `operacional.html` 1.0.0 e `temas.json` 1.2.0. Os demais arquivos não mudam.)
 
-- Sétimo painel de tela única, de visual sóbrio e alta leitura: o total do dia em destaque num cartão escuro, indicadores e listas em cartões de filete fino, uma única cor de destaque e cores de tipo discretas.
+- Sétimo painel de tela única, de visual sóbrio e alta leitura: o total do dia em destaque num cartão azul-marinho, indicadores e listas em cartões de filete fino, azul como cor de destaque e verde, âmbar e vermelho apenas para indicar situações.
 - Navegação à escolha do usuário, pelos dois botões do cabeçalho: **dock** flutuante (padrão) ou **painel lateral** (coluna à esquerda, com os grupos *Documentos*, *Conferências* e *Ferramentas*). Em tablets o painel lateral vira uma trilha de ícones; no celular a navegação é uma faixa rolável sob o cabeçalho. A escolha fica guardada neste aparelho (`fdb_oper_nav`).
 - Contagens ao vivo e **faixa de alertas** no alto (descontos acima do limite e conversões em nota fiscal a conferir), cada uma levando à janela já existente.
 - Listas que rolam passam a ter o fim desvanecido e podem ser percorridas pelo teclado.

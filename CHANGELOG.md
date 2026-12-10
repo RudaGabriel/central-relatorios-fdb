@@ -1635,6 +1635,7 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 
 - No modo claro, o dock usa o azul do botão Atualizar (item ativo em branco) e o painel lateral usa superfície clara com borda azulada e texto em azul-marinho, em harmonia com os cartões. O modo escuro continua em azul-marinho.
 - **Grupos expansíveis no painel lateral:** *Documentos*, *Conferências*, *Ferramentas* e *Ajustes* abrem e fecham pelo título (botão com `aria-expanded`); o item ativo continua visível, o título de um grupo fechado mostra o total de alertas em um selo e a escolha fica guardada (`fdb_oper_grupos`). Na trilha de ícones (tablets) e no celular os grupos não se aplicam.
+- Retirado o cartão *Vendas por hora* deste painel: a lista de vendas sobe e ocupa o espaço (nos painéis lateral e em tablets, as listas da direita passam a ter a altura do próprio conteúdo e a área rola).
 - Novas capturas: painel lateral com grupos recolhidos e modo escuro com o dock.
 - Novos tokens de cor (`--dkhv`, `--dkln`, `--dkfo`) para destaque ao passar o mouse, divisórias e anel de foco em cada modo.
 

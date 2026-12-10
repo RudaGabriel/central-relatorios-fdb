@@ -249,7 +249,7 @@ test("painel Cockpit operacional: navegação em dock ou painel lateral, ações
     const op = ler("operacional.html");
     // Grupos de ações (documentos, conferências, ferramentas): os mesmos no dock e no painel lateral.
     for (const g of ["Documentos", "Conferências", "Ferramentas"]) {
-        assert.ok(op.includes('<span class="dkT" aria-hidden="true">' + g + "</span>"), "grupo " + g + " na navegação");
+        assert.ok(op.includes('<span class="dkTn">' + g + "</span>"), "grupo " + g + " na navegação");
     }
     // O usuário escolhe a posição da navegação, e a escolha é lida antes do primeiro desenho.
     assert.ok(op.includes('data-nav="dock"') && op.includes('data-nav="lateral"'), "botões de posição da navegação");
@@ -273,6 +273,7 @@ test("painel Cockpit operacional: navegação em dock ou painel lateral, ações
     assert.ok(op.includes("function ligarDock") && op.includes("dkTip"), "etiqueta do dock");
     assert.ok(!/<button[^>]*class="dk[ "][^>]*>(?:(?!<\/button>).)*<svg(?:(?!<\/button>).)*<\/svg><\/button>/s.test(op), "todo botão do dock tem texto (nome acessível)");
     for (const k of ["todos", "Gerencial", "NFC-e", "NF-e"]) assert.ok(op.includes('data-tipo="' + k + '"'), "botão de documento filtra pelo atributo data-tipo: " + k);
+    assert.ok(op.includes("fdb_oper_grupos") && op.includes("aria-expanded"), "grupos do painel lateral expansíveis, com a escolha guardada");
     assert.ok(op.includes("fdb_oper_dock") && op.includes("dkMin"), "dock minimizável com preferência guardada");
     assert.ok(op.includes("data-dica") && !op.includes('setAttribute("data-tip"'), "não reutiliza o atributo data-tip do painel.js");
     // Catálogo: o painel consta com cores de miniatura completas.

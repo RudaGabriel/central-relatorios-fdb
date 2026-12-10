@@ -1631,9 +1631,11 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 
 ### 1.23.1 — 2026-12-10
 
-**Dock e painel lateral claros no modo claro.** (1.23.1 é a versão da pasta; `operacional.html` 1.0.1. Os demais arquivos não mudam.)
+**Dock azul e painel lateral claro no modo claro; grupos do painel lateral expansíveis.** (1.23.1 é a versão da pasta; `operacional.html` 1.0.1. Os demais arquivos não mudam.)
 
-- No modo claro, o dock e o painel lateral usam superfície clara com borda azulada e texto em azul-marinho, em harmonia com os cartões; o azul fica só no item ativo. O modo escuro continua em azul-marinho.
+- No modo claro, o dock usa o azul do botão Atualizar (item ativo em branco) e o painel lateral usa superfície clara com borda azulada e texto em azul-marinho, em harmonia com os cartões. O modo escuro continua em azul-marinho.
+- **Grupos expansíveis no painel lateral:** *Documentos*, *Conferências*, *Ferramentas* e *Ajustes* abrem e fecham pelo título (botão com `aria-expanded`); o item ativo continua visível, o título de um grupo fechado mostra o total de alertas em um selo e a escolha fica guardada (`fdb_oper_grupos`). Na trilha de ícones (tablets) e no celular os grupos não se aplicam.
+- Novas capturas: painel lateral com grupos recolhidos e modo escuro com o dock.
 - Novos tokens de cor (`--dkhv`, `--dkln`, `--dkfo`) para destaque ao passar o mouse, divisórias e anel de foco em cada modo.
 
 ### 1.23.0 — 2026-12-10

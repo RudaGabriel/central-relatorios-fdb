@@ -35,7 +35,7 @@ Versões em uso hoje:
 | [`paineis/vidro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
 | [`paineis/nitido.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
 | [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.2 |
-| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.0.5 |
+| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.0.6 |
 
 ---
 
@@ -1636,6 +1636,17 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.23.6 — 2026-12-10
+
+**Painel lateral: anel de atualização, linhas compactas, tela cheia e comandos (Ctrl+K).** (1.23.6 é a versão da pasta; `operacional.html` 1.0.6, `scripts/capturas.js` e o teste. Os demais arquivos não mudam.)
+
+- **Anel de atualização** no bloco "Exibição": mostra há quantos segundos o painel leu os dados pela última vez (valor lido do próprio painel, nada inventado); fica âmbar e passa a "Sem atualizar" após 2 minutos; em período escolhido, mostra "Período fixo".
+- **Linhas compactas:** botão que reduz a altura das linhas da lista de vendas (de 36 para 28 px); a escolha fica salva neste aparelho e vale em qualquer navegação.
+- **Tela cheia:** botão que alterna o modo de tela cheia do navegador (escondido onde o aparelho não oferece).
+- **Paleta de comandos (Ctrl+K ou Cmd+K):** busca por texto entre períodos, atualizar, modo claro e escuro, configurações, linhas compactas, tela cheia, painel lateral, busca e os principais vendedores; setas navegam, Enter executa e Esc fecha. Vale também na navegação em dock.
+- Cartão Conversões: os rótulos passam a "Sem nota" e "Com nota", que cabem sem corte em todas as larguras.
+- Nova captura `painel-operacional-comandos.png`.
 
 ### 1.23.5 — 2026-12-10
 

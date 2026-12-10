@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- paineis/operacional.html — Central de Relatórios FDB · painel de tela única "Cockpit operacional (visual sóbrio, navegação em dock ou painel lateral e alertas)".
-     @version 1.0.5
-       1.0.5 - 2026-12-10 - Painel lateral com período rápido, resumo do dia, três vendedores no menu e botão para recolher em coluna de ícones; corrige a coluna Cliente, que não era ocultada quando vazia.
+     @version 1.0.6
+       1.0.6 - 2026-12-10 - Painel lateral com anel de atualização (idade da última leitura), linhas compactas, tela cheia e paleta de comandos (Ctrl+K ou Cmd+K), valendo também na navegação em dock.
      Histórico completo das versões: CHANGELOG.md no repositório.
      Montado pelo servidor em /painel/operacional/: o marcador COMUM recebe comum.css + base.css, o
      CORPO recebe corpo.html e o MOTOR recebe painel.js + motor.js. -->
@@ -11,7 +11,7 @@
 // Modo claro ou escuro, decidido antes do primeiro desenho (sem piscar): a escolha salva
 // ("fdb_oper_modo") ou, sem escolha, o modo do sistema.
 (function(){var h=document.documentElement,m="";try{m=localStorage.getItem("fdb_oper_modo")||"";}catch(e){}
-if(m!=="claro"&&m!=="escuro"){try{m=matchMedia("(prefers-color-scheme: dark)").matches?"escuro":"claro";}catch(e){m="claro";}}h.setAttribute("data-modo",m);var n="";try{n=localStorage.getItem("fdb_oper_nav")||"";}catch(e){}h.setAttribute("data-nav",n==="lateral"?"lateral":"dock");var l="";try{l=localStorage.getItem("fdb_oper_lat")||"";}catch(e){}h.setAttribute("data-lat",l==="min"?"min":"");
+if(m!=="claro"&&m!=="escuro"){try{m=matchMedia("(prefers-color-scheme: dark)").matches?"escuro":"claro";}catch(e){m="claro";}}h.setAttribute("data-modo",m);var n="";try{n=localStorage.getItem("fdb_oper_nav")||"";}catch(e){}h.setAttribute("data-nav",n==="lateral"?"lateral":"dock");var l="";try{l=localStorage.getItem("fdb_oper_lat")||"";}catch(e){}h.setAttribute("data-lat",l==="min"?"min":"");var d="";try{d=localStorage.getItem("fdb_oper_dens")||"";}catch(e){}h.setAttribute("data-dens",d==="compacta"?"compacta":"");
 })();
 </script>
 <!--COMUM-->
@@ -202,6 +202,26 @@ html[data-modo="escuro"] .dock :focus-visible{outline-color:var(--ac)}
 .dkRes{padding:10px 12px;border:1px solid var(--dkln);border-radius:12px;background:var(--dkhv);font-variant-numeric:tabular-nums}
 .dkRes strong{display:block;font:700 22px/1.2 Inter,"Segoe UI",sans-serif;color:var(--dktx)}.dkRes em{display:block;font:500 12px/1.3 Inter,"Segoe UI",sans-serif;font-style:normal;color:var(--dkmu);margin-top:2px}
 @media (max-height:900px){.dkRes .sp{display:none}}
+/* Pacote 2: anel de atualização, ações de exibição e paleta de comandos (Ctrl+K). */
+html[data-dens="compacta"] .lv{--lh:28px}
+.dkAn{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--dkln);border-radius:12px;background:var(--dkhv)}
+.dkAn svg.an{flex:none;width:30px;height:30px;transform:rotate(-90deg)}.dkAn circle{fill:none;stroke-width:3.5}
+.dkAn .tr{stroke:var(--dkln)}.dkAn .pg{stroke:var(--dkon);stroke-linecap:round;transition:stroke-dashoffset .9s linear}
+.dkAn.at .pg{stroke:#b45309}html[data-modo="escuro"] .dkAn.at .pg{stroke:#f5b95a}
+.dkAn div{min-width:0}.dkAn strong{display:block;font:600 13px/1.25 Inter,"Segoe UI",sans-serif;color:var(--dktx)}.dkAn em{display:block;font:500 12px/1.3 Inter,"Segoe UI",sans-serif;font-style:normal;color:var(--dkmu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dkAc{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:10px;background:var(--dkhv);margin-top:8px}
+.dkAc button{display:flex;align-items:center;justify-content:center;height:32px;border:0;border-radius:7px;background:none;color:var(--dkmu);cursor:pointer}
+.dkAc button:hover{color:var(--dktx)}.dkAc button[aria-pressed="true"]{background:var(--dkon);color:var(--dkontx)}.dkAc button:focus-visible{outline:2px solid var(--dkfo);outline-offset:1px}.dkAc svg{width:17px;height:17px}
+#dkPal{position:fixed;inset:0;z-index:2147482400;display:none;align-items:flex-start;justify-content:center;padding:12vh 16px 16px;background:rgba(10,20,40,.45)}
+#dkPal.on{display:flex}
+#dkPal .cx{width:min(560px,100%);max-height:70vh;display:flex;flex-direction:column;border:1px solid var(--ln);border-radius:14px;background:var(--card);color:var(--tx);box-shadow:0 24px 60px rgba(0,0,0,.35);overflow:hidden}
+#dkPal input{height:48px;padding:0 16px;border:0;border-bottom:1px solid var(--ln);background:none;color:var(--tx);font:500 15px Inter,"Segoe UI",sans-serif;outline:0}
+#dkPal ul{list-style:none;margin:0;padding:6px;overflow:auto}
+#dkPal li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:38px;padding:0 12px;border-radius:8px;font:500 14px Inter,"Segoe UI",sans-serif;cursor:pointer}
+#dkPal li em{font:500 12px Inter,"Segoe UI",sans-serif;font-style:normal;color:var(--mu)}
+#dkPal li[aria-selected="true"]{background:var(--sel,var(--hv));box-shadow:inset 3px 0 0 var(--ac)}
+#dkPal .vz{padding:14px 12px;font:500 13px Inter,"Segoe UI",sans-serif;color:var(--mu)}
+@media (prefers-reduced-motion:reduce){.dkAn .pg{transition:none}}
 html[data-nav="lateral"] .dkBr b,html[data-nav="lateral"] .dkBr small{max-width:104px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dkRes .sp{display:flex;align-items:flex-end;gap:3px;height:28px;margin-top:8px}.dkRes .sp i{flex:1;min-width:3px;border-radius:2px 2px 0 0;background:var(--dkon);opacity:.55}.dkRes .sp i.on{opacity:1}
 .dkVd{display:grid;gap:2px}
@@ -424,7 +444,7 @@ window.PAINEL_CFG={cores:{"Gerencial":"var(--t1)","NFC-e":"var(--t2)","NF-e":"va
     const ge=l.filter(x=>x.t==="Gerencial"),gv=ge.reduce((a,x)=>a+pos(x),0),fv=l.filter(x=>x.t==="NFC-e"||x.t==="NF-e").reduce((a,x)=>a+pos(x),0),bs=gv+fv||1;
     const top=ge.slice().sort((a,b)=>pos(b)-pos(a)).slice(0,2);
     const h='<div class="mix2" role="img" aria-label="Parte do total com e sem nota fiscal">'+(gv>0?'<i style="width:'+(gv/bs*100).toFixed(2)+'%;background:'+cor("Gerencial")+'"></i>':"")+(fv>0?'<i style="width:'+(fv/bs*100).toFixed(2)+'%;background:'+cor("NFC-e")+'"></i>':"")+'</div>'
-     +'<ul><li><em><i style="background:'+cor("Gerencial")+'"></i>Sem nota fiscal</em><strong>'+esc(fmt(gv))+'</strong><u>'+pc(gv/bs)+'</u></li><li><em><i style="background:'+cor("NFC-e")+'"></i>Com nota fiscal</em><strong>'+esc(fmt(fv))+'</strong><u>'+pc(fv/bs)+'</u></li></ul>'
+     +'<ul><li><em><i style="background:'+cor("Gerencial")+'"></i>Sem nota</em><strong>'+esc(fmt(gv))+'</strong><u>'+pc(gv/bs)+'</u></li><li><em><i style="background:'+cor("NFC-e")+'"></i>Com nota</em><strong>'+esc(fmt(fv))+'</strong><u>'+pc(fv/bs)+'</u></li></ul>'
      +(top.length?'<p class="cvt">Maiores gerenciais sem nota</p>'+top.map(x=>'<div class="tp"><i>'+esc(String(x.seg||x.h||"").slice(0,5))+'</i><em>Nº '+esc(x.n)+'</em><strong>'+esc(fmt(pos(x)))+'</strong></div>').join(""):"");
     if(!bl){bl=document.createElement("div");bl.className="cvz";cv.appendChild(bl);}par(bl,h);}}
   // Coluna Cliente / natureza: oculta quando todas as linhas visíveis estão vazias.
@@ -463,7 +483,85 @@ window.PAINEL_CFG={cores:{"Gerencial":"var(--t1)","NFC-e":"var(--t2)","NF-e":"va
   const gs=Array.from(dk.querySelectorAll(".dkG")),conf=gs.find(g=>/Confer/.test(g.getAttribute("aria-label")||(g.querySelector(".dkTn")||{}).textContent||""));
   vd.addEventListener("click",()=>setTimeout(lateralAtualizar,0));
   if(conf)conf.insertAdjacentElement("afterend",vd);else if(gs.length)gs[gs.length-1].insertAdjacentElement("afterend",vd);else dk.appendChild(vd);
+  // Exibição: anel de atualização, densidade, tela cheia e paleta de comandos.
+  const ex=document.createElement("div");ex.className="dkX";ex.setAttribute("data-bloco","exibicao");
+  const R=12,C=(2*Math.PI*R).toFixed(2);
+  ex.innerHTML='<h3>Exibição</h3><div class="dkAn" id="dkAn" role="status"><svg class="an" viewBox="0 0 30 30" aria-hidden="true"><circle class="tr" cx="15" cy="15" r="'+R+'"/><circle class="pg" id="dkAnPg" cx="15" cy="15" r="'+R+'" stroke-dasharray="'+C+'" stroke-dashoffset="'+C+'"/></svg><div><strong id="dkAnT">Atualização</strong><em id="dkAnS">Aguardando dados</em></div></div>'
+   +'<div class="dkAc" role="group" aria-label="Opções de exibição">'
+   +'<button type="button" id="dkDens" aria-pressed="false" aria-label="Linhas compactas" data-dica="Linhas compactas">'+ico('<path d="M3 6h18"/><path d="M3 10h18"/><path d="M3 14h18"/><path d="M3 18h18"/>')+'</button>'
+   +'<button type="button" id="dkTela" aria-pressed="false" aria-label="Tela cheia" data-dica="Tela cheia">'+ico('<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>')+'</button>'
+   +'<button type="button" id="dkCmd" aria-label="Abrir comandos (Ctrl+K)" data-dica="Comandos (Ctrl+K)">'+ico('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>')+'</button></div>';
+  vd.insertAdjacentElement("afterend",ex);
+  ex.querySelector("#dkDens").addEventListener("click",alternarDensidade);
+  ex.querySelector("#dkTela").addEventListener("click",alternarTelaCheia);
+  ex.querySelector("#dkCmd").addEventListener("click",()=>abrirComandos());
+  if(!window.__operAnel){window.__operAnel=setInterval(anelAtualizar,1000);}
+  marcarExibicao();
  }
+ // Densidade das linhas (compacta ou confortável) e tela cheia; ambas valem em qualquer navegação e a densidade fica salva.
+ function alternarDensidade(){const c=h.getAttribute("data-dens")!=="compacta";h.setAttribute("data-dens",c?"compacta":"");salvar("fdb_oper_dens",c?"compacta":"");marcarExibicao();}
+ function alternarTelaCheia(){
+  try{if(document.fullscreenElement){const p=document.exitFullscreen();if(p&&p.catch)p.catch(()=>{});}
+   else if(document.documentElement.requestFullscreen){const p=document.documentElement.requestFullscreen();if(p&&p.catch)p.catch(()=>{});}}catch(e){/* tela cheia indisponível neste aparelho */}
+ }
+ function marcarExibicao(){
+  const d=document.getElementById("dkDens"),t=document.getElementById("dkTela");
+  if(d)d.setAttribute("aria-pressed",String(h.getAttribute("data-dens")==="compacta"));
+  if(t){t.setAttribute("aria-pressed",String(!!document.fullscreenElement));if(!document.documentElement.requestFullscreen)t.hidden=true;}
+ }
+ document.addEventListener("fullscreenchange",()=>{try{marcarExibicao();}catch(e){}});
+ // Anel de atualização: idade da última atualização lida do próprio painel ("Atualizado às HH:MM:SS"); âmbar após 2 minutos.
+ function anelAtualizar(){
+  const an=document.getElementById("dkAn");if(!an||document.hidden)return;
+  const rd=document.getElementById("rod"),m=rd&&/Atualizado às\s*(\d{1,2}):(\d{2}):(\d{2})/.exec(rd.textContent||"");
+  const pg=document.getElementById("dkAnPg"),t=document.getElementById("dkAnT"),sub=document.getElementById("dkAnS");if(!pg||!t||!sub)return;
+  const C=2*Math.PI*12;let seg=null;
+  if(m){const a=new Date(),u=new Date(a.getFullYear(),a.getMonth(),a.getDate(),+m[1],+m[2],+m[3]);if(u>a)u.setDate(u.getDate()-1);seg=Math.max(0,Math.round((a-u)/1000));}
+  const ehPer=!!new URLSearchParams(location.search).get("i");
+  if(seg===null||ehPer){an.classList.remove("at");pg.setAttribute("stroke-dashoffset",String(C));t.textContent=ehPer?"Período fixo":"Atualização";sub.textContent=ehPer?"Dados do período escolhido":"Aguardando dados";return;}
+  const velho=seg>120;an.classList.toggle("at",velho);
+  pg.setAttribute("stroke-dashoffset",String((C*Math.min(seg,60)/60).toFixed(2)));
+  t.textContent=velho?"Sem atualizar":"Ao vivo";
+  sub.textContent=seg<5?"Atualizado agora":"Atualizado há "+(seg<60?seg+" s":Math.floor(seg/60)+" min");
+ }
+ // Paleta de comandos (Ctrl+K ou Cmd+K): filtra por texto, setas navegam, Enter executa, Esc fecha.
+ function abrirComandos(){
+  let pal=document.getElementById("dkPal");
+  const per=n=>{const d=new Date(),p2=x=>String(x).padStart(2,"0"),iso=x=>x.getFullYear()+"-"+p2(x.getMonth()+1)+"-"+p2(x.getDate());return iso(new Date(d.getFullYear(),d.getMonth(),d.getDate()-n));};
+  const ir=(i,f)=>()=>{location.assign(location.pathname+(i?"?i="+i+"&f="+f:""));};
+  const clicar=id=>()=>{const e=document.getElementById(id);if(e)e.click();};
+  const nd=new Date(),pm=nd.getFullYear()+"-"+String(nd.getMonth()+1).padStart(2,"0")+"-01";
+  const lista=[["Ver hoje","",ir(null)],["Ver ontem","",ir(per(1),per(1))],["Ver os últimos 7 dias","",ir(per(6),per(0))],["Ver o mês atual","",ir(pm,per(0))],
+   ["Atualizar agora","",clicar("btnAtualizar")],["Alternar claro e escuro","",clicar("btnModo")],["Abrir configurações","",clicar("btnCfg")],
+   ["Alternar linhas compactas","",alternarDensidade],["Alternar tela cheia","",alternarTelaCheia],
+   ["Recolher ou expandir o painel lateral","",()=>{const b=document.querySelector(".dkLat");if(b)b.click();}],
+   ["Buscar vendedor, item, número ou valor","/",()=>{const q=document.getElementById("q");if(q)q.focus();}]];
+  const E=window.ENG;if(E&&E.vendas&&E.resumo){try{E.resumo(E.vendas).vendL.slice(0,12).forEach(v=>lista.push(["Filtrar por "+v.v,"vendedor",()=>{const b=document.querySelector('[data-vend="'+String(v.v).replace(/"/g,'\\"')+'"]');if(b)b.click();else{E.st.vend=v.v;if(E.render)E.render();}}]));}catch(e){}}
+  if(!pal){pal=document.createElement("div");pal.id="dkPal";pal.innerHTML='<div class="cx" role="dialog" aria-modal="true" aria-label="Comandos"><input type="text" id="dkPalQ" role="combobox" aria-expanded="true" aria-controls="dkPalL" aria-label="Digite um comando" placeholder="Digite um comando ou vendedor" autocomplete="off" spellcheck="false"><ul id="dkPalL" role="listbox"></ul></div>';document.body.appendChild(pal);}
+  const q=pal.querySelector("input"),ul=pal.querySelector("ul"),ant=document.activeElement;let sel=0,vis=[];
+  const norm=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const pintar=()=>{const f=norm(q.value);vis=lista.filter(x=>!f||norm(x[0]+" "+x[1]).indexOf(f)>=0);if(sel>=vis.length)sel=Math.max(0,vis.length-1);
+   ul.innerHTML=vis.length?vis.map((x,k)=>'<li role="option" id="dkPalO'+k+'" data-k="'+k+'" aria-selected="'+(k===sel)+'"><span>'+esc(x[0])+'</span>'+(x[1]?'<em>'+esc(x[1])+'</em>':"")+'</li>').join(""):'<li class="vz" role="presentation">Nenhum comando encontrado.</li>';
+   q.setAttribute("aria-activedescendant",vis.length?"dkPalO"+sel:"");const s=ul.querySelector('[aria-selected="true"]');if(s&&s.scrollIntoView)s.scrollIntoView({block:"nearest"});};
+  const fechar=()=>{pal.classList.remove("on");document.removeEventListener("keydown",tecla,true);try{if(ant&&ant.focus)ant.focus();}catch(e){}};
+  const exec=k=>{const x=vis[k];if(!x)return;fechar();try{x[2]();}catch(e){}};
+  function tecla(ev){
+   if(ev.key==="Escape"){ev.preventDefault();ev.stopPropagation();fechar();return;}
+   if(ev.key==="ArrowDown"||ev.key==="ArrowUp"){ev.preventDefault();ev.stopPropagation();if(vis.length){sel=(sel+(ev.key==="ArrowDown"?1:vis.length-1))%vis.length;pintar();}return;}
+   if(ev.key==="Enter"){ev.preventDefault();ev.stopPropagation();exec(sel);return;}
+   if(ev.key==="Tab"){ev.preventDefault();}
+  }
+  ul.onclick=ev=>{const li=ev.target.closest("li[data-k]");if(li)exec(+li.dataset.k);};
+  pal.onmousedown=ev=>{if(ev.target===pal)fechar();};
+  q.oninput=()=>{sel=0;pintar();};
+  q.value="";sel=0;pintar();pal.classList.add("on");document.addEventListener("keydown",tecla,true);q.focus();
+ }
+ document.addEventListener("keydown",ev=>{
+  if((ev.ctrlKey||ev.metaKey)&&!ev.altKey&&!ev.shiftKey&&String(ev.key).toLowerCase()==="k"){
+   const pal=document.getElementById("dkPal");if(pal&&pal.classList.contains("on"))return;
+   ev.preventDefault();try{abrirComandos();}catch(e){}}
+ });
  function lateralAtualizar(){
   const E=window.ENG;if(!E||!document.getElementById("dkRes"))return;
   let l=[];try{l=E.filtradas()||[];}catch(e){l=[];}

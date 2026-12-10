@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- paineis/operacional.html — Central de Relatórios FDB · painel de tela única "Cockpit operacional (visual sóbrio, navegação em dock ou painel lateral e alertas)".
-     @version 1.0.7
-       1.0.7 - 2026-12-10 - Rosca em Por tipo e Formas de pagamento em todos os tamanhos: completa, ao lado da lista, quando o cartão tem largura (container query); mini rosca no canto do título em cartões estreitos (notebook).
+     @version 1.0.8
+       1.0.8 - 2026-12-10 - Tudo na altura da tela nos tamanhos médios (a grade não rola; só as listas rolam por dentro), espaço reservado para o dock flutuante e lista de vendas mais justa quando estreita.
      Histórico completo das versões: CHANGELOG.md no repositório.
      Montado pelo servidor em /painel/operacional/: o marcador COMUM recebe comum.css + base.css, o
      CORPO recebe corpo.html e o MOTOR recebe painel.js + motor.js. -->
@@ -162,14 +162,15 @@ html[data-modo="escuro"] .dock :focus-visible{outline-color:var(--ac)}
 @media (max-width:1359px){
  #kpis{grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));grid-template-rows:auto}.kp1{grid-row:1}.kp5,.kp6,.kp7{display:none}
  .top{flex-wrap:wrap}.busca{max-width:none}
- .grade{overflow-y:auto;overflow-x:hidden;align-content:start;grid-template-columns:minmax(0,1fr) 250px;grid-template-rows:repeat(5,max-content);grid-template-areas:"tab vend" "tab tipos" "tab pag" "tab cx" "tab conv"}
- .cx-prod{display:none}.grade .pn{min-height:0}.grade .pn:not(.cx-hr):not(.cx-tab)>:not(h3){flex:none;overflow:visible;max-height:none}.cx-tab{height:clamp(440px,calc(100dvh - 240px),860px);align-self:start}.grade .cx-vend{min-height:230px}
+ /* Telas médias: tudo cabe na altura da tela (a grade não rola); a rolagem fica só dentro das listas. */
+ .grade{overflow:hidden;align-content:stretch;grid-template-columns:minmax(0,1fr) repeat(2,minmax(0,clamp(220px,21%,290px)));grid-template-rows:repeat(3,minmax(0,1fr));grid-template-areas:"tab vend prod" "tab tipos pag" "tab cx conv"}
+ .grade .pn{min-height:0}
 }
 @media (min-width:1360px) and (max-width:1591px){
  html[data-nav="lateral"] #kpis{grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));grid-template-rows:auto}html[data-nav="lateral"] .kp1{grid-row:1}html[data-nav="lateral"] .kp5,html[data-nav="lateral"] .kp6,html[data-nav="lateral"] .kp7{display:none}
  html[data-nav="lateral"] .top{flex-wrap:wrap}html[data-nav="lateral"] .busca{max-width:none}
- html[data-nav="lateral"] .grade{overflow-y:auto;overflow-x:hidden;align-content:start;grid-template-columns:minmax(0,1fr) 250px;grid-template-rows:repeat(5,max-content);grid-template-areas:"tab vend" "tab tipos" "tab pag" "tab cx" "tab conv"}
- html[data-nav="lateral"] .cx-prod{display:none}html[data-nav="lateral"] .grade .pn{min-height:0}html[data-nav="lateral"] .grade .pn:not(.cx-hr):not(.cx-tab)>:not(h3){flex:none;overflow:visible;max-height:none}html[data-nav="lateral"] .cx-tab{height:clamp(440px,calc(100dvh - 240px),860px);align-self:start}html[data-nav="lateral"] .grade .cx-vend{min-height:230px}
+ html[data-nav="lateral"] .grade{overflow:hidden;align-content:stretch;grid-template-columns:minmax(0,1fr) repeat(2,minmax(0,clamp(220px,21%,290px)));grid-template-rows:repeat(3,minmax(0,1fr));grid-template-areas:"tab vend prod" "tab tipos pag" "tab cx conv"}
+ html[data-nav="lateral"] .grade .pn{min-height:0}
 }
 /* Painel lateral: o mesmo bloco de ações vira uma coluna à esquerda (computador e tablet). */
 @media (min-width:821px){
@@ -238,6 +239,8 @@ html[data-nav="lateral"] .dkBr b,html[data-nav="lateral"] .dkBr small{max-width:
  html[data-nav="lateral"] .dk span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
  html[data-nav="lateral"] .dk em{position:absolute;top:1px;right:1px;margin:0;min-width:16px;padding:0 4px;font-size:12px;line-height:16px;border-radius:99px}
  html[data-nav="lateral"] .dk em[data-sbq]{display:none}}
+/* Lista de vendas muito estreita (telas médias com as duas colunas de painéis): sai a coluna Itens, para hora, vendedor e total caberem sem rolar para o lado. */
+@media (min-width:821px){@container (max-width:440px){#cab,.lv{--cols:84px 60px minmax(60px,1fr) 50px 84px}.c-itens{display:none!important}}@container (max-width:360px){#cab,.lv{--cols:84px minmax(56px,1fr) 50px 84px}.c-itens,.c-tipo{display:none!important}}}
 @media (min-width:821px) and (max-height:820px){.kp{padding:8px 14px}.kp1{padding:10px 20px}.kp1 b{font-size:clamp(30px,3.6vw,56px);margin-top:2px}.top{padding-top:10px}.dk{height:40px}#kpis{padding-top:12px}.grade{padding-top:12px}}
 /* Indicadores com ícone em quadro colorido (ideia da referência) */
 .kp:not(.kp1){padding-right:64px}
@@ -309,6 +312,8 @@ html[data-modo="escuro"] .dkTip{background:#1d3a6b}
 @media (min-width:821px){
  html:not([data-nav="lateral"]) .dkMin,html:not([data-nav="lateral"]) .dkMinSep{display:inline-flex}
  html:not([data-nav="lateral"]) .dock{border:2px solid var(--dkbdk);position:absolute;left:0;right:0;bottom:16px;z-index:30;width:max-content;max-width:calc(100% - 24px);margin:0 auto;overflow:visible;padding:8px 12px;gap:6px}
+ /* O dock flutua sobre a parte de baixo: a grade reserva a altura dele (medida pelo script) para não cobrir a lista nem os painéis. */
+ html:not([data-nav="lateral"]) .grade{padding-bottom:calc(var(--dkReserva,72px) + 28px)}
  html:not([data-nav="lateral"]) .dock.min{padding:6px;border-radius:99px}html:not([data-nav="lateral"]) .dock.min .dkG,html:not([data-nav="lateral"]) .dock.min .dkSep{display:none}
  html:not([data-nav="lateral"]) .dock .dkMin svg{transition:transform .2s}html:not([data-nav="lateral"]) .dock.min .dkMin svg{transform:rotate(180deg)}
  html:not([data-nav="lateral"]) .dock .dkG{gap:4px}
@@ -334,7 +339,6 @@ html[data-modo="escuro"] .dkTip{background:#1d3a6b}
 @media (min-width:821px) and (max-height:900px){html[data-nav="lateral"] .dk{height:36px}html[data-nav="lateral"] .dkT{padding-top:10px;padding-bottom:4px}}
 @media (prefers-reduced-motion:reduce){html[data-nav="lateral"] .dkT svg{transition:none}.dkTip{transition:none}.dock .dk{transition:none!important}}
 /* Celular: o dock vira uma faixa rolável sob o cabeçalho e as abas ficam embaixo. */
-@media (min-width:821px) and (max-width:1100px){html:not([data-nav="lateral"]) .grade{grid-template-columns:minmax(0,1fr) 230px}}
 /* Telas deitadas e baixas: a lista de vendas sobe para o alto, para que o botão Descontos fique à vista */
 @media (min-width:821px) and (max-width:1359px) and (max-height:520px){
  #kpis .kp:not(.kp1){display:none}#kpis{grid-template-columns:minmax(0,1fr)}.kp1{padding:8px 20px}.kp1 b{font-size:30px;margin-top:0}.cx-hr{display:none}
@@ -665,6 +669,9 @@ window.PAINEL_CFG={cores:{"Gerencial":"var(--t1)","NFC-e":"var(--t2)","NF-e":"va
    if(salvar){try{localStorage.setItem("fdb_oper_dock",v?"min":"max");}catch(e){/* sem armazenamento: vale só nesta visita */}}
    mx=null;agendar();tip.classList.remove("on");}
   try{if(localStorage.getItem("fdb_oper_dock")==="min")minimizar(true,false);}catch(e){/* sem armazenamento */}
+  // Altura do dock flutuante (aberto ou minimizado), reservada embaixo da grade pelo CSS (--dkReserva).
+  const reservar=()=>{try{const h=Math.ceil(dk.getBoundingClientRect().height||0);if(h>0)document.documentElement.style.setProperty("--dkReserva",h+"px");}catch(e){/* mantém a reserva padrão do CSS */}};
+  reservar();if(typeof ResizeObserver==="function"){try{new ResizeObserver(reservar).observe(dk);}catch(e){/* navegador antigo: fica a reserva padrão */}}
   dk.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("[data-op]");if(!b)return;if(b.getAttribute("data-op")==="min"){minimizar(!dk.classList.contains("min"),true);return;}const id={modo:"btnModo",tema:"btnTema",cfg:"btnCfg"}[b.getAttribute("data-op")],el=id&&document.getElementById(id);if(el)el.click();tip.classList.remove("on");});
   document.addEventListener("keydown",ev=>{if(ev.key==="Escape")tip.classList.remove("on");});
   addEventListener("resize",()=>{mx=null;agendar();tip.classList.remove("on");});

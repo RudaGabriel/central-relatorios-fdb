@@ -1,6 +1,6 @@
 /* relatorio/script/60-paineis-e-hud.js — Central de Relatórios FDB · script do relatório clássico: movimento, painel detalhado, HUD e painéis minimizáveis.
-   @version 1.0.0
-     1.0.0 - 2026-12-10 - Trecho tirado do script único (divisão do gerador, fase 2, parte 2); o conteúdo é o mesmo de antes.
+   @version 1.1.0
+     1.1.0 - 2026-12-10 - Gráficos do painel detalhado e do HUD desenhados na largura real do cartão: o texto dos eixos fica com 12 px ou mais também no celular.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── MOVIMENTO (v3.12.0) — só no modo de desempenho "Completo" ───────────────
@@ -133,20 +133,25 @@ const _dshSpark = (vals) => {
 };
 
 // Gráfico combinado: barras = quantidade de vendas, área/linha = faturamento.
-const _dshCombo = (bk) => {
+// Gráficos de linha e barras: W é a largura real do cartão (em px), para o texto não encolher junto com o desenho no
+// celular; o primeiro desenho usa a largura padrão e _dshAjustarGraficos refaz com a largura medida.
+const _dshSaltoRot = (n, iw, larg) => Math.max(1, Math.ceil(n / Math.max(2, Math.floor(iw / larg))));
+const _dshCombo = (bk, W0) => {
     if (!bk.length) return '<div class="dshVazio">Sem horários para montar o gráfico.</div>';
-    const W = 760, H = 250, mL = 54, mR = 34, mT = 30, mB = 26, iw = W - mL - mR, ih = H - mT - mB;
     const maxV = Math.max(...bk.map(b => b.valor), 1), maxQ = Math.max(...bk.map(b => b.qtd), 1);
+    // Margem esquerda do tamanho do maior valor do eixo (texto de 12 px: cerca de 7 px por caractere).
+    const _rotV = [0, 1, 2, 3, 4].map(k => _dshCompacto(maxV * k / 4)), mLmin = Math.max(...(_rotV.map(t => String(t).length))) * 7 + 12;
+    const W = W0 || 760, H = 250, mL = Math.max(54, mLmin), mR = 34, mT = 30, mB = 26, iw = W - mL - mR, ih = H - mT - mB;
     const passo = iw / bk.length, bw = Math.max(4, Math.min(28, passo * 0.5));
     let g = "";
     for (let k = 0; k <= 4; k++) {
         const y = mT + ih - ih * k / 4;
         g += '<line class="dshGrade" x1="' + mL + '" x2="' + (W - mR) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/>'
-            + '<text x="' + (mL - 6) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end">' + esc(_dshCompacto(maxV * k / 4)) + '</text>'
+            + '<text x="' + (mL - 6) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end">' + esc(_rotV[k]) + '</text>'
             + '<text x="' + (W - mR + 6) + '" y="' + (y + 3).toFixed(1) + '">' + Math.round(maxQ * k / 4) + '</text>';
     }
     let barras = "", rotulos = "";
-    const salto = Math.ceil(bk.length / 14);
+    const salto = _dshSaltoRot(bk.length, iw, 46);
     const pts = bk.map((b, i) => {
         const cx = mL + passo * i + passo / 2;
         const bh = ih * b.qtd / maxQ;
@@ -159,7 +164,7 @@ const _dshCombo = (bk) => {
     let iPico = 0; bk.forEach((b, i) => { if (b.valor > bk[iPico].valor) iPico = i; });
     pts.forEach((p, i) => { pontos += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (i === iPico ? 5 : 3) + '" fill="var(--bg-panel)" stroke="var(--accent)" stroke-width="2" data-tip="' + esc(bk[i].rot + ": " + fmt(bk[i].valor) + " em " + bk[i].qtd + " venda(s)") + '"/>'; });
     const pp = pts[iPico], txtPico = "Pico " + _dshCompacto(bk[iPico].valor);
-    const lw = txtPico.length * 6.2 + 14, lx = Math.max(mL, Math.min(W - mR - lw, pp[0] - lw / 2)), ly = Math.max(2, pp[1] - 30);
+    const lw = txtPico.length * 7.4 + 14, lx = Math.max(mL, Math.min(W - mR - lw, pp[0] - lw / 2)), ly = Math.max(2, pp[1] - 30);
     return '<svg class="dshSvg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Faturamento e quantidade de vendas">'
         + '<defs><linearGradient id="dshArG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".38"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>'
         + g + barras
@@ -269,9 +274,9 @@ const _hudAnel = (pct, tam, rot) => {
         + ' stroke-dasharray="' + (c * p / 100).toFixed(2) + ' ' + c.toFixed(2) + '" transform="rotate(-90 ' + t / 2 + ' ' + t / 2 + ')"/>'
         + '<text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" class="hudAnelTxt">' + esc(rot || _dshPctTxt(p)) + '</text></svg>';
 };
-const _hudBarras = (bk) => {
+const _hudBarras = (bk, W0) => {
     if (!bk.length) return '<div class="dshVazio">Sem horários para montar o gráfico.</div>';
-    const W = 760, H = 240, mL = 16, mR = 34, mT = 14, mB = 26, iw = W - mL - mR, ih = H - mT - mB;
+    const W = W0 || 760, H = 240, mL = 16, mR = 34, mT = 14, mB = 26, iw = W - mL - mR, ih = H - mT - mB;
     const maxQ = Math.max(...bk.map(b => b.qtd), 1), passo = iw / bk.length, bw = Math.max(6, Math.min(56, passo * 0.62));
     let g = "";
     for (let k = 0; k <= 3; k++) {
@@ -280,7 +285,7 @@ const _hudBarras = (bk) => {
             + '<text x="' + (W - mR + 6) + '" y="' + (y + 3).toFixed(1) + '" class="hudMini">' + Math.round(maxQ * k / 3) + '</text>';
     }
     let corpo = "";
-    const salto = Math.ceil(bk.length / 14);
+    const salto = _dshSaltoRot(bk.length, iw, 46);
     bk.forEach((b, i) => {
         const cx = mL + passo * i + passo / 2, bh = ih * b.qtd / maxQ;
         corpo += '<line x1="' + cx.toFixed(1) + '" x2="' + cx.toFixed(1) + '" y1="' + mT + '" y2="' + (mT + ih) + '" stroke="rgba(219,234,254,.28)"/>';
@@ -290,9 +295,9 @@ const _hudBarras = (bk) => {
     return '<svg class="dshSvg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Vendas por hora">' + g + corpo
         + '<line x1="' + mL + '" x2="' + (W - mR) + '" y1="' + (mT + ih) + '" y2="' + (mT + ih) + '" stroke="rgba(219,234,254,.55)"/></svg>';
 };
-const _hudLinha = (bk) => {
+const _hudLinha = (bk, W0) => {
     if (bk.length < 2) return '<div class="dshVazio">Poucos horários para a linha.</div>';
-    const W = 520, H = 230, mL = 44, mR = 14, mT = 18, mB = 26, iw = W - mL - mR, ih = H - mT - mB;
+    const W = W0 || 520, H = 230, mL = 44, mR = 14, mT = 18, mB = 26, iw = W - mL - mR, ih = H - mT - mB;
     let acc = 0; const acum = bk.map(b => (acc += b.valor));
     const mx = Math.max(acc, 1);
     let g = "";
@@ -303,7 +308,7 @@ const _hudLinha = (bk) => {
     }
     const pts = acum.map((v, i) => [mL + iw * i / (bk.length - 1), mT + ih - ih * v / mx]);
     let marc = "";
-    const salto = Math.ceil(bk.length / 8);
+    const salto = _dshSaltoRot(bk.length, iw, 64);
     pts.forEach((p, i) => {
         if (i % salto === 0 || i === pts.length - 1) {
             marc += '<line x1="' + p[0].toFixed(1) + '" x2="' + p[0].toFixed(1) + '" y1="' + mT + '" y2="' + (mT + ih) + '" stroke="rgba(219,234,254,.22)" stroke-dasharray="3 4"/>'
@@ -334,12 +339,12 @@ const _hudRender = (d, el) => {
         + (d.maior ? '<div class="hudLinhaTxt">Maior venda <b>' + esc(fmt(_dshNum(d.maior.total))) + '</b> · ' + esc(_tipoLabel(d.maior) + " " + (d.maior.numero || "")) + '</div>' : '')
         + _dshSpark(d.bk.map(b => b.valor)) + '</div>';
     // Barras sólidas + tabela por hora
-    h += '<div class="dshCard dshW4"><div class="dshTit">' + (d.porDia ? "Vendas por dia" : "Vendas por hora") + '<span class="dshExtra">nº de vendas</span></div>' + _hudBarras(d.bk) + '</div>';
+    h += '<div class="dshCard dshW4"><div class="dshTit">' + (d.porDia ? "Vendas por dia" : "Vendas por hora") + '<span class="dshExtra">nº de vendas</span></div>' + _dshGraf(W => _hudBarras(d.bk, W), 760) + '</div>';
     const linhasTab = d.bk.filter(b => b.qtd > 0).slice(-8).reverse();
     h += '<div class="dshCard dshW2"><div class="dshTit">' + (d.porDia ? "Por dia" : "Por hora") + '<span class="dshExtra">mais recentes</span></div>'
         + (linhasTab.length ? '<div class="hudTab">' + linhasTab.map(b => '<div class="hudTabLin"><span>' + esc(b.rot) + '</span><span>' + b.qtd + ' venda(s)</span><b>' + esc(fmt(b.valor)) + '</b></div>').join("") + '</div>' : '<div class="dshVazio">Sem vendas.</div>') + '</div>';
     // Linha acumulada + rosca de pagamentos + vendedores
-    h += '<div class="dshCard dshW3"><div class="dshTit">Faturamento acumulado<span class="dshExtra">% do total ao longo do ' + (d.porDia ? "período" : "dia") + '</span></div>' + _hudLinha(d.bk) + '</div>';
+    h += '<div class="dshCard dshW3"><div class="dshTit">Faturamento acumulado<span class="dshExtra">% do total ao longo do ' + (d.porDia ? "período" : "dia") + '</span></div>' + _dshGraf(W => _hudLinha(d.bk, W), 520) + '</div>';
     const formas = [...d.formas.entries()].sort((a, b) => b[1] - a[1]);
     const segs = formas.slice(0, 5).map(([n, v], i) => ({ nome: n.charAt(0) + n.slice(1).toLowerCase(), valor: v, cor: ["#22d3ee", "#7dd3fc", "#bae6fd", "#0ea5e9", "#e0f2fe"][i] }));
     if (formas.length > 5) segs.push({ nome: "Outras", valor: formas.slice(5).reduce((a, f) => a + f[1], 0), cor: "#38bdf8" });
@@ -407,7 +412,21 @@ document.addEventListener("click", (e) => {
     }
 }, true);
 let _dshTimer = 0, _dshPrimeira = !document.documentElement.hasAttribute("data-recarga"), _dshUltChave = "";
+// Registro dos gráficos do último desenho: cada um é refeito com a largura real do cartão (texto sempre em 12 px ou mais).
+let _dshGrafs = [];
+const _dshGraf = (fn, W) => { _dshGrafs.push({ fn: fn, W: W }); return '<div class="dshGraf" data-g="' + (_dshGrafs.length - 1) + '">' + fn(W) + '</div>'; };
+const _dshAjustarGraficos = (el) => {
+    el.querySelectorAll(".dshGraf[data-g]").forEach(box => {
+        const g = _dshGrafs[+box.getAttribute("data-g")];
+        const w = Math.round(box.clientWidth || 0);
+        if (!g || !(w > 0)) return;
+        const W = Math.max(240, Math.min(1600, w));
+        if (Math.abs(W - g.W) < 8) return;
+        try { box.innerHTML = g.fn(W); g.W = W; } catch (e) { /* mantém o desenho padrão */ }
+    });
+};
 const _dshRender = () => {
+    _dshGrafs = [];
     const el = document.getElementById("dash");
     if (!el || !_dshVisivel()) return;
     let d;
@@ -417,6 +436,7 @@ const _dshRender = () => {
     if (document.documentElement.getAttribute("data-theme") === "hud") {
         el.classList.toggle("dshAnim", _dshPrimeira);
         _hudRender(d, el);
+        _dshAjustarGraficos(el);
         _dshDecorar(el);
         try { _movContarPainel(el); } catch (e) {}
         _dshPrimeira = false;
@@ -444,7 +464,7 @@ const _dshRender = () => {
             + '<div class="dshKpiLin">' + _dshAnel(_dshPct(top.valor, tot), "var(--dsh-4)", 46) + '<div class="dshSub"><b>' + esc(fmt(top.valor)) + '</b><br>' + top.qtd + ' venda(s)</div></div>' : '<div class="dshSub">—</div>') + '</div>';
     // Gráfico combinado + rosca por tipo
     h += '<div class="dshCard dshW4"><div class="dshTit">' + (d.porDia ? "Faturamento e vendas por dia" : "Faturamento e vendas por hora")
-        + '<span class="dshExtra">área: faturamento · barras: nº de vendas</span></div>' + _dshCombo(d.bk) + '</div>';
+        + '<span class="dshExtra">área: faturamento · barras: nº de vendas</span></div>' + _dshGraf(W => _dshCombo(d.bk, W), 760) + '</div>';
     h += '<div class="dshCard dshW2"><div class="dshTit">Participação por tipo</div>'
         + _dshRosca(_DSH_TIPOS.map(tp => ({ nome: tp.nome, valor: (d.tipos.get(tp.modelo) || { valor: 0 }).valor, cor: tp.cor, tipo: tp.radio })).filter(s => s.valor > 0), _dshCompacto(tot), "TOTAL") + '</div>';
     // Ranking, formas, produtos
@@ -461,10 +481,17 @@ const _dshRender = () => {
         + _dshBarras(prods.map((p, i) => ({ nome: p.nome, valor: p.temValor ? p.valor : p.qtd, txt: p.temValor ? fmt(p.valor) : qtdTxt(p.qtd) + " un.", extra: p.temValor ? qtdTxt(p.qtd) + " un." : "", cor: "linear-gradient(90deg, var(--dsh-2), var(--dsh-1))", tip: p.nome + ": " + qtdTxt(p.qtd) + " un." + (p.temValor ? " · " + fmt(p.valor) : "") })), { vazio: "Sem detalhe de itens nas vendas do filtro." }) + '</div>';
     el.classList.toggle("dshAnim", _dshPrimeira);
     el.innerHTML = h;
+    _dshAjustarGraficos(el);
     _dshDecorar(el);
     try { _movContarPainel(el); } catch (e) {}
     _dshPrimeira = false;
 };
+// Mudou a largura da tela (girar o celular, redimensionar a janela): refaz só os gráficos, na nova largura.
+let _dshTimerLarg = 0;
+window.addEventListener("resize", () => {
+    clearTimeout(_dshTimerLarg);
+    _dshTimerLarg = setTimeout(() => { try { const el = document.getElementById("dash"); if (el && _dshVisivel()) _dshAjustarGraficos(el); } catch (e) {} }, 150);
+}, { passive: true });
 const _dshAgendar = () => {
     if (!_dshVisivel()) return;
     clearTimeout(_dshTimer);

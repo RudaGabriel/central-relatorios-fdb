@@ -77,14 +77,14 @@
   },
   {
    "id": "operacional",
-   "nome": "Nítido operacional",
-   "descricao": "Claro e de alta leitura: menu lateral escuro com grupos, contagens ao vivo e faixa de alertas.",
+   "nome": "Cockpit operacional",
+   "descricao": "Sóbrio e de alta leitura: total do dia em destaque, navegação em dock ou painel lateral, contagens ao vivo e faixa de alertas.",
    "prev": {
-    "bg": "#f4f7fb",
+    "bg": "#f2f1ee",
     "pn": "#ffffff",
-    "ac": "#1769e0",
-    "tx": "#0f172a",
-    "ln": "#dde4ee"
+    "ac": "#1f4e79",
+    "tx": "#1c1f26",
+    "ln": "#dedcd6"
    }
   }
  ],

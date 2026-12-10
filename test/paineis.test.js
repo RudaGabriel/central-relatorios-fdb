@@ -244,30 +244,33 @@ test("paineis: Descontos acima do permitido — botão escondido até haver resu
     assert.ok(html.includes('id="btnDescontos"') && /id="btnDescontos"[^>]*style="display:none"/.test(html), "o botão do clássico nasce escondido");
 });
 
-test("painel Nítido operacional: menu lateral por grupos, ações existentes e alertas acessíveis", () => {
+test("painel Cockpit operacional: navegação em dock ou painel lateral, ações existentes e alertas acessíveis", () => {
     const ler = (n) => fs.readFileSync(path.join(RAIZ_PROJETO, "paineis", n), "utf8");
     const op = ler("operacional.html");
-    // Grupos do menu pedidos no desenho (operação, tipo de documento, vendedores, período, ferramentas).
-    for (const g of ["Operação", "Tipo de documento", "Vendedores", "Período", "Ferramentas"]) {
-        assert.ok(op.includes('<div class="sbGrp"') && op.includes(">" + g + "</div>"), "grupo " + g + " no menu");
+    // Grupos de ações (documentos, conferências, ferramentas): os mesmos no dock e no painel lateral.
+    for (const g of ["Documentos", "Conferências", "Ferramentas"]) {
+        assert.ok(op.includes('<span class="dkT" aria-hidden="true">' + g + "</span>"), "grupo " + g + " na navegação");
     }
-    // Todo item de ação do menu usa uma ação que o painel.js realmente trata (nada de botão morto).
+    // O usuário escolhe a posição da navegação, e a escolha é lida antes do primeiro desenho.
+    assert.ok(op.includes('data-nav="dock"') && op.includes('data-nav="lateral"'), "botões de posição da navegação");
+    assert.ok(op.includes('fdb_oper_nav') && op.includes('html[data-nav="lateral"]'), "preferência e estilo do painel lateral");
+    // Todo botão de ação usa uma ação que o painel.js realmente trata (nada de botão morto).
     const painel = ler("painel.js");
     for (const m of op.matchAll(/data-fer="([a-z]+)"/g)) {
-        assert.ok(painel.includes('a === "' + m[1] + '"'), "ação do menu tratada pelo painel.js: " + m[1]);
+        assert.ok(painel.includes('a === "' + m[1] + '"'), "ação tratada pelo painel.js: " + m[1]);
     }
     for (const m of op.matchAll(/data-tb="([a-z]+)"/g)) {
         assert.ok(painel.includes('dataset.tb === "' + m[1] + '"'), "ferramenta tratada pelo painel.js: " + m[1]);
     }
-    // Os botões que o menu aciona por clique existem no corpo comum.
+    // Os elementos que a navegação aciona ou lê existem no corpo comum.
     const corpo = ler("corpo.html");
     for (const id of ["btnProib", "btnDesc", "conv-n", "vends"]) assert.ok(corpo.includes('id="' + id + '"'), "corpo.html tem #" + id);
     // Acessibilidade: um único título principal, faixa de alertas anunciada e preferências próprias (sem misturar com o Administrativo).
     assert.strictEqual((op.match(/<h1[ >]/g) || []).length, 1, "um único h1");
     assert.ok(/id="alertas" role="status"/.test(op), "alertas anunciados aos leitores de tela");
-    assert.ok(op.includes("fdb_oper_modo") && op.includes("fdb_oper_menu") && !op.includes("fdb_admin_"), "chaves de preferência próprias");
+    assert.ok(op.includes("fdb_oper_modo") && !op.includes("fdb_admin_") && !op.includes("fdb_oper_menu"), "chaves de preferência próprias");
     // Catálogo: o painel consta com cores de miniatura completas.
     const cat = JSON.parse(ler("temas.json")), p = cat.paineis.find((x) => x.id === "operacional");
-    assert.ok(p && p.nome === "Nítido operacional", "painel no catálogo");
+    assert.ok(p && p.nome === "Cockpit operacional", "painel no catálogo");
     for (const k of ["bg", "pn", "ac", "tx", "ln"]) assert.match(p.prev[k], /^#[0-9a-f]{6}$/i, "cor " + k);
 });

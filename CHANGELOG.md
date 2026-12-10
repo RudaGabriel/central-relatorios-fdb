@@ -1631,13 +1631,15 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 
 ### 1.23.0 — 2026-12-10
 
-**Novo painel: Nítido operacional.** (1.23.0 é a versão da pasta; `operacional.html` 1.0.0 e `temas.json` 1.2.0. Os demais arquivos não mudam.)
+**Novo painel: Cockpit operacional.** (1.23.0 é a versão da pasta; `operacional.html` 1.0.0 e `temas.json` 1.2.0. Os demais arquivos não mudam.)
 
-- Sétimo painel de tela única, claro e de alta leitura, com menu lateral escuro dividido em grupos: *Operação* (painel do dia, descontos acima do limite, duplicatas e termos proibidos), *Tipo de documento*, *Vendedores* (com o total do dia; um clique filtra a lista), *Período* (hoje, ontem e consultar período) e *Ferramentas* (coringas, QR code, auto-teste e relatório clássico).
-- Contagens ao vivo no menu e **faixa de alertas** no alto (descontos acima do limite e conversões em nota fiscal a conferir), cada uma levando à janela já existente.
-- Modo claro ou escuro e menu recolhível com preferências próprias deste painel (`fdb_oper_modo` e `fdb_oper_menu`).
+- Sétimo painel de tela única, de visual sóbrio e alta leitura: o total do dia em destaque num cartão escuro, indicadores e listas em cartões de filete fino, uma única cor de destaque e cores de tipo discretas.
+- Navegação à escolha do usuário, pelos dois botões do cabeçalho: **dock** flutuante (padrão) ou **painel lateral** (coluna à esquerda, com os grupos *Documentos*, *Conferências* e *Ferramentas*). Em tablets o painel lateral vira uma trilha de ícones; no celular a navegação é uma faixa rolável sob o cabeçalho. A escolha fica guardada neste aparelho (`fdb_oper_nav`).
+- Contagens ao vivo e **faixa de alertas** no alto (descontos acima do limite e conversões em nota fiscal a conferir), cada uma levando à janela já existente.
+- Listas que rolam passam a ter o fim desvanecido e podem ser percorridas pelo teclado.
+- Modo claro ou escuro com preferência própria deste painel (`fdb_oper_modo`).
 - Todos os dados, a busca, o botão Atualizar e as janelas vêm do código comum; o painel só mostra o que o banco informa.
-- Auditoria de layout (`scripts/auditar-layout.js`) e capturas (`scripts/capturas.js`) passam a incluir o novo painel.
+- Auditoria de layout (`scripts/auditar-layout.js`) e capturas (`scripts/capturas.js`) passam a incluir o novo painel, nas duas posições da navegação.
 
 ### 1.22.0 — 2026-12-10
 

@@ -54,9 +54,9 @@ Ela roda em segundo plano no Windows, com ícone na bandeja: inicia com o comput
 |---|---|
 | ![Painel de tela única Relevo, com indicadores, vendas por hora, ranking de vendedores e a lista de vendas](docs/capturas/painel-pc.png) | <img src="docs/capturas/painel-celular.png" alt="Painel Relevo no celular, com as abas Resumo, Vendas, Pagamentos e Equipe" width="260"> |
 
-| Painel Nítido operacional (menu lateral e alertas) |
-|---|
-| ![Painel Nítido operacional, com menu lateral por grupos, contagens ao vivo, faixa de alertas, indicadores e lista de vendas](docs/capturas/painel-operacional.png) |
+| Painel Cockpit operacional (navegação em dock) | Painel Cockpit operacional (navegação em painel lateral) |
+|---|---|
+| ![Painel Cockpit operacional com a navegação em dock, o total do dia em destaque, faixa de alertas e lista de vendas](docs/capturas/painel-operacional.png) | ![Painel Cockpit operacional com a navegação em painel lateral, dividida em documentos, conferências e ferramentas](docs/capturas/painel-operacional-lateral.png) |
 
 | Busca com coringas | Relatório clássico no celular | PIN de acesso (opcional) |
 |---|---|---|
@@ -198,7 +198,7 @@ Uma categoria de temas própria, separada dos temas clássicos: em vez de mudar 
 | **Vidro** | Painéis de vidro fosco sobre um fundo de luzes suaves |
 | **Nítido** | Claro e plano: linhas finas e tipografia precisa, com o máximo de linhas na tela |
 | **Administrativo** | Neutro e moderno: menu lateral que recolhe, cartões discretos, vendedores com avatar e modo claro ou escuro (sem escolha, segue o aparelho) |
-| **Nítido operacional** | Claro e de alta leitura, com menu lateral escuro por grupos (operação, tipo de documento, vendedores, período e ferramentas), contagens ao vivo, faixa de alertas e modo claro ou escuro |
+| **Cockpit operacional** | Sóbrio e de alta leitura: total do dia em destaque, cartões em mosaico, navegação à sua escolha (dock flutuante ou painel lateral), contagens ao vivo, faixa de alertas e modo claro ou escuro |
 
 Em todos eles:
 
@@ -214,7 +214,7 @@ Em todos eles:
 - **No tablet na horizontal:** a lista de vendas fica à esquerda, em toda a altura, com os indicadores em cima e as listas de apoio à direita (a coluna rola; "Conversões em nota fiscal" fica sempre visível, logo abaixo de "Por tipo"); assim ela mostra o nome do vendedor e as colunas de número e pagamento mesmo em tablets de 1194 a 1359 pixels de largura.
 - **Configurações:** **Nesta tela** (desempenho, atualização, tamanho do texto), **Editar configurações** ou **Minhas preferências**, **Ferramentas**, **Abrir o relatório clássico** e **Trocar o logo**.
 
-**Nítido operacional, em detalhes:** o menu lateral reúne tudo o que a loja usa no dia a dia. Em *Operação*, a tela do dia, os descontos acima do limite e as duplicatas aparecem com o número de ocorrências (vermelho para descontos, âmbar para duplicatas), e *Termos proibidos* aplica o filtro. Em *Tipo de documento*, um clique mostra só gerencial, NFC-e ou NF-e, com a contagem de cada um. Em *Vendedores*, cada pessoa aparece com o total do dia e filtra a lista. Em *Período* há *Hoje*, *Ontem* e *Consultar período*. Em *Ferramentas* ficam os coringas da busca, o QR code para abrir no celular, o auto-teste e o relatório clássico. No fim do menu, o modo claro ou escuro e as configurações. Quando há algo a conferir, uma **faixa de alertas** no alto avisa (descontos acima do limite e conversões em nota fiscal) e leva direto à janela correspondente. No computador o menu abre ou recolhe (a escolha fica guardada neste aparelho); em tablets e celulares ele abre por cima, com o botão do canto. O painel só mostra o que o banco informa: nada é inventado.
+**Cockpit operacional, em detalhes:** o total do dia aparece grande, num cartão escuro, com os demais indicadores ao lado. A navegação reúne tudo o que a loja usa no dia a dia e pode ficar em dois lugares, à sua escolha, pelos dois botões do cabeçalho: o **dock** (uma barra flutuante na parte de baixo da tela) ou o **painel lateral** (uma coluna à esquerda). A escolha fica guardada neste aparelho. Em *Documentos*, um clique mostra só gerencial, NFC-e ou NF-e, com a contagem de cada um. Em *Conferências* ficam os descontos acima do limite (selo vermelho), as duplicatas (selo âmbar) e os termos proibidos. Em *Ferramentas* ficam o período, o QR code para abrir no celular, os coringas da busca, o auto-teste e o relatório clássico. Quando há algo a conferir, uma **faixa de alertas** no alto avisa (descontos acima do limite e conversões em nota fiscal) e leva direto à janela correspondente. No computador o painel lateral mostra os nomes; em tablets ele vira uma trilha de ícones; no celular a navegação é sempre uma faixa rolável sob o cabeçalho. O painel só mostra o que o banco informa: nada é inventado.
 
 Endereço direto de cada painel: `http://localhost:7734/painel/relevo/` (troque `relevo` por `relevo-escuro`, `comando`, `vidro`, `nitido`, `administrativo` ou `operacional`); para um período, acrescente `?i=2026-11-01&f=2026-11-13`. O arquivo de relatório aberto direto do disco, gerado pelos `.bat`, continua sempre no layout clássico.
 

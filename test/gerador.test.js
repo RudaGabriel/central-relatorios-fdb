@@ -484,11 +484,15 @@ test("gerador: grupos de produto — outra coluna de grupo, código numérico co
         tabelasExtras: { GRUPOS: { colunas: ["ID", "NOME"], linhas: [{ k: 7, n: "Rações" }, { k: 8, n: "Brinquedos" }] } } }, base))));
     assert.deepStrictEqual(d.gruposProduto, ["Brinquedos", "Rações"]);
     assert.ok(d.vendas[0].itensDetalhe.some(i => i.grupo === "Rações"), "o grupo do item vem pelo nome, não pelo código");
-    // 3) Códigos sem tabela de nomes: a lista fica vazia (não mostra números) e o diagnóstico explica e cita as colunas parecidas.
+    // 3) Códigos sem tabela de nomes: a lista oferece "Grupo <código>" para escolher e o item usa o mesmo rótulo.
     d = dadosDoHtml(gerar(montarPasta(politica, Object.assign({ estoqueColunas: ["CODIGO", "DESCRICAO", "IDGRUPO"],
         estoque: [{ codigo: "123", grupo: "7" }] }, base))));
+    assert.deepStrictEqual(d.gruposProduto, ["Grupo 7"]);
+    assert.ok(d.vendas[0].itensDetalhe.some(i => i.grupo === "Grupo 7"), "o item usa o mesmo rótulo da lista");
+    // 3b) Coluna fiscal com nome parecido (GRUPO_ICMS) não é grupo de produto.
+    d = dadosDoHtml(gerar(montarPasta(politica, Object.assign({ estoqueColunas: ["CODIGO", "DESCRICAO", "GRUPO_ICMS"],
+        estoque: [{ codigo: "123", grupo: "18" }] }, base))));
     assert.deepStrictEqual(d.gruposProduto, []);
-    assert.ok(d.gruposDiag && /códigos numéricos/.test(d.gruposDiag.motivo) && d.gruposDiag.colunas.includes("IDGRUPO"), JSON.stringify(d.gruposDiag));
     // 4) Sem nenhuma coluna parecida com grupo: o diagnóstico diz isso.
     d = dadosDoHtml(gerar(montarPasta(politica, Object.assign({ estoqueColunas: ["CODIGO", "DESCRICAO"], estoque: [{ codigo: "123", grupo: "Rações" }] }, base))));
     assert.deepStrictEqual(d.gruposProduto, []); assert.match(d.gruposDiag.motivo, /não tem coluna de grupo/);

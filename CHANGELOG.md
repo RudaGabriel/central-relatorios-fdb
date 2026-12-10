@@ -7,8 +7,8 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.41.1 |
-| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.46.0 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.41.2 |
+| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.47.0 |
 | [`api.ps1`](#apips1) | 1.8.2 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.3 |
 | [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.2 |
@@ -25,7 +25,7 @@ Versões em uso hoje:
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
 | [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.0.0 |
 | [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.0.0 |
-| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (22 arquivos; `20-descontos-analise.js` e `92-configuracoes.js` em 1.1.0, os demais em 1.0.0) | 1.0.0 |
+| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (22 arquivos; `20-descontos-analise.js` em 1.2.0, `92-configuracoes.js` em 1.1.0, os demais em 1.0.0) | 1.0.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.1 |
 | [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.5 |
@@ -45,6 +45,10 @@ Versões em uso hoje:
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.41.2 — 2026-12-10
+
+- A dica do selo de atualização automática passa a ter a acentuação correta ("Auto-atualização ativa").
 
 ### 2.41.1 — 2026-12-10
 
@@ -516,6 +520,14 @@ Antes o servidor gravava o número cru do banco ("061449") e o gerador "61449" �
 ## `gerar-relatorio-html.js`
 
 Gerador do relatório.
+
+### 3.47.0 — 2026-12-10
+
+**Descontos por grupo sem digitar o grupo.** Quando a coluna de grupo do banco guarda só códigos e a tabela com os nomes não é encontrada, a lista passa a oferecer "Grupo <código>" para escolher (antes a lista ficava vazia e o editor pedia o nome digitado). O item da venda usa o mesmo rótulo, então a análise de descontos continua funcionando.
+
+- Colunas fiscais com nome parecido (`GRUPO_ICMS`, tributação, `NCM`, `CST`, `CFOP`) nunca são tomadas como grupo de produto.
+- Tabelas de nomes com `SECO` no nome (ex.: seções) também são reconhecidas.
+- Somente consultas de leitura.
 
 ### 3.46.0 — 2026-12-10
 
@@ -1727,6 +1739,10 @@ Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cad
 - `estilo.css`: todo o CSS do relatório (temas, tabelas, janelas, impressão e celular).
 - `pagina.html`: o HTML fixo (cabeçalho, barras, tabelas e janelas), com marcadores `{{NOME}}` que o gerador preenche.
 - `script/`: o script do navegador, em módulos por assunto `NN-nome.js` (juntados em ordem de nome), com marcadores `__GERADOR_NOME__`.
+
+### 1.4.0 — 2026-12-10
+
+**Descontos por grupo.** `script/20-descontos-analise.js` (1.2.0): sem a lista de grupos do banco, o editor deixa de aceitar um grupo digitado (o botão Adicionar grupo fica desativado e a janela explica o motivo); os grupos já salvos continuam editáveis. Os demais módulos não mudam.
 
 ### 1.3.0 — 2026-12-10
 

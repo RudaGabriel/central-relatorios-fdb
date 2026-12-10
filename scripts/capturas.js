@@ -17,7 +17,7 @@
 //  5. encerra os servidores e apaga as pastas temporárias, mesmo que algo falhe.
 //
 // Imagens geradas (docs/capturas/): classico-pc, classico-celular, painel-pc, painel-celular, painel-operacional, painel-operacional-lateral, painel-operacional-grupos, painel-operacional-escuro, painel-operacional-recolhido, painel-operacional-lateral-escuro, painel-operacional-comandos,
-// busca-coringas, descontos-classico, descontos-painel, pin e banner. O ícone do banner é lido de docs/marca/icone.svg.
+// busca-coringas, descontos-classico, descontos-painel, descontos-grupos, pin e banner. O ícone do banner é lido de docs/marca/icone.svg.
 // Os dados são fictícios (Loja Exemplo, VENDEDOR A a C, PRODUTO A...); nada vem de um banco real.
 // Os únicos arquivos gravados no projeto ficam em docs/capturas/. A captura do PIN só é feita
 // quando a máquina tem endereço IP de rede (o PIN vale apenas para acessos pela rede).
@@ -47,7 +47,7 @@ const CATALOGO = {
     "SERVICO A": 60, "SERVICO B": 85, "SERVICO C": 120
 };
 // Política de descontos de exemplo (Editar configurações > Descontos por grupo): os grupos se
-// reconhecem pelas palavras da descrição do item (o Firebird simulado não tem grupos de cadastro).
+// reconhecem pelas palavras da descrição do item (o Firebird simulado só informa a lista de grupos para o editor; os itens das vendas não têm código).
 const LIMITES_DESCONTO = {
     padraoPct: null,
     grupos: [
@@ -127,7 +127,10 @@ function montarEstado() {
             pagGer.push({ numero, forma, valor: v, vendedor });
         });
     }
-    return { nfce, pagGer, alt };
+    // Cadastro de produtos de exemplo: só alimenta a lista de grupos do editor "Descontos por grupo" (os itens das vendas
+    // de exemplo não têm código, então a análise de descontos continua pelas palavras da descrição).
+    const estoque = ["ACESSORIOS", "PRODUTOS", "RACOES", "SERVICOS"].map((grupo, i) => ({ codigo: String(i + 1), grupo }));
+    return { nfce, pagGer, alt, estoque };
 }
 
 // ── PNG sem perdas ───────────────────────────────────────────────────────────────────────
@@ -583,6 +586,25 @@ async function principal() {
                 const x = Math.max(0, Math.floor(caixa.x - MARGEM_AJUDA));
                 const largura = Math.min(TELA_PC.width - x, Math.ceil(caixa.width + 2 * MARGEM_AJUDA));
                 return await capturaEstavel(pagina, "descontos-classico.png", avisos, { x, y: 0, width: largura, height: TELA_PC.height });
+            } finally { await contexto.close(); }
+        });
+        // Editor "Descontos por grupo": o grupo é escolhido na lista que o banco devolve (nada é digitado).
+        await capturar("descontos-grupos.png", "Janela \"Editar configurações\" do painel Relevo, com o grupo escolhido na lista do banco", async () => {
+            const contexto = await contextoPc();
+            try {
+                const pagina = await abrirPainel(contexto);
+                await pagina.getByText(/^\s*Configurações\s*$/).first().click({ timeout: 8000 });
+                await pagina.locator("[data-ed-abrir]").first().click({ timeout: 8000 });
+                await pagina.waitForSelector(".dgEd select", { state: "visible", timeout: 8000 });
+                await pagina.locator(".dgEd").scrollIntoViewIfNeeded();
+                await aguardarAnimacoes(pagina);
+                const caixa = await pagina.locator(".dgEd").boundingBox();
+                if (!caixa) throw new Error("o editor de descontos não apareceu");
+                const x = Math.max(0, Math.floor(caixa.x - 48));
+                const y = Math.max(0, Math.floor(caixa.y - 48));
+                const largura = Math.min(TELA_PC.width - x, Math.ceil(caixa.width + 96));
+                const altura = Math.min(TELA_PC.height - y, Math.ceil(caixa.height + 96));
+                return await capturaEstavel(pagina, "descontos-grupos.png", avisos, { x, y, width: largura, height: altura });
             } finally { await contexto.close(); }
         });
         await capturar("descontos-painel.png", "Painel \"Relevo\" com a janela \"Descontos acima do permitido\" aberta (celular)", async () => {

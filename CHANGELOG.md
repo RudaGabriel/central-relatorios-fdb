@@ -1637,6 +1637,9 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - Navegação à escolha do usuário, pelos dois botões do cabeçalho: **dock** flutuante (padrão) ou **painel lateral** (coluna à esquerda, com os grupos *Documentos*, *Conferências* e *Ferramentas*). Em tablets o painel lateral vira uma trilha de ícones; no celular a navegação é uma faixa rolável sob o cabeçalho. A escolha fica guardada neste aparelho (`fdb_oper_nav`).
 - Contagens ao vivo e **faixa de alertas** no alto (descontos acima do limite e conversões em nota fiscal a conferir), cada uma levando à janela já existente.
 - Indicadores com ícone em quadro colorido; botão de período (data com calendário) e botão Atualizar em azul no cabeçalho; no painel lateral, bloco da marca no alto, título "Painel de vendas" com a hora da última atualização e, no rodapé, a situação da conexão com o PDV (`xxx.FDB`); em telas largas, rosca em *Formas de pagamento*.
+- **Dock somente com ícones**, com efeito de lupa magnética: ao aproximar o mouse, o ícone cresce e empurra os vizinhos, e uma etiqueta mostra o texto completo e a contagem (também aparece ao navegar pelo teclado). Os números dos documentos ficam em selos sobre os ícones. No painel lateral compacto (tablets) a mesma etiqueta aparece ao lado do ícone.
+- Cores dos tipos de documento (e do gráfico *Vendas por hora*) em tons de azul, mais discretos; o verde, o âmbar e o vermelho ficam reservados a situações de atenção.
+- Corrigido o cartão de vendas, que ficava com 2 px de largura no celular.
 - Listas que rolam passam a ter o fim desvanecido e podem ser percorridas pelo teclado.
 - Modo claro ou escuro com preferência própria deste painel (`fdb_oper_modo`).
 - Todos os dados, a busca, o botão Atualizar e as janelas vêm do código comum; o painel só mostra o que o banco informa.

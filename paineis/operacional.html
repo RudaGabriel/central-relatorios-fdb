@@ -18,15 +18,15 @@ if(m!=="claro"&&m!=="escuro"){try{m=matchMedia("(prefers-color-scheme: dark)").m
 <style>
 :root{--ink:#0f1f3d;--dsc:#b42727;--bg:#eef2f8;--card:#ffffff;--pn:#ffffff;--cab:#f5f8fc;--mbg:#ffffff;--tx:#0f1f3d;--tx2:#33425e;--mu:#5a6a85;--ln:#dbe2ee;--ln2:#e9eef6;--ac:#1a73e0;--on-ac:#ffffff;--hv:#f3f6fb;--sel:#e3eefc;--trk:#e6ecf5;--sombra:0 1px 2px rgba(15,31,61,.06);--gap:16px;
  --h1bg:#0f1f3d;--h1bd:#0f1f3d;--h1tx:#ffffff;--h1mu:#c5d3ea;--h1lb:#9db4d8;--dkbg:#0f1f3d;--dkbd:#0f1f3d;--dktx:#eaf0fb;--dkmu:#9db4d8;--dkon:#1a73e0;--dkontx:#ffffff;--sdw:0 12px 28px -8px rgba(15,31,61,.4);
- --t1:#1a73e0;--t2:#2a8a3e;--t3:#6c4fd8;--t4:#b86e00;--p1:#1a73e0;--p2:#2a9d4a;--p3:#f0a030;--p4:#e05252;--p5:#6c4fd8;--p6:#1a9db8;--p7:#8cbf3f;--p8:#d4549c;--cxc:#5a6a85;
+ --t1:#1b3f7a;--t2:#4f86d6;--t3:#9cbbe6;--t4:#8d98ad;--p1:#1a73e0;--p2:#2a9d4a;--p3:#f0a030;--p4:#e05252;--p5:#6c4fd8;--p6:#1a9db8;--p7:#8cbf3f;--p8:#d4549c;--cxc:#5a6a85;
  --d-bg:#ffffff;--d-tx:#0f1f3d;--d-mu:#5a6a85;--d-ac:#1a73e0;--d-ln:#dbe2ee}
 html[data-modo="escuro"]{color-scheme:dark;--ink:#eaf0fb;--dsc:#ff8a8a;--bg:#0a1428;--card:#111f3a;--pn:#111f3a;--cab:#162744;--mbg:#111f3a;--tx:#eaf0fb;--tx2:#c5d3ea;--mu:#9fb2d1;--ln:#223458;--ln2:#1b2b4a;--ac:#5aa2ff;--on-ac:#0a1428;--hv:#162744;--sel:#17325c;--trk:#223458;--sombra:0 1px 2px rgba(0,0,0,.4);
  --h1bg:#17305a;--h1bd:#2b4a7e;--h1tx:#ffffff;--h1mu:#c5d3ea;--h1lb:#9db4d8;--dkbg:#17305a;--dkbd:#2b4a7e;--dktx:#eaf0fb;--dkmu:#9db4d8;--dkon:#1a73e0;--dkontx:#ffffff;--sdw:0 12px 28px -8px rgba(0,0,0,.7);
- --t1:#5aa2ff;--t2:#5fd07a;--t3:#a595f0;--t4:#f0b050;--p1:#5aa2ff;--p2:#5fd07a;--p3:#f5b95a;--p4:#f07f7f;--p5:#a595f0;--p6:#5cc7dd;--p7:#b5d27a;--p8:#eb86bd;--cxc:#9fb2d1;
+ --t1:#a9c9f7;--t2:#5a96e6;--t3:#3a6fbf;--t4:#8d98ad;--p1:#5aa2ff;--p2:#5fd07a;--p3:#f5b95a;--p4:#f07f7f;--p5:#a595f0;--p6:#5cc7dd;--p7:#b5d27a;--p8:#eb86bd;--cxc:#9fb2d1;
  --d-bg:#111f3a;--d-tx:#eaf0fb;--d-mu:#9fb2d1;--d-ac:#5aa2ff;--d-ln:#223458}
 body{font-family:Inter,"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:var(--bg)}
 svg{display:block}
-.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:visible;clip-path:inset(50%);white-space:nowrap;border:0}
 .cockpit{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg)}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 /* Cabeçalho: marca, busca e ações rápidas */
@@ -118,7 +118,7 @@ html[data-modo="escuro"] .alertas .dg{background:#3a1a22;color:#ffb0b0;border-co
 .dk em.dg,.dk em.wn{padding:1px 7px;border-radius:99px;min-width:20px;opacity:1}.dk em.dg{background:#d63b3b;color:#fff}.dk em.wn{background:#f5a83a;color:#0f1f3d}.dk em[hidden]{display:none}
 .dock :focus-visible{outline-color:#ffffff;outline-offset:-2px}
 html[data-modo="escuro"] .dock :focus-visible{outline-color:var(--ac)}
-@media (max-width:1499px){html:not([data-nav="lateral"]) .dkG:not(:first-child) .dk span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}html:not([data-nav="lateral"]) .dkG:not(:first-child) .dk{min-width:44px;justify-content:center;padding:0 11px}}
+@media (max-width:1499px){html:not([data-nav="lateral"]) .dkG:not(:first-child) .dk span{position:absolute;width:1px;height:1px;overflow:visible;clip-path:inset(50%);white-space:nowrap}html:not([data-nav="lateral"]) .dkG:not(:first-child) .dk{min-width:44px;justify-content:center;padding:0 11px}}
 /* Telas médias: indicadores numa linha só e a grade rola na vertical (nada fica espremido). */
 @media (max-width:1359px){
  #kpis{grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));grid-template-rows:auto}.kp1{grid-row:1}.kp5,.kp6,.kp7{display:none}
@@ -150,7 +150,7 @@ html[data-modo="escuro"] .dock :focus-visible{outline-color:var(--ac)}
  html[data-nav="lateral"] .dock{width:68px;padding:12px 8px;align-items:center}
  html[data-nav="lateral"] .dkT{display:none}html[data-nav="lateral"] .dkG{align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.12)}html[data-nav="lateral"] .dkG:last-child{border-bottom:0}
  html[data-nav="lateral"] .dk{width:44px;justify-content:center;padding:0}
- html[data-nav="lateral"] .dk span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ html[data-nav="lateral"] .dk span{position:absolute;width:1px;height:1px;overflow:visible;clip-path:inset(50%);white-space:nowrap}
  html[data-nav="lateral"] .dk em{position:absolute;top:1px;right:1px;margin:0;min-width:16px;padding:0 4px;font-size:12px;line-height:16px;border-radius:99px}
  html[data-nav="lateral"] .dk em[data-sbq]{display:none}}
 @media (min-width:821px) and (max-height:820px){.kp{padding:8px 14px}.kp1{padding:10px 20px}.kp1 b{font-size:clamp(30px,3.6vw,56px);margin-top:2px}.top{padding-top:10px}.dk{height:40px}#kpis{padding-top:12px}.grade{padding-top:12px}}
@@ -189,7 +189,7 @@ html[data-modo="escuro"] .kp:not(.kp1):before{filter:brightness(1.15)}
  html[data-nav="lateral"] .dkPe b{display:block;color:#fff;font:600 13px/1.2 Inter,"Segoe UI",sans-serif}html[data-nav="lateral"] .dkPe small{display:block;color:var(--dkmu);font:500 12px/1.3 Inter,"Segoe UI",sans-serif}}
 @media (min-width:821px) and (max-width:1359px){
  html[data-nav="lateral"] .dkBr{justify-content:center;padding:0 0 12px}html[data-nav="lateral"] .dkBr>div{display:none}
- html[data-nav="lateral"] .dkPe{justify-content:center;padding:12px 0 2px}html[data-nav="lateral"] .dkPe>div{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
+ html[data-nav="lateral"] .dkPe{justify-content:center;padding:12px 0 2px}html[data-nav="lateral"] .dkPe>div{position:absolute;width:1px;height:1px;overflow:visible;clip-path:inset(50%)}}
 /* Rosca das formas de pagamento (ideia da referência): só onde o cartão é largo o bastante */
 .don{display:none}
 .don{width:92px;height:92px;border-radius:50%;place-items:center;position:relative;flex:none}
@@ -198,12 +198,35 @@ html[data-modo="escuro"] .kp:not(.kp1):before{filter:brightness(1.15)}
 @media (min-width:1800px){html:not([data-nav="lateral"]) .cx-pag{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:16px}html:not([data-nav="lateral"]) .cx-pag>h3{grid-column:1/-1}html:not([data-nav="lateral"]) .cx-pag .don{display:grid;grid-row:2;align-self:start}html:not([data-nav="lateral"]) .cx-pag #pagtos{grid-row:2;grid-column:2}html:not([data-nav="lateral"]) .cx-pag .br-b{display:none}}
 @media (min-width:2050px){html[data-nav="lateral"] .cx-pag{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:16px}html[data-nav="lateral"] .cx-pag>h3{grid-column:1/-1}html[data-nav="lateral"] .cx-pag .don{display:grid;grid-row:2;align-self:start}html[data-nav="lateral"] .cx-pag #pagtos{grid-row:2;grid-column:2}html[data-nav="lateral"] .cx-pag .br-b{display:none}}
 @media (max-width:820px){.cx-pag{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:16px}.cx-pag>h3{grid-column:1/-1}.cx-pag .don{display:grid;grid-row:2;align-self:start}.cx-pag #pagtos{grid-row:2;grid-column:2}.cx-pag .br-b{display:none}}
+/* Dock somente com ícones: lupa magnética e texto completo ao aproximar o mouse (estilo dock do Windows) */
+.dkTip{position:fixed;z-index:60;left:0;top:0;pointer-events:none;background:#0f1f3d;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:7px 11px;font:600 13px/1.2 Inter,"Segoe UI",sans-serif;white-space:nowrap;box-shadow:0 8px 20px -6px rgba(0,0,0,.5);opacity:0;visibility:hidden;transition:opacity .12s}
+.dkTip.on{opacity:1;visibility:visible}.dkTip b{font-weight:700;color:#9fc4f5;margin-left:6px;font-variant-numeric:tabular-nums}
+html[data-modo="escuro"] .dkTip{background:#1d3a6b}
+@media (min-width:821px){
+ html:not([data-nav="lateral"]) .dock{position:relative;overflow:visible;padding:8px 12px;gap:6px;max-width:none}
+ html:not([data-nav="lateral"]) .dock .dkG{gap:4px}
+ html:not([data-nav="lateral"]) .dock .dk{width:48px;height:48px;min-width:0;padding:0;justify-content:center;border-radius:12px;transform-origin:50% 100%;transition:transform .14s cubic-bezier(.2,.8,.3,1),background .15s}
+ html:not([data-nav="lateral"]) .dock .dk svg,html:not([data-nav="lateral"]) .dock .dk .dkI{display:block;width:22px;height:22px}
+ html:not([data-nav="lateral"]) .dock .dk span{position:absolute;width:1px;height:1px;overflow:visible;clip-path:inset(50%);white-space:nowrap}
+ html:not([data-nav="lateral"]) .dock .dk em{position:absolute;top:2px;right:2px;margin:0;min-width:18px;padding:0 5px;font-size:12px;line-height:17px;border-radius:99px;pointer-events:none}
+ html:not([data-nav="lateral"]) .dock .dk em[data-sbq]{background:#0f1f3d;color:#fff;border:1px solid rgba(255,255,255,.35);opacity:1}
+ html:not([data-nav="lateral"]) .dock .dk.on em[data-sbq]{border-color:#fff}
+ html:not([data-nav="lateral"]) .dock .dk:hover{background:rgba(255,255,255,.12)}html:not([data-nav="lateral"]) .dock .dk.on:hover{background:var(--dkon)}
+}
+@media (max-width:820px){
+ html:not([data-nav="lateral"]) .dock .dkG .dk{width:46px;min-width:0;padding:0;justify-content:center}
+ html:not([data-nav="lateral"]) .dock .dkG .dk svg,html:not([data-nav="lateral"]) .dock .dkG .dk .dkI{display:block;width:22px;height:22px}
+ html:not([data-nav="lateral"]) .dock .dkG .dk span{position:absolute;width:1px;height:1px;overflow:visible;clip-path:inset(50%);white-space:nowrap}
+ html:not([data-nav="lateral"]) .dock .dkG .dk em{position:absolute;top:1px;right:1px;margin:0;min-width:18px;padding:0 5px;font-size:12px;line-height:17px;border-radius:99px;pointer-events:none}
+ html:not([data-nav="lateral"]) .dock .dkG .dk em[data-sbq]{background:#0f1f3d;color:#fff;border:1px solid rgba(255,255,255,.35);opacity:1}
+}
+@media (prefers-reduced-motion:reduce){.dkTip{transition:none}.dock .dk{transition:none!important}}
 /* Celular: o dock vira uma faixa rolável sob o cabeçalho e as abas ficam embaixo. */
 @media (max-width:820px){
  .top{order:-3;flex-wrap:wrap;gap:8px;padding:12px 12px 0}.marca{flex:1}.marca b{max-width:44vw;font-size:16px}.logo{display:none}.busca{order:5;flex:1 1 100%;max-width:none;margin:0;height:44px}.lk button{height:44px;min-width:44px}.lk{margin-left:auto}.lkTxt,.navSeg{display:none}
  .alertas{order:-1;padding:8px 12px 0}
  #kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px 12px 0}.kp1{grid-column:1/-1;grid-row:auto}.kp4,.kp5,.kp6,.kp7{display:none}.kp b{font-size:20px}.kp1 b{font-size:clamp(32px,11vw,48px)}
- .grade{display:flex;flex-direction:column;overflow:auto;gap:12px;padding:12px}.grade .pn{flex:none}.grade .cx-tab{flex:1 1 0;min-height:0}
+ .grade{display:flex;flex-direction:column;overflow:auto;gap:12px;padding:12px}.grade .pn{flex:none}.grade .cx-tab{flex:1 1 0;min-height:0;height:auto;align-self:stretch}.cx-vend{min-height:0}
  .cx-prod,.cx-conv{display:flex}.cx-tab>h3 em{display:none}.cx-tab>h3 em+.tbAc{margin-left:auto}
  .dock{order:-2;align-self:stretch;max-width:none;margin:12px 12px 0;border-radius:12px}.dk{height:44px}
  .abas{background:var(--card);border-top:1px solid var(--ln)}.abas button.on{color:var(--tx);box-shadow:inset 0 2px 0 var(--ink)}}
@@ -219,7 +242,7 @@ html[data-modo="escuro"] .kp:not(.kp1):before{filter:brightness(1.15)}
 </header>
 <div class="alertas" id="alertas" role="status" aria-label="Alertas do dia" hidden></div>
 <!--CORPO-->
-<nav class="dock" id="dock" aria-label="Ações do painel"><div class="dkBr"><span class="logo"><img src="/logo-painel.png" alt="" onerror="this.parentNode.classList.add('semImg');this.remove()"></span><div><b>__NOME_LOJA__</b><small>Relatórios de vendas</small></div></div><div class="dkG" role="group" aria-label="Tipo de documento"><span class="dkT" aria-hidden="true">Documentos</span><button type="button" class="dk on" data-tipo="todos" title="Todos os documentos"><svg class="dkI" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg><span>Todos</span><em data-sbq="todos">0</em></button><button type="button" class="dk" data-tipo="Gerencial" title="Gerencial"><svg class="dkI" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg><span>Gerencial</span><em data-sbq="Gerencial">0</em></button><button type="button" class="dk" data-tipo="NFC-e" title="NFC-e"><svg class="dkI" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span>NFC-e</span><em data-sbq="NFC-e">0</em></button><button type="button" class="dk" data-tipo="NF-e" title="NF-e"><svg class="dkI" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m9 15 2 2 4-4"/></svg><span>NF-e</span><em data-sbq="NF-e">0</em></button></div><span class="dkSep" aria-hidden="true"></span><div class="dkG" role="group" aria-label="Conferências"><span class="dkT" aria-hidden="true">Conferências</span><button type="button" class="dk" data-fer="desc" title="Descontos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span>Descontos</span><em class="dg" data-sbd hidden></em></button><button type="button" class="dk" data-fer="dup" title="Duplicatas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Duplicatas</span><em class="wn" data-sbc hidden></em></button><button type="button" class="dk" data-sbproib="1" title="Proibidos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg><span>Proibidos</span></button></div><span class="dkSep" aria-hidden="true"></span><div class="dkG" role="group" aria-label="Período e ferramentas"><span class="dkT" aria-hidden="true">Ferramentas</span><button type="button" class="dk" data-fer="periodo" title="Período"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg><span>Período</span></button><button type="button" class="dk" data-fer="qr" title="Celular"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg><span>Celular</span></button><button type="button" class="dk" data-tb="ajuda" title="Coringas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg><span>Coringas</span></button><button type="button" class="dk" data-fer="auto" title="Auto-teste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span>Auto-teste</span></button><a class="dk sbCl" href="/?classico=1" title="Abrir o relatório clássico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg><span>Clássico</span></a></div><div class="dkPe" id="dkPe"><i class="pdot" aria-hidden="true"></i><div><b id="pdTx">PDV conectado</b><small>xxx.FDB</small></div></div></nav>
+<nav class="dock" id="dock" aria-label="Ações do painel"><div class="dkBr"><span class="logo"><img src="/logo-painel.png" alt="" onerror="this.parentNode.classList.add('semImg');this.remove()"></span><div><b>__NOME_LOJA__</b><small>Relatórios de vendas</small></div></div><div class="dkG" role="group" aria-label="Tipo de documento"><span class="dkT" aria-hidden="true">Documentos</span><button type="button" class="dk on" data-dicao="todos" title="Todos os documentos"><svg class="dkI" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg><span>Todos</span><em data-sbq="todos">0</em></button><button type="button" class="dk" data-dicao="Gerencial" title="Gerencial"><svg class="dkI" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg><span>Gerencial</span><em data-sbq="Gerencial">0</em></button><button type="button" class="dk" data-dicao="NFC-e" title="NFC-e"><svg class="dkI" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span>NFC-e</span><em data-sbq="NFC-e">0</em></button><button type="button" class="dk" data-dicao="NF-e" title="NF-e"><svg class="dkI" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m9 15 2 2 4-4"/></svg><span>NF-e</span><em data-sbq="NF-e">0</em></button></div><span class="dkSep" aria-hidden="true"></span><div class="dkG" role="group" aria-label="Conferências"><span class="dkT" aria-hidden="true">Conferências</span><button type="button" class="dk" data-fer="desc" title="Descontos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span>Descontos</span><em class="dg" data-sbd hidden></em></button><button type="button" class="dk" data-fer="dup" title="Duplicatas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Duplicatas</span><em class="wn" data-sbc hidden></em></button><button type="button" class="dk" data-sbproib="1" title="Proibidos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg><span>Proibidos</span></button></div><span class="dkSep" aria-hidden="true"></span><div class="dkG" role="group" aria-label="Período e ferramentas"><span class="dkT" aria-hidden="true">Ferramentas</span><button type="button" class="dk" data-fer="periodo" title="Período"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg><span>Período</span></button><button type="button" class="dk" data-fer="qr" title="Celular"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg><span>Celular</span></button><button type="button" class="dk" data-tb="ajuda" title="Coringas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg><span>Coringas</span></button><button type="button" class="dk" data-fer="auto" title="Auto-teste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span>Auto-teste</span></button><a class="dk sbCl" href="/?classico=1" title="Abrir o relatório clássico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg><span>Clássico</span></a></div><div class="dkPe" id="dkPe"><i class="pdot" aria-hidden="true"></i><div><b id="pdTx">PDV conectado</b><small>xxx.FDB</small></div></div></nav>
 </div>
 <script>
 window.PAINEL_CFG={cores:{"Gerencial":"var(--t1)","NFC-e":"var(--t2)","NF-e":"var(--t3)","Recebimento":"var(--t4)"},paleta:["var(--p1)","var(--p2)","var(--p3)","var(--p4)","var(--p5)","var(--p6)","var(--p7)","var(--p8)"],corCaixa:"var(--cxc)",
@@ -268,6 +291,41 @@ window.PAINEL_CFG={cores:{"Gerencial":"var(--t1)","NFC-e":"var(--t2)","NF-e":"va
    const v=nv.scrollHeight>nv.clientHeight+1;nv.classList.toggle("rola",v);
    const fim=()=>nv.classList.toggle("fim",nv.scrollTop+nv.clientHeight>=nv.scrollHeight-2);fim();
    if(!nv.dataset.ls){nv.dataset.ls="1";nv.addEventListener("scroll",fim,{passive:true});}});}};
+
+ function ligarDock(){
+  // Dock com lupa magnética: os ícones crescem perto do ponteiro e o texto completo aparece numa etiqueta.
+  const dk=document.getElementById("dock");if(!dk)return;
+  const itens=Array.from(dk.querySelectorAll(".dk"));
+  let tip=document.getElementById("dkTip");if(!tip){tip=document.createElement("div");tip.id="dkTip";tip.className="dkTip";tip.setAttribute("aria-hidden","true");(dk.parentNode||document.body).appendChild(tip);}
+  itens.forEach(e=>{const t=e.getAttribute("title");if(t){e.setAttribute("data-dica",t);e.removeAttribute("title");}});
+  const lateral=()=>document.documentElement.getAttribute("data-nav")==="lateral";
+  const largo=()=>window.matchMedia("(min-width:821px)").matches;
+  const reduz=()=>window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const texto=e=>{const n=e.querySelector("span"),c=e.querySelector("em"),nome=e.getAttribute("data-dica")||(n?n.textContent:"")||"";
+   const q=c&&!c.hidden&&(c.textContent||"").trim();return{nome:nome.trim(),q:q||""};};
+  function mostrar(e){
+   if(!largo()||!e){tip.classList.remove("on");return;}
+   const t=texto(e);tip.textContent=t.nome;if(t.q){const b=document.createElement("b");b.textContent=t.q;tip.appendChild(b);}
+   const r=e.getBoundingClientRect(),d=dk.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
+   let x,y;
+   if(lateral()){x=d.right+10;y=r.top+r.height/2-h/2;}
+   else{x=(d.left+e.offsetLeft+e.offsetWidth/2+(dk.clientLeft||0))-w/2;y=d.top-h-34;}
+   x=Math.max(8,Math.min(x,innerWidth-w-8));y=Math.max(8,Math.min(y,innerHeight-h-8));
+   tip.style.transform="translate("+Math.round(x)+"px,"+Math.round(y)+"px)";tip.classList.add("on");}
+  let quadro=0,mx=null;
+  function ampliar(){quadro=0;
+   if(lateral()||!largo()||reduz()||mx===null){itens.forEach(e=>{e.style.transform="";});return;}
+   const dr=dk.getBoundingClientRect(),base=itens.map(e=>dr.left+e.offsetLeft+e.offsetWidth/2+(dk.clientLeft||0));
+   const esc=base.map(c=>1+.55*Math.exp(-Math.pow(mx-c,2)/(2*46*46))),ex=esc.map((s,i)=>(s-1)*itens[i].offsetWidth),tot=ex.reduce((a,b)=>a+b,0);
+   let acc=0;itens.forEach((e,i)=>{const tx=acc+ex[i]/2-tot/2;acc+=ex[i];e.style.transform="translateX("+tx.toFixed(1)+"px) scale("+esc[i].toFixed(3)+")";});}
+  const agendar=()=>{if(!quadro)quadro=requestAnimationFrame(ampliar);};
+  dk.addEventListener("pointermove",ev=>{if(ev.pointerType&&ev.pointerType!=="mouse")return;mx=ev.clientX;agendar();const e=ev.target.closest&&ev.target.closest(".dk");mostrar(e);});
+  dk.addEventListener("pointerleave",()=>{mx=null;agendar();tip.classList.remove("on");});
+  dk.addEventListener("focusin",ev=>{const e=ev.target.closest&&ev.target.closest(".dk");mostrar(e);});
+  dk.addEventListener("focusout",()=>tip.classList.remove("on"));
+  document.addEventListener("keydown",ev=>{if(ev.key==="Escape")tip.classList.remove("on");});
+  addEventListener("resize",()=>{mx=null;agendar();tip.classList.remove("on");});
+ }
  function ligarOper(){
   // Os números do dock e os alertas seguem o que o painel desenha (a janela Descontos e as duplicatas chegam depois dos dados).
   let tm=0;const agora=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(window.OPER)window.OPER.atualizar();},150);};
@@ -275,7 +333,7 @@ window.PAINEL_CFG={cores:{"Gerencial":"var(--t1)","NFC-e":"var(--t2)","NF-e":"va
   addEventListener("resize",agora);addEventListener("load",agora);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(agora);setTimeout(agora,1500);agora();
   document.querySelectorAll("[data-sbproib]").forEach(b=>b.addEventListener("click",()=>{const p=document.getElementById("btnProib");if(p)p.click();}));
  }
- if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",ligarOper);document.addEventListener("DOMContentLoaded",ligar);}else{ligarOper();ligar();}
+ if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",ligarOper);document.addEventListener("DOMContentLoaded",ligar);document.addEventListener("DOMContentLoaded",ligarDock);}else{ligarOper();ligar();ligarDock();}
 })();
 </script>
 <!--MOTOR-->

@@ -15,7 +15,7 @@
   <img alt="servidor: v2.41.0" src="https://img.shields.io/badge/servidor-v2.41.0-2563EB?style=flat">
   <img alt="gerador: v3.43.7" src="https://img.shields.io/badge/gerador-v3.43.7-2563EB?style=flat">
   <img alt="bandeja: v1.9.3" src="https://img.shields.io/badge/bandeja-v1.9.3-2563EB?style=flat">
-  <img alt="testes: 61 passando" src="https://img.shields.io/badge/testes-61%20passando-22C55E?style=flat">
+  <img alt="testes: 63 passando" src="https://img.shields.io/badge/testes-63%20passando-22C55E?style=flat">
   <img alt="plataforma: Windows 10 | 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4?style=flat">
   <img alt="banco: somente leitura" src="https://img.shields.io/badge/banco-somente%20leitura-DC2626?style=flat">
   <a href="LICENSE"><img alt="licença: proprietária" src="https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-6B7280?style=flat"></a>
@@ -477,7 +477,7 @@ _instalar-node.ps1 · node-firebird.bat
                           Instalam o Node.js e o node-firebird (versão fixa).
 test/                     Testes automáticos por assunto, auxiliares (apoio.js), executar-testes.bat e o
                           Firebird simulado (mock-firebird/).
-scripts/                  lint.js (verificação estática), capturas.js (imagens deste README) e auditar-layout.js (alinhamento e encaixe em todos os tamanhos de tela).
+scripts/                  lint.js (verificação estática), capturas.js (imagens deste README), auditar-layout.js (alinhamento e encaixe em todos os tamanhos de tela) e comparar.js (compara a saída com a de outra versão).
 docs/                     Capturas de tela e ícone do projeto.
 CHANGELOG.md              Histórico completo de versões de cada arquivo.
 ```
@@ -570,13 +570,14 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 Os testes rodam **sem Firebird real**: um banco simulado em `test/mock-firebird` responde às consultas.
 
 ```bash
-npm test          # 61 testes (Node.js 22 ou superior)
+npm test          # 63 testes (Node.js 22 ou superior)
 npm run lint      # verificação estática, sem dependências
 npm run layout    # confere alinhamento e encaixe em 25 tamanhos de tela (celular, tablet e computador)
+npm run comparar  # compara o relatório e as páginas gerados agora com os de outra versão do projeto (padrão: a main do GitHub); serve de prova nas mudanças que só reorganizam o código
 npm run capturas  # refaz as imagens deste README com dados fictícios (requer o Playwright: npm install --no-save playwright && npx playwright install chromium)
 ```
 
-- **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 61 testes cobrem a garantia de somente leitura, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip, o PIN de acesso, a recusa de requisições de outros sites, do ícone que não seja imagem de períodos acima de 366 dias o teto de consultas simultâneas dos itens da venda e os níveis de acesso pelo Tailscale, os painéis de tela única, o botão Atualizar (hoje e período), o detalhe da venda no celular, o layout do tablet na horizontal e os limites de desconto por grupo (análise, grupos lidos do banco, aviso de itens sem grupo e validação). Alguns testes de horário são pulados de propósito logo depois da meia-noite.
+- **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso`, `contrato` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 63 testes cobrem a garantia de somente leitura, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip, o PIN de acesso, a recusa de requisições de outros sites, do ícone que não seja imagem de períodos acima de 366 dias o teto de consultas simultâneas dos itens da venda e os níveis de acesso pelo Tailscale, os painéis de tela única, o botão Atualizar (hoje e período), o detalhe da venda no celular, o layout do tablet na horizontal os limites de desconto por grupo (análise, grupos lidos do banco, aviso de itens sem grupo e validação) e o contrato entre o servidor e o gerador (versão, lista de temas, busca dos painéis e sintaxe de todos os scripts entregues ao navegador). Alguns testes de horário são pulados de propósito logo depois da meia-noite.
 - **Lint** (`scripts/lint.js`): sintaxe de todo JavaScript, arquivos do Windows 100% ASCII, CRLF nos `.bat` e `.vbs`, ausência de emojis e nenhum arquivo criado automaticamente pelo sistema (`config.json`, logs, caches, ícones, fotos, chave do PIN) dentro do repositório.
 - **Automação:** a cada envio ao GitHub, o lint e os testes rodam no GitHub Actions (`.github/workflows/testes.yml`).
 - **Histórico:** cada arquivo traz no cabeçalho só a versão atual; o histórico completo fica no [`CHANGELOG.md`](CHANGELOG.md).

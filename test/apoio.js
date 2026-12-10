@@ -28,10 +28,15 @@ const portaLivre = () => new Promise((resolve, reject) => {
     s.listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => resolve(p)); });
 });
 
-function montarPasta(config, estado) {
+// "raiz" (opcional): pasta de onde copiar o servidor, o gerador e as pastas de apoio (usada pelo "npm run comparar"
+// para montar a instalação de outra versão do projeto); por padrão, o próprio projeto.
+function montarPasta(config, estado, raiz) {
+    const origem = raiz || RAIZ_PROJETO;
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "relatorio-teste-"));
-    for (const f of ["servidor-relatorio.js", "gerar-relatorio-html.js"]) fs.copyFileSync(path.join(RAIZ_PROJETO, f), path.join(dir, f));
-    fs.cpSync(path.join(RAIZ_PROJETO, "paineis"), path.join(dir, "paineis"), { recursive: true });
+    for (const f of ["servidor-relatorio.js", "gerar-relatorio-html.js"]) fs.copyFileSync(path.join(origem, f), path.join(dir, f));
+    for (const sub of ["paineis", "relatorio"]) {
+        if (fs.existsSync(path.join(origem, sub))) fs.cpSync(path.join(origem, sub), path.join(dir, sub), { recursive: true });
+    }
     const mock = path.join(dir, "node_modules", "node-firebird");
     fs.mkdirSync(mock, { recursive: true });
     fs.copyFileSync(path.join(__dirname, "mock-firebird", "index.js"), path.join(mock, "index.js"));

@@ -8,7 +8,8 @@
     "test": "node --test --test-concurrency=1 test/*.test.js",
     "lint": "node scripts/lint.js",
     "capturas": "node scripts/capturas.js",
-    "layout": "node scripts/auditar-layout.js"
+    "layout": "node scripts/auditar-layout.js",
+    "comparar": "node scripts/comparar.js"
   },
   "engines": {
     "node": ">=18"

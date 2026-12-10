@@ -1,6 +1,6 @@
 /* paineis/painel.js — Central de Relatórios FDB · conteúdo comum dos painéis de tela única.
- * @version 1.11.2
- *   1.11.2 - 2026-12-10 - Regiões com rolagem passam a receber foco de teclado.
+ * @version 1.11.3
+ *   1.11.3 - 2026-12-10 - As listas com rolagem (caixas, vendedores etc.) também recebem foco de teclado, conferido a cada redesenho.
  * Histórico completo das versões: CHANGELOG.md no repositório.
  * Usa o motor (ENG) para os dados reais e o ao vivo. Cada tema só posiciona e estiliza os blocos
  * (ids): #kpis, #tipos, #pagtos, #caixas, #horas, #produtos, #conv, #vends, #cab, #feed, #rod,
@@ -1467,7 +1467,7 @@
 
   // Regiões com rolagem recebem foco de teclado (WCAG 2.1.1); só quando de fato rolam, para não criar paradas inúteis.
   (() => {
-    const alvos = Array.from(document.querySelectorAll(".tb-sc, .col.esq, .col.dir, #produtos"));
+    const alvos = Array.from(document.querySelectorAll(".tb-sc, .col.esq, .col.dir, #produtos, .lst"));
     if (!alvos.length) return;
     const marcar = () => alvos.forEach(e => {
       const rola = e.scrollHeight > e.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(e).overflowY);
@@ -1476,6 +1476,12 @@
     });
     if (typeof ResizeObserver === "function") { const ro = new ResizeObserver(marcar); alvos.forEach(e => { ro.observe(e); if (e.firstElementChild) ro.observe(e.firstElementChild); }); }
     addEventListener("resize", marcar); setTimeout(marcar, 600); setInterval(marcar, 4000);
+    // Redesenho do conteúdo (novas vendas, troca de aba): confere de novo no quadro seguinte, sem esperar o intervalo.
+    if (typeof MutationObserver === "function") {
+      let agendado = false;
+      const mo = new MutationObserver(() => { if (agendado) return; agendado = true; requestAnimationFrame(() => { agendado = false; marcar(); }); });
+      alvos.forEach(e => mo.observe(e, { childList: true, subtree: true }));
+    }
   })();
 
   window.PAINEL = {fotosMudaram: carregarFotos, prefsMudaram: aplicarPrefsTela, recarregar: () => recLigada() && !edAberta() && !janelaAberta(), carregou, hash, limite: 400, card, vend, detail, ordenar, filtroExtra, intro, after, perfMudou: l => { cfgEstado(); if (cfg.perfMudou) cfg.perfMudou(l); }};

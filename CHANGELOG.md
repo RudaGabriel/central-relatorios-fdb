@@ -7,8 +7,8 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.39.0 |
-| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.43.5 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.39.1 |
+| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.43.6 |
 | [`api.ps1`](#apips1) | 1.8.1 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.2 |
 | [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.1 |
@@ -25,7 +25,7 @@ Versões em uso hoje:
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.1 |
-| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.2 |
+| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.3 |
 | [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.3 |
 | [`paineis/comum.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
 | [`paineis/corpo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.1 |
@@ -34,7 +34,7 @@ Versões em uso hoje:
 | [`paineis/comando.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
 | [`paineis/vidro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
 | [`paineis/nitido.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
-| [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.2 |
+| [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.3 |
 | [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.0.7 |
 
 ---
@@ -42,6 +42,10 @@ Versões em uso hoje:
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.39.1 — 2026-12-10
+
+- O selo "ao vivo" injetado nas páginas fica oculto para leitores de tela (é apenas decorativo).
 
 ### 2.39.0 — 2026-12-10
 
@@ -485,6 +489,10 @@ Antes o servidor gravava o número cru do banco ("061449") e o gerador "61449" �
 ## `gerar-relatorio-html.js`
 
 Gerador do relatório.
+
+### 3.43.6 — 2026-12-10
+
+- **Acessibilidade do relatório clássico:** nenhuma fonte fica abaixo de 12 px (antes havia de 9 a 11 px; o texto dos gráficos SVG segue a escala do desenho; o cabeçalho da tabela ganhou espaçamento menor entre letras para que "Hora / Cliente" não seja cortado); o botão de fechar do aviso ganha o nome "Fechar aviso" e os avisos passam a ser anunciados por leitores de tela.
 
 ### 3.43.5 — 2026-12-10
 
@@ -1652,6 +1660,14 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.23.8 — 2026-12-10
+
+**Acessibilidade do Administrativo.** (1.23.8 é a versão da pasta; `administrativo.html` 1.7.3 e `painel.js` 1.11.3. Os demais arquivos não mudam.)
+
+- O resumo da página vira uma região nomeada; em telas baixas, no tablet e no celular, o título principal passa a ser um `h1` oculto só visualmente, dentro do topo (antes a página ficava sem título principal).
+- As listas com rolagem (Caixas, Vendedores etc.) recebem foco de teclado quando de fato rolam, e a conferência acontece logo depois de cada redesenho.
+- Nova medição (axe, 5 tamanhos, claro e escuro): Relevo, Relevo escuro, Comando, Vidro, Nítido, Administrativo e Cockpit operacional sem violações.
 
 ### 1.23.7 — 2026-12-10
 

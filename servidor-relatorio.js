@@ -5,13 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.39.0
+ * @version 2.39.1
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.39.0 - 2026-12-10 - Segurança: o computador do servidor é reconhecido pelos endereços atuais das placas de rede (não pelo IP fixado no início); limite de tentativas de PIN também somando todos os aparelhos e sem zerar o limite por IP; /atualizar não derruba a geração em andamento; períodos de até 366 dias.
+ *   2.39.1 - 2026-12-10 - O selo "ao vivo" injetado nas páginas fica oculto para leitores de tela (é apenas decorativo).
  */
 
 
@@ -19,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.39.0";
+const SERVER_VERSION = "2.39.1";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -2435,7 +2435,7 @@ var gerarEmBackground=function(inicio,fim,chave,_pollTriggered){
             (ehHje ? (
             // Badge visual confirma que auto-reload está ativo
             "try{var _badge=document.createElement('div');" +
-            "_badge.id='__srv_badge';" +
+            "_badge.id='__srv_badge';_badge.setAttribute('aria-hidden','true');" +
             "_badge.title='Auto-atualizacao ativa — detecta vendas em ~200ms';" +
             "_badge.style.cssText='position:fixed;bottom:8px;left:8px;z-index:2147483646;" +
             "background:rgba(4,48,22,.92);border:1px solid rgba(74,222,128,.55);border-radius:6px;" +

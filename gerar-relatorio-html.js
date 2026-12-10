@@ -1,11 +1,11 @@
 /**
  * gerar-relatorio-html.js
- * @version 3.43.5
+ * @version 3.43.6
  * @author Ruda Gabriel
  * @description Gerador de relatório HTML (subprocesso spawnado pelo servidor). SOMENTE LEITURA.
  * @changelog (único, exclusivo desta versão — sem acumular histórico de versões anteriores)
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   3.43.5 - 2026-12-10 - Descontos: a janela do relatório clássico identifica a venda por chave estável e se redesenha quando a lista é atualizada no lugar (antes abria outra venda); itens sem grupo de produto geram aviso no log e no auto-teste.
+ *   3.43.6 - 2026-12-10 - Acessibilidade do relatório clássico: nenhuma fonte abaixo de 12 px (antes havia de 9 a 11 px), botão de fechar do aviso com nome e avisos anunciados por leitores de tela; cabeçalho da tabela com espaçamento menor entre letras.
  */
 
 (function() {
@@ -13,7 +13,7 @@
     // Embutida no HTML gerado (comentário + atributo data-*) para rastreabilidade:
     // suporte técnico consegue identificar qual versão do script gerou um relatório
     // específico sem precisar abrir o gerar-relatorio-html.js.
-    const SCRIPT_VERSION = "3.43.5";
+    const SCRIPT_VERSION = "3.43.6";
     // Lista-mestra dos temas. id = valor de data-theme no HTML e de "fdb_theme" salvo no navegador;
     // ordem = ordem no menu e no "próximo tema". O CSS de cada id é o bloco [data-theme="id"] do <style>
     // (variáveis) mais, nos temas de estilo, as regras html[data-theme="id"] (forma: cantos, bordas,
@@ -2856,8 +2856,8 @@ html[data-vis="detalhada"] .tableWrap { height: auto; flex: 1 0 min(calc(78vh / 
 .dshCard { min-width: 0; background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; position: relative; overflow: hidden; }
 .dshKpi { grid-column: span 1; min-height: 112px; }
 .dshW2 { grid-column: span 2; } .dshW3 { grid-column: span 3; } .dshW4 { grid-column: span 4; } .dshW6 { grid-column: span 6; }
-.dshTit { font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.dshTit .dshExtra { font-size: 11px; font-weight: 700; letter-spacing: 0.02em; text-transform: none; color: var(--accent); white-space: nowrap; }
+.dshTit { font-size:12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.dshTit .dshExtra { font-size:12px; font-weight: 700; letter-spacing: 0.02em; text-transform: none; color: var(--accent); white-space: nowrap; }
 .dshVal { font-size: clamp(15px, 1.25vw, 22px); font-weight: 800; color: var(--text-main); font-family: 'JetBrains Mono', Consolas, monospace; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dshSub { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dshSub b { color: var(--text-main); font-weight: 700; }
@@ -2894,8 +2894,8 @@ html[data-vis="detalhada"] .tableWrap { height: auto; flex: 1 0 min(calc(78vh / 
 .dshBarra .dshV small { color: var(--text-muted); font-weight: 600; margin-left: 4px; }
 .dshBarra.dshSel .dshNome { color: var(--accent); font-weight: 700; }
 .dshTopo { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 30px; }
-.dshTopoTit { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); margin-right: auto; }
-.dshTopoInfo { font-size: 11px; color: var(--text-muted); }
+.dshTopoTit { font-size:12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); margin-right: auto; }
+.dshTopoInfo { font-size:12px; color: var(--text-muted); }
 .dshTopoBtn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; font: inherit; font-size: 12px; font-weight: 600; color: var(--text-main); background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer; }
 .dshTopoBtn:hover { border-color: var(--accent); color: var(--accent); }
 .dshMinBtn { margin-left: auto; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; color: var(--text-muted); background: transparent; border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
@@ -2931,7 +2931,7 @@ html[data-vis="detalhada"] .tableWrap { height: auto; flex: 1 0 min(calc(78vh / 
 .hudCaixa { border: 1px solid rgba(219, 234, 254, 0.75); padding: 2px 8px; font: 300 15px 'Inter', sans-serif; color: #e6f6ff; }
 .hudVend .hudAnel .hudAnelTxt { font-size: 14px; }
 .hudVendNome { font-size: 13px; font-weight: 300; color: var(--accent); max-width: 130px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hudVendV { font-size: 11px; color: var(--text-muted); font-family: 'JetBrains Mono', Consolas, monospace; }
+.hudVendV { font-size:12px; color: var(--text-muted); font-family: 'JetBrains Mono', Consolas, monospace; }
 .hudVend.dshSel .hudVendNome { font-weight: 700; text-decoration: underline; }
 html[data-theme="hud"] .dshCard { background: linear-gradient(180deg, rgba(14, 34, 58, 0.78), rgba(6, 15, 28, 0.9)); border-color: rgba(56, 189, 248, 0.38); }
 html[data-theme="hud"] .dshTit { color: var(--accent); }
@@ -3123,7 +3123,7 @@ html, body { height: 100%; margin: 0; background: var(--bg-app); color: var(--te
    pararia de funcionar. */
 .top .left { display: flex; flex-wrap: nowrap; gap: 14px; align-items: center; justify-content: space-between; min-width: 0; }
 .badges { display: flex; gap: 10px; align-items: center; flex-wrap: nowrap; }
-.top.badgesCompactos .badge { font-size: 10px; letter-spacing: 0.02em; padding: 5px 9px; }
+.top.badgesCompactos .badge { font-size:12px; letter-spacing: 0.02em; padding: 5px 9px; }
 /* GARANTIA (v3.8.7): nunca estoura — sem espaço, os badges descem de linha e o
    total, sozinho na linha e ainda maior que ela, quebra o próprio texto. */
 .top .badges { flex-wrap: wrap; min-width: 0; flex: 1 1 auto; justify-content: flex-end; row-gap: 6px; }
@@ -3132,7 +3132,7 @@ html, body { height: 100%; margin: 0; background: var(--bg-app); color: var(--te
 .top #bDiaBrk #tDiaBrkMini { white-space: normal; }
 .top #bDiaBrk #tDiaBrkMini > span { white-space: nowrap; }
 .radio span { white-space: nowrap; }
-.badge { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); background: var(--bg-panel); border: 1px solid var(--border); padding: 6px 12px; border-radius: 99px; white-space: nowrap; transition: var(--transition); box-shadow: var(--shadow-sm); }
+.badge { display: inline-flex; align-items: center; font-size:12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); background: var(--bg-panel); border: 1px solid var(--border); padding: 6px 12px; border-radius: 99px; white-space: nowrap; transition: var(--transition); box-shadow: var(--shadow-sm); }
 .badge:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
 .badgeHora { background: transparent; border-color: transparent; box-shadow: none; }
 .top .right { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; row-gap: 10px; }
@@ -3176,7 +3176,7 @@ html, body { height: 100%; margin: 0; background: var(--bg-app); color: var(--te
 .main { min-height: 0; display: grid; grid-template-columns: 280px minmax(0, 1fr); }
 .sidebar { min-height: 0; border-right: 1px solid var(--border); padding: 24px 20px; display: flex; flex-direction: column; background: var(--bg-app); }
 .sb-head { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; margin-bottom: 12px; }
-.sb-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); font-weight: 700; }
+.sb-title { font-size:12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); font-weight: 700; }
 .list { min-height: 0; overflow-y: auto; flex: 1 1 50%; padding-right: 4px; margin-bottom: 20px; }
 .item { display: flex; align-items: center; justify-content: space-between; padding: 5px; background: transparent; border-radius: var(--radius-md); margin-bottom: 5px; cursor: pointer; border: 1px solid transparent; transition: var(--transition); }
 .item:hover { background: var(--bg-panel); border-color: var(--border); }
@@ -3184,7 +3184,7 @@ html, body { height: 100%; margin: 0; background: var(--bg-app); color: var(--te
 .item .nome { font-weight: 500; font-size: 13px; color: var(--text-muted); transition: var(--transition-fast); }
 .item.sel .nome, .item:hover .nome { color: var(--text-main); font-weight: 600; }
 .item .meta { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
-.item .qtd { font-size: 11px; color: var(--text-muted); }
+.item .qtd { font-size:12px; color: var(--text-muted); }
 .item .tot { font-size: 13px; font-weight: 600; color: var(--text-main); font-family: 'JetBrains Mono', monospace; }
 .sbResumo { display: flex; flex-direction: column; flex: 0 100 50%; min-height: 0; border-top: 1px solid var(--border); padding-top: 20px; }
 .sbResumoBody { overflow-y: auto; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin-left: -12px; }
@@ -3201,8 +3201,8 @@ html, body { height: 100%; margin: 0; background: var(--bg-app); color: var(--te
 /* Sem espaço para todos, os botões mantêm o tamanho e a fileira rola (antes eles encolhiam e cortavam o texto). */
 .btns > .btn { flex: none; white-space: nowrap; }
 .mBtns > .btn { justify-content: center; box-sizing: border-box; max-width: 100%; }
-.itensMiniHead { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 10px; margin: 0 0 10px 0; padding-bottom: 8px; border-bottom: 1px dashed var(--border-focus); font-size: 11px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em; color: var(--text-muted); }
-.itensMiniHead .sub { font-size: 10px; color: var(--text-main); background: var(--bg-panel); padding: 3px 8px; border-radius: 99px; border: 1px solid var(--border-focus); font-weight: 600; letter-spacing: 1px; text-transform: none; }
+.itensMiniHead { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 10px; margin: 0 0 10px 0; padding-bottom: 8px; border-bottom: 1px dashed var(--border-focus); font-size:12px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em; color: var(--text-muted); }
+.itensMiniHead .sub { font-size:12px; color: var(--text-main); background: var(--bg-panel); padding: 3px 8px; border-radius: 99px; border: 1px solid var(--border-focus); font-weight: 600; letter-spacing: 1px; text-transform: none; }
 .itensChips { display: flex; flex-wrap: wrap; gap: 6px; flex-direction: column; }
 .itensChip { display: inline-flex; align-items: center; background: var(--chip-bg); border: 1px solid var(--border-focus); padding: 4px 10px 4px 4px; border-radius: 99px; font-size: 12px; font-weight: 500; color: var(--text-muted); transition: var(--transition-fast); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cardRow:hover .itensChip, .kv:hover .itensChip { border-color: var(--text-muted); color: var(--text-main); background: var(--chip-bg-hover); }
@@ -3228,7 +3228,7 @@ table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout:
    chega a aparecer mesmo sem blur nenhum — 6px já é suficiente para
    suavizar a borda de conteúdo passando por baixo, sem o custo de 12px. */
 thead { position: sticky; top: 0; z-index: 10; display: table; width: 100%; table-layout: fixed; background: var(--th-bg); backdrop-filter: blur(6px); }
-thead th { color: var(--text-muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; padding: 12px 8px; border-bottom: 1px solid var(--border); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+thead th { color: var(--text-muted); font-size:12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 12px 6px; border-bottom: 1px solid var(--border); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 tbody { display: table; width: 100%; table-layout: fixed; }
 tbody tr { background: transparent; transition: var(--transition); cursor: pointer; }
 tbody td { padding: 12px 8px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text-muted); vertical-align: middle; transition: var(--transition-fast); overflow: hidden; }
@@ -3294,7 +3294,7 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
 .dgItDesc { text-align: left; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dgGrp { text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dgPct { text-align: center; color: var(--danger, #e55); font-weight: 700; white-space: nowrap; }
-.dgPct small { color: var(--text-muted); font-weight: 500; font-size: 11px; }
+.dgPct small { color: var(--text-muted); font-weight: 500; font-size:12px; }
 .dgExc { text-align: right; white-space: nowrap; }
 @media (max-width: 680px) {
   .dgSaleHead { grid-template-columns: 60px 66px 44px minmax(0, 1fr); column-gap: 8px; row-gap: 4px; }
@@ -3313,12 +3313,12 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
 .dgEd .dgLista { display: flex; flex-direction: column; gap: 10px; }
 .dgGrupo { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radius-md); background: var(--bg-app); border: 1px solid var(--border); }
 .dgLinha { display: flex; gap: 10px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; }
-.dgTit { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.dgTit { font-size:12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
 .dgCampo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .dgLinha > .dgCampo { flex: 1 1 140px; }
 .dgLinha > .dgCampo.dgMax { flex: 0 1 150px; }
 .dgCampo .input { flex: none; height: auto; }
-.dgRot { font-size: 11px; font-weight: 600; color: var(--text-muted); }
+.dgRot { font-size:12px; font-weight: 600; color: var(--text-muted); }
 .dgCampo .input { width: 100%; }
 .dgAdd { align-self: flex-start; }
 .dgPad { padding-top: 4px; border-top: 1px dashed var(--border); }
@@ -3369,7 +3369,7 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
 .itensDetalheList td.iqtd { flex-shrink:0; color:var(--text-main); font-weight:700; font-family:'JetBrains Mono',Consolas,monospace; white-space:nowrap; width:50px; text-align:right; padding-right:8px; }
 /* Desc: ocupa TODO o espaço restante — trunca se ultrapassar */
 .itensDetalheList td.idesc { flex:1 1 0; min-width:0; color:var(--text-main); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding-left:78px; }
-.itensDetalheList td.idesc .icancelLabel { font-size:10px; color:var(--danger,#e55); margin-left:6px; font-weight:600; letter-spacing:0.04em; }
+.itensDetalheList td.idesc .icancelLabel { font-size:12px; color:var(--danger,#e55); margin-left:6px; font-weight:600; letter-spacing:0.04em; }
 /* Preço: à direita — mono, negrito. Largura mínima de 120px e cresce conforme o texto (desconto
    com percentual, como "−R$ 150,00 (60%)", passava de 120px e era cortado no celular). O width:auto
    anula o "tbody td:nth-child(3) { width:80px }" da tabela principal, que também atinge esta coluna. */
@@ -3386,14 +3386,14 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
 .itensDetalheScroll::-webkit-scrollbar-thumb:hover { background:var(--scroll-thumb-hover); }
 /* Footer fixo do total — sem border-top (últimos itens já têm borda), só padding/margem */
 .itensDetalheFoot { flex-shrink:0; display:flex; justify-content:space-between; align-items:center; padding:6px 6px 2px 6px; margin-top:4px; }
-.itensDetalheFoot .ilabel { color:var(--text-muted); font-size:11px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; }
+.itensDetalheFoot .ilabel { color:var(--text-muted); font-size:12px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; }
 .itensDetalheFoot .itotal { font-family:'JetBrains Mono',Consolas,monospace; font-weight:700; color:var(--accent); font-size:13px; }
 /* ── Grid 2 colunas para os kv de detalhes da venda (exceto Itens) ──────────
    Cada kv ocupa uma célula do grid — alinhados uniformemente lado a lado       */
 .kvCompactGrid { display:grid; grid-template-columns:1fr 1fr; gap:5px; flex-shrink:0; }
 /* kv compacto: chave com largura fixa para alinhamento uniforme no grid */
 .kv.kvCompact { grid-template-columns:68px 1fr; padding:8px 12px; gap:8px; align-items:center; }
-.kv.kvCompact .k { font-size:10.5px; margin-top:0; }
+.kv.kvCompact .k { font-size:12px; margin-top:0; }
 .kv.kvCompact .v { font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 /* v3.2.1: o campo Hora agora leva hora + data ("16:43 19/05/26", ~14 caracteres); no celular a célula de meia
    largura só comporta ~7 e cortaria a data — ocupa a linha inteira; dense deixa o campo seguinte preencher o vão. */
@@ -3465,7 +3465,7 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
   .top { padding: 14px 16px; gap: 12px; }
   .top .left { align-items: flex-start; }
   .top .badges { flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-start; gap: 5px; }
-  .top .badge, .top.badgesCompactos .badge { justify-content: flex-start; text-align: left; border-radius: 6px; font-size: 10px; letter-spacing: 0.03em; padding: 5px 10px; }
+  .top .badge, .top.badgesCompactos .badge { justify-content: flex-start; text-align: left; border-radius: 6px; font-size:12px; letter-spacing: 0.03em; padding: 5px 10px; }
   .top .right { justify-content: center; gap: 8px; row-gap: 8px; }
   /* Botões do topo: três por linha, ocupando a largura toda (sem vazios nas laterais e sem botão sozinho numa linha). */
   .top .right > .btn.btnLabel { flex: 1 1 calc(33.333% - 6px); min-width: 0; display: block; line-height: 36px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 8px; padding-right: 8px; }
@@ -3479,15 +3479,15 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
   .cards { padding: 14px 14px calc(96px + env(safe-area-inset-bottom, 0px)); }
   .cardRow { padding: 14px 16px; margin-bottom: 12px; border-radius: var(--radius-md); }
   .cardHead { margin-bottom: 8px; }
-  .cardNum { font-size: 11px; }
+  .cardNum { font-size:12px; }
   .cardTotal { font-size: 15px; }
-  .cardMeta { font-size: 11px; margin-bottom: 3px; }
-  .cardPay { font-size: 10px; margin-bottom: 6px; }
+  .cardMeta { font-size:12px; margin-bottom: 3px; }
+  .cardPay { font-size:12px; margin-bottom: 6px; }
   .cardRow .itensMiniHead { margin-bottom: 8px; padding-bottom: 6px; }
-  .cardRow .itensMiniHead .sub { font-size: 9px; padding: 2px 7px; }
+  .cardRow .itensMiniHead .sub { font-size:12px; padding: 2px 7px; }
   .cardRow .itensChips { gap: 5px; }
-  .cardRow .itensChip { font-size: 10.5px; padding: 3px 8px 3px 3px; }
-  .cardRow .itensQtd { font-size: 10px; padding: 1px 5px; border-radius: 4px; margin-right: 6px; }
+  .cardRow .itensChip { font-size:12px; padding: 3px 8px 3px 3px; }
+  .cardRow .itensQtd { font-size:12px; padding: 1px 5px; border-radius: 4px; margin-right: 6px; }
   .mobileBar { padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); gap: 10px; }
   .mobileBar .btn { height: 40px; font-size: 12px; border-radius: var(--radius-md); min-width: 0; }
   .mobileBar .btn svg { flex: none; }
@@ -3568,13 +3568,13 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
 .tmMenu.on { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0) scale(1); transition: opacity 0.2s var(--easing), transform 0.2s var(--easing), visibility 0s linear 0s; }
 .tmHead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 2px 12px; }
 .tmTitulo { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
-.tmAtual { font-size: 11px; font-weight: 600; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tmAtual { font-size:12px; font-weight: 600; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 /* Grade única (escuros primeiro, claros depois): 4 colunas = 4×4 com os 16 temas, sem sobra de linha. */
 .tmGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 /* Categorias (v3.32.0): "Temas clássicos" (os de sempre) e "Painéis de tela única" (layout próprio). */
 .tmCat { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 2px 2px 8px; }
 .tmCat b { font-size: 12.5px; font-weight: 700; }
-.tmCat span { font-size: 11px; color: var(--text-muted); }
+.tmCat span { font-size:12px; color: var(--text-muted); }
 .tmCatP { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
 .tmPrevP { flex-direction: column; gap: 3px; padding: 4px; }
 .tmPPh { display: flex; align-items: center; height: 8px; padding: 0 3px; border: 1px solid; border-radius: 2px; }
@@ -3586,7 +3586,7 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
 .tmPPc > span { width: 24%; display: flex; flex-direction: column; gap: 3px; padding: 3px; border: 1px solid; border-radius: 2px; }
 .tmPPc > span.tmPPt { flex: 1; }
 .tmPPc i { display: block; height: 2px; border-radius: 1px; opacity: 0.45; }
-.tmSalvo { display: none; flex-shrink: 0; font-size: 10px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+.tmSalvo { display: none; flex-shrink: 0; font-size:12px; font-weight: 700; color: var(--accent); white-space: nowrap; }
 .tmCardP.tmEhSalvo { border-color: var(--accent); }
 .tmCardP.tmEhSalvo .tmSalvo { display: inline; }
 .tmCard { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 0; padding: 8px; font: inherit; text-align: left; color: var(--text-main); background: var(--bg-app); border: 1px solid var(--border); border-radius: 12px; cursor: pointer; transition: var(--transition-fast); }
@@ -3708,12 +3708,12 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
 .qrCampo:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .qrCampo[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .qrCampoTxt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.qrRot { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
+.qrRot { font-size:12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
 .qrCampo[aria-pressed="true"] .qrRot { color: var(--accent); }
 .qrEnd { font: 600 14px 'JetBrains Mono', Consolas, monospace; color: var(--text-main); word-break: break-all; line-height: 1.35; }
 .qrCampo .qrCop { flex: none; width: 38px; height: 38px; padding: 0; justify-content: center; }
 .tmZoomOps .tmZoomOp[disabled] { opacity: 0.4; cursor: default; }
-.tmPerfDica { margin-top: 8px; font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+.tmPerfDica { margin-top: 8px; font-size:12px; color: var(--text-muted); line-height: 1.4; }
 /* Menu auto-ajustável (v3.14.0): se não couber na altura da janela, o JS (_tmAjustar) aplica
    níveis de compactação — mais colunas, prévias mais baixas, sem as dicas, espaçamentos menores —
    até caber sem rolagem. A rolagem interna fica só como último recurso. */
@@ -3723,7 +3723,7 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
 .tmMenu[data-compacto="2"] .tmPerfDica, .tmMenu[data-compacto="3"] .tmPerfDica, .tmMenu[data-compacto="4"] .tmPerfDica { display: none; }
 .tmMenu[data-compacto="3"], .tmMenu[data-compacto="4"] { padding: 10px 12px 12px; }
 .tmMenu[data-compacto="3"] .tmPrev, .tmMenu[data-compacto="4"] .tmPrev { height: 30px; }
-.tmMenu[data-compacto="3"] .tmPAa, .tmMenu[data-compacto="4"] .tmPAa { font-size: 11px; }
+.tmMenu[data-compacto="3"] .tmPAa, .tmMenu[data-compacto="4"] .tmPAa { font-size:12px; }
 .tmMenu[data-compacto="3"] .tmHead, .tmMenu[data-compacto="4"] .tmHead { margin-bottom: 8px; }
 .tmMenu[data-compacto="3"] .tmPerf, .tmMenu[data-compacto="4"] .tmPerf { margin-top: 8px; padding-top: 8px; }
 .tmMenu[data-compacto="3"] .tmPerfOp, .tmMenu[data-compacto="4"] .tmPerfOp { height: 28px; }
@@ -5506,12 +5506,12 @@ const showToast=msg=>{
         document.head.appendChild(st);
     }
     let box=qs(".__nc_toast_box");
-    if(!box){box=document.createElement("div");box.className="__nc_toast_box";document.body.appendChild(box);}
+    if(!box){box=document.createElement("div");box.className="__nc_toast_box";box.setAttribute("role","status");box.setAttribute("aria-live","polite");document.body.appendChild(box);}
     const el=document.createElement("div");
     el.className="__nc_toast";
     const durMs=Math.max(500,Number(window.__TOAST_MS)||5000);
     const _escT=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-    el.innerHTML='<div>'+_escT(msg)+'</div><button class="__nc_toast_x"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button><div class="__nc_toast_track"></div><div class="__nc_toast_bar"></div>';
+    el.innerHTML='<div>'+_escT(msg)+'</div><button type="button" class="__nc_toast_x" aria-label="Fechar aviso"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button><div class="__nc_toast_track"></div><div class="__nc_toast_bar"></div>';
     // SUAVIZAÇÃO (ajuste solicitado): "rm" chamava el.remove() imediatamente
     // — o toast tinha transition de opacity/transform declarada no CSS, mas
     // nunca chegava a tocar, porque o elemento saía da árvore de renderização
@@ -6527,7 +6527,7 @@ const _updateCount = (total_filtradas, soma_total, completo) => {
     }
     if (!completo && total_filtradas < DADOS.vendas.length) {
         const restante = DADOS.vendas.length - total_filtradas;
-        txt += "  <span style='font-size:11px;opacity:.55;font-weight:400'>(" + total_filtradas + " carregadas, " + restante + " restantes\u2026)</span>";
+        txt += "  <span style='font-size:12px;opacity:.55;font-weight:400'>(" + total_filtradas + " carregadas, " + restante + " restantes\u2026)</span>";
     }
     _countEl.innerHTML = txt;
 };
@@ -7459,7 +7459,7 @@ const abrirAjuda=()=>{
     const _escM=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     for(const [k,v] of AJUDA_CORINGAS){
         const d=document.createElement('div');
-        if(!k){ d.className='kv kvSep'; d.innerHTML='<div class="k" style="opacity:.5;font-size:11px;letter-spacing:.06em;text-transform:uppercase">'+_escM(v)+'</div><div class="v"></div>'; }
+        if(!k){ d.className='kv kvSep'; d.innerHTML='<div class="k" style="opacity:.5;font-size:12px;letter-spacing:.06em;text-transform:uppercase">'+_escM(v)+'</div><div class="v"></div>'; }
         else { d.className='kv'; d.innerHTML='<div class="k">'+_escM(k)+'</div><div class="v">'+_escM(v)+'</div>'; }
         body.appendChild(d);
     }
@@ -8341,7 +8341,7 @@ var __abrirModalConfig = function(opcoes) {
                   '<button class="btn" type="button" id="cfgFaviconPick" data-tip="Selecionar arquivo de imagem do computador"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>Procurar</button>' +
                   '<input type="file" id="cfgFaviconFile" accept=".png,.ico,.jpg,.jpeg" style="display:none">' +
                 '</div>' +
-                '<div id="cfgFaviconInfo" style="font-size:11px;color:var(--text-muted);padding-left:2px">' +
+                '<div id="cfgFaviconInfo" style="font-size:12px;color:var(--text-muted);padding-left:2px">' +
                   (_fv ? 'Atual: ' + esc(_fv) : 'Usando favicon.png padrão da pasta do sistema') +
                 '</div>' +
               '</div>' +
@@ -8357,7 +8357,7 @@ var __abrirModalConfig = function(opcoes) {
               '</div>' +
               '<div class="kv" style="flex-direction:column;gap:8px">' +
                 '<div class="k">Teclas de atalho <span style="font-weight:400;text-transform:none;letter-spacing:0">(tecla → executa comando na caixa de busca)</span></div>' +
-                '<div style="font-size:11px;color:var(--text-muted);padding-left:2px;line-height:1.5">Suporta F1–F12, Insert, Delete, Home, End, PageUp, PageDown e combinações Ctrl+ / Alt+.<br>Clique em "Gravar tecla" e pressione a tecla desejada. O comando aceita todos os coringas.</div>' +
+                '<div style="font-size:12px;color:var(--text-muted);padding-left:2px;line-height:1.5">Suporta F1–F12, Insert, Delete, Home, End, PageUp, PageDown e combinações Ctrl+ / Alt+.<br>Clique em "Gravar tecla" e pressione a tecla desejada. O comando aceita todos os coringas.</div>' +
                 '<div id="cfgTeclasLista" style="display:flex;flex-direction:column;gap:8px"></div>' +
                 '<button class="btn" type="button" id="cfgAddTecla" style="align-self:flex-start"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Adicionar atalho</button>' +
               '</div>' +
@@ -8371,7 +8371,7 @@ var __abrirModalConfig = function(opcoes) {
                   '</div>') +
               '<div id="cfgStatus" style="display:none;text-align:center;padding:8px 0;font-size:13px;color:var(--text-muted)">Salvando...</div>' +
               '<button class="btn" id="cfgSalvar" type="button" style="width:100%;min-height:48px;height:auto;padding:12px 18px;font-size:15px;font-weight:700;white-space:normal;line-height:1.3;gap:10px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>' + (_soPrefs ? 'Salvar preferências' : 'Salvar configurações') + '</button>' +
-              '<div style="text-align:center;font-size:11px;color:var(--text-muted);margin-top:12px;opacity:.85">Central de Relatórios FDB — criado e mantido por Ruda Gabriel</div>' +
+              '<div style="text-align:center;font-size:12px;color:var(--text-muted);margin-top:12px;opacity:.85">Central de Relatórios FDB — criado e mantido por Ruda Gabriel</div>' +
             '</div>' +
           '</div>';
 

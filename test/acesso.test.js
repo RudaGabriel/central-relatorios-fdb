@@ -84,6 +84,8 @@ test("servidor: PIN de acesso pela rede (página /entrar, cookie, PIN errado, vo
         assert.ok(r.st === 401 && /PIN incorreto/.test(r.txt), "PIN errado");
         r = await pedir(H, p, "/entrar", { metodo: "POST", corpo: "pin=4321&volta=%2F%2Fexterno.exemplo", cab: formulario });
         assert.strictEqual(r.h.location, "/", "volta para fora do servidor é recusada");
+        r = await pedir(H, p, "/entrar", { metodo: "POST", corpo: "pin=4321&volta=%2F%09%2Fexterno.exemplo", cab: formulario });
+        assert.strictEqual(r.h.location, "/", "volta com caractere de controle (TAB) é recusada");
         // PIN certo: cookie HttpOnly e volta ao painel; com o cookie, entra.
         r = await pedir(H, p, "/entrar", { metodo: "POST", corpo: "pin=4321&volta=%2Fpainel%2Frelevo%2F", cab: formulario });
         const ck = String((r.h["set-cookie"] || [""])[0]);
@@ -192,5 +194,25 @@ test("servidor: o ícone livre só aceita imagem (nunca config.json ou outro arq
         const futuro = new Date(Date.now() + 5000); fs.utimesSync(path.join(dir, "ok.png"), futuro, futuro);
         const l2 = await ler();
         assert.ok(l2.st === 204 || !/SYSDBA|segredo/.test(l2.buf.toString("utf8")), "conteúdo que não é imagem não é servido");
+    } finally { srv.parar(); }
+});
+
+test("servidor: período acima de 366 dias é recusado (sem gerar nada) e período dentro do limite segue normal", async () => {
+    const srv = await iniciarServidor(montarPasta());
+    try {
+        const p = portaDe(srv.base);
+        let r = await pedir("127.0.0.1", p, "/periodo?i=2020-01-01&f=2026-12-10");
+        assert.strictEqual(r.st, 400);
+        assert.match(r.txt, /Período muito longo/);
+        assert.match(r.txt, /366 dias/);
+        r = await pedir("127.0.0.1", p, "/atualizar?i=2020-01-01&f=2026-12-10");
+        assert.strictEqual(r.st, 302);
+        assert.strictEqual(r.h.location, "/periodo", "atualizar um período longo volta ao formulário");
+        // Exatamente 366 dias (ano bissexto): vale. Data inexistente: continua indo ao formulário.
+        r = await pedir("127.0.0.1", p, "/periodo?i=2024-01-01&f=2024-12-31");
+        assert.ok(r.st === 200 || r.st === 302, "366 dias é aceito: " + r.st);
+        assert.notStrictEqual(r.st, 400);
+        r = await pedir("127.0.0.1", p, "/periodo?i=2026-02-30&f=2026-03-01");
+        assert.strictEqual(r.st, 302);
     } finally { srv.parar(); }
 });

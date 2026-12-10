@@ -5,13 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.38.0
+ * @version 2.39.0
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.38.0 - 2026-12-10 - Segurança: o ícone livre só aceita imagem PNG, ICO ou JPEG (nunca o config.json); requisições de outro site são recusadas (403); seletor do .FDB só no computador do servidor, com nome e ícone por variáveis de ambiente; cabeçalhos de proteção em toda resposta.
+ *   2.39.0 - 2026-12-10 - Segurança: o computador do servidor é reconhecido pelos endereços atuais das placas de rede (não pelo IP fixado no início); limite de tentativas de PIN também somando todos os aparelhos e sem zerar o limite por IP; /atualizar não derruba a geração em andamento; períodos de até 366 dias.
  */
 
 
@@ -19,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.38.0";
+const SERVER_VERSION = "2.39.0";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -66,6 +66,11 @@ var MAX_LOG_LINES = 1000;
 var POLL_INTERVAL_MIN = 100, POLL_INTERVAL_MAX = 60000;
 var MAX_LOG_LINES_MIN = 100, MAX_LOG_LINES_MAX = 100000;
 var _MAX_PERIODOS_SIMULTANEOS = 3;
+var _MAX_DIAS_PERIODO = 366;   // v2.39.0: período maior que isso não é gerado (cada dia a mais pesa no banco do caixa)
+var _diasDoPeriodo = function(ini, fim) {
+    var a = String(ini).split("-"), b = String(fim).split("-");
+    return Math.round((Date.UTC(+b[0], +b[1] - 1, +b[2]) - Date.UTC(+a[0], +a[1] - 1, +a[2])) / 86400000) + 1;
+};
 var _LOG_ERRO_MAX_MIN = 30, _logErroJanela = 0, _logErroQtd = 0, _logErroDescartados = 0;
 var _naFaixa = function(v, min, max) { var n = parseInt(v, 10); return (n >= min && n <= max) ? n : null; };
 let _logBuffer = [];       // histórico recente em memória — usado como fallback de leitura, não é mais a fonte de gravação
@@ -4754,9 +4759,26 @@ var _dispNomes    = {};   // ip → { nome, fonte, ts } | { pend: [callbacks] }
 // Só para os testes automáticos: inclui a própria máquina (127.0.0.1).
 var _DISP_INCLUIR_LOCAL = process.env.RELATORIO_DISP_LOCAL === "1";
 
+// v2.39.0: endereços que a máquina tem agora, lidos das placas de rede (cache de 15 s). O "_maquinaIP" é fixado na
+// inicialização: se a rede mudar e outro aparelho herdar o IP antigo, ele deixa de ser tratado como o computador do servidor.
+var _ipsLocaisCache = { ts: 0, lista: null };
+var _ipsLocais = function() {
+    var agora = Date.now();
+    if (_ipsLocaisCache.lista && agora - _ipsLocaisCache.ts < 15000) return _ipsLocaisCache.lista;
+    var lista = [];
+    try {
+        var ifs = os.networkInterfaces();
+        for (var n in ifs) for (var i = 0; i < ifs[n].length; i++) lista.push(String(ifs[n][i].address || "").replace(/^::ffff:/, "").replace(/%.*$/, "").toLowerCase());
+    } catch (_e) { lista = []; }
+    _ipsLocaisCache = { ts: agora, lista: lista };
+    return lista;
+};
 var _dispEhEstaMaquina = function(ip) {
     if (_DISP_INCLUIR_LOCAL) return false;
-    return /^127\./.test(ip) || ip === "::1" || ip === "local" || !!(_maquinaIP && ip === _maquinaIP) || (_ehIPTailscale(ip) && ip === _ipTailscaleCache());
+    if (/^127\./.test(ip) || ip === "::1" || ip === "local") return true;
+    var vivos = _ipsLocais();
+    if (vivos.length) return vivos.indexOf(String(ip || "").toLowerCase()) >= 0;
+    return !!(_maquinaIP && ip === _maquinaIP) || (_ehIPTailscale(ip) && ip === _ipTailscaleCache());   // sem leitura das placas: usa o endereço fixado
 };
 
 // User-Agent → tipo, modelo, sistema e navegador (só para exibição).
@@ -5487,6 +5509,12 @@ var _pinSegredo = (function() {
 var _pinToken  = _pinValido ? require("crypto").createHmac("sha256", _pinSegredo).update(_pinBruto).digest("hex") : "";
 var _pinFalhas = new Map(); // ip -> { n, desde } (tentativas erradas, janela de 10 min)
 var _PIN_MAX_FALHAS = 10, _PIN_JANELA_MS = 10 * 60 * 1000;
+// v2.39.0: limite também somando todos os aparelhos (quem troca de IP a cada tentativa não escapa do limite por IP).
+var _PIN_MAX_FALHAS_GLOBAL = 60, _pinFalhasGlobais = [];
+var _pinGlobalEsgotado = function(agora) {
+    while (_pinFalhasGlobais.length && agora - _pinFalhasGlobais[0] > _PIN_JANELA_MS) _pinFalhasGlobais.shift();
+    return _pinFalhasGlobais.length >= _PIN_MAX_FALHAS_GLOBAL;
+};
 if (_pinAtivo && !_pinValido) logTs("AVISO: pinAcesso inválido no config.json (use de 4 a 12 dígitos). O acesso pela rede fica bloqueado até corrigir.");
 else if (_pinAtivo) logTs("PIN de acesso ligado: aparelhos da rede pedem o PIN uma vez.");
 var _iguaisSeguro = function(a, b) {
@@ -5499,7 +5527,7 @@ var _pinCookieOk = function(req) {
 };
 var _pinVoltaSegura = function(v) {
     v = String(v || "/");
-    return (/^\/(?![\/\\])/.test(v) && !/[\r\n]/.test(v) && v.indexOf("/entrar") !== 0) ? v : "/";
+    return (/^\/(?![\/\\])/.test(v) && !/[\u0000-\u001f\u007f]/.test(v) && v.indexOf("/entrar") !== 0) ? v : "/";
 };
 var _pinHtml = function(msg, volta) {
     return "<!doctype html><html lang=\"pt-br\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" + htmlFavicon +
@@ -5529,7 +5557,7 @@ var _pinPagina = function(req, res) {
     var ip = _ipDaRequisicao(req), agora = Date.now();
     var f = _pinFalhas.get(ip);
     if (f && agora - f.desde > _PIN_JANELA_MS) { _pinFalhas.delete(ip); f = null; }
-    if (f && f.n >= _PIN_MAX_FALHAS) { _pinResponderHtml(res, 429, "Muitas tentativas incorretas. Aguarde alguns minutos e tente novamente.", volta); return; }
+    if ((f && f.n >= _PIN_MAX_FALHAS) || _pinGlobalEsgotado(agora)) { _pinResponderHtml(res, 429, "Muitas tentativas incorretas. Aguarde alguns minutos e tente novamente.", volta); return; }
     lerBodySeguro(req, function(errPin, corpoPin) {
         if (errPin) { _pinResponderHtml(res, 413, "Não foi possível ler o PIN enviado.", volta); return; }
         var dados = {}; try { dados = require("querystring").parse(String(corpoPin || "")); } catch (_) {}
@@ -5542,7 +5570,8 @@ var _pinPagina = function(req, res) {
             res.end();
             return;
         }
-        if (_pinFalhas.size > 1000) _pinFalhas.clear();
+        _pinFalhasGlobais.push(Date.now());
+        if (_pinFalhas.size > 1000) { var _ant = Array.from(_pinFalhas.keys()).slice(0, 200); for (var _q = 0; _q < _ant.length; _q++) _pinFalhas.delete(_ant[_q]); }   // descarta só as mais antigas (limpar tudo zerava o limite de quem já errou)
         var g = _pinFalhas.get(ip) || { n: 0, desde: Date.now() }; g.n++; _pinFalhas.set(ip, g);
         logTs("PIN de acesso incorreto de " + _textoSeguroLog(ip, 60) + " (tentativa " + g.n + " de " + _PIN_MAX_FALHAS + ").");
         _pinResponderHtml(res, 401, "PIN incorreto.", volta2);
@@ -7090,7 +7119,7 @@ var server=http.createServer(function(req,res){
         if (!_ai) _ai = _af;
         if (!_af) _af = _ai;
         var _isoAt = /^\d{4}-\d{2}-\d{2}$/;
-        if (!_isoAt.test(_ai) || !_isoAt.test(_af) || !_ehDataISOValida(_ai) || !_ehDataISOValida(_af) || _ai > _af) {
+        if (!_isoAt.test(_ai) || !_isoAt.test(_af) || !_ehDataISOValida(_ai) || !_ehDataISOValida(_af) || _ai > _af || _diasDoPeriodo(_ai, _af) > _MAX_DIAS_PERIODO) {
             res.writeHead(302,{"Location":"/periodo"});res.end();return;
         }
         var _chAt = _ai + "|" + _af, _epAt = cache[_chAt];
@@ -7100,9 +7129,12 @@ var server=http.createServer(function(req,res){
     }
     if(rota==="/atualizar"){
         logDebug("Atualizando "+isoParaBR(hoje())+"...");
-        var _dhAtual = hoje();
-        delete cache[_dhAtual];
-        _gerarTentativas[_dhAtual] = 0; // reseta contador para a nova geração começar limpa
+        var _dhAtual = hoje(), _epHoje = cache[_dhAtual];
+        // v2.39.0: com a geração em andamento, não apaga o cache (o processo ficava órfão); a tela já mostra a geração atual.
+        if (!(_epHoje && (_epHoje.gerando || _epHoje.matando))) {
+            delete cache[_dhAtual];
+            _gerarTentativas[_dhAtual] = 0; // reseta contador para a nova geração começar limpa
+        }
         res.writeHead(302,{"Location":"/"});res.end();return;
     }
 
@@ -7129,6 +7161,10 @@ var server=http.createServer(function(req,res){
         var isoRe=/^\d{4}-\d{2}-\d{2}$/;
         // Valida também o CALENDÁRIO (2026-02-30 passava no regex e só falhava
         // no processo filho, com "Script terminou com codigo 1").
+        if(isoRe.test(inicio)&&isoRe.test(fim)&&_ehDataISOValida(inicio)&&_ehDataISOValida(fim)&&inicio<=fim&&_diasDoPeriodo(inicio,fim)>_MAX_DIAS_PERIODO){
+            res.writeHead(400,{"Content-Type":"text/html; charset=utf-8"});
+            res.end(paginaErro("Período muito longo","Escolha no máximo "+_MAX_DIAS_PERIODO+" dias por relatório.","/periodo"));return;
+        }
         if(!isoRe.test(inicio)||!isoRe.test(fim)||!_ehDataISOValida(inicio)||!_ehDataISOValida(fim)||inicio>fim){
             logTs("Periodo invalido ("+_textoSeguroLog(inicio,40)+"/"+_textoSeguroLog(fim,40)+"). Redirecionando para formulario.");
             res.writeHead(302,{"Location":"/periodo"});res.end();return;

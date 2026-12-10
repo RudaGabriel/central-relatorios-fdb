@@ -3451,7 +3451,11 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
   .top .badge, .top.badgesCompactos .badge { justify-content: flex-start; text-align: left; border-radius: 6px; font-size: 10px; letter-spacing: 0.03em; padding: 5px 10px; }
   .top .right { justify-content: center; gap: 8px; row-gap: 8px; }
   /* Botões do topo: três por linha, ocupando a largura toda (sem vazios nas laterais e sem botão sozinho numa linha). */
-  .top .right > .btn.btnLabel { flex: 1 1 calc(33.333% - 6px); min-width: 0; justify-content: center; padding-left: 8px; padding-right: 8px; gap: 6px; }
+  .top .right > .btn.btnLabel { flex: 1 1 calc(33.333% - 6px); min-width: 0; display: block; line-height: 36px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 8px; padding-right: 8px; }
+  /* Quando o texto não couber, termina em reticências; o ícone acompanha o texto na mesma linha. */
+  .top .right > .btn.btnLabel svg { display: inline-block; vertical-align: middle; margin: -2px 6px 0 0; }
+  .top .right > .btn.btnLabel svg:not(:first-child) { margin: -2px 0 0 6px !important; }
+  .top .right > .btn.btnProibidos { display: none; }
   .tableTop { padding: 16px 18px; gap: 4px; }
   .tableTitle { font-size: 15px; line-height: 1.3; }
   .tableTop .count { margin-left: 0; margin-right: 0; }   /* alinha a contagem com a borda esquerda do título */
@@ -3514,7 +3518,7 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
   /* Janela aberta (venda, ajuda, duplicatas…): o fundo não rola junto. */
   html:has(.ov.on), html:has(.ov.on) body { overflow: hidden; }
 }
-@media (max-width: 420px) { .top .right > .btn.btnLabel { font-size: 12.5px; padding-left: 5px; padding-right: 5px; gap: 5px; } .top .right > .btn.btnLabel svg { width: 14px; height: 14px; } #btnDescontos svg, #acoes svg { display: none; } }
+@media (max-width: 420px) { .top .right > .btn.btnLabel { font-size: 12.5px; padding-left: 5px; padding-right: 5px; } .top .right > .btn.btnLabel svg { width: 14px; height: 14px; } #btnDescontos svg, #acoes svg { display: none; } }
 @media (max-width: 360px) { .top .right > .btn.btnLabel { font-size: 12px; padding-left: 4px; padding-right: 4px; } .top .right > .btn.btnLabel svg { display: none; } }
 /* ── Tooltip customizado ─────────────────────────────────────── */
 #__tip {

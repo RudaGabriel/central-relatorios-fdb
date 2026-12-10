@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- paineis/operacional.html — Central de Relatórios FDB · painel de tela única "Cockpit operacional (visual sóbrio, navegação em dock ou painel lateral e alertas)".
-     @version 1.0.1
-       1.0.1 - 2026-12-10 - O dock e o painel lateral usam as cores do tema (claras no modo claro) e o dock ganha uma borda azul própria para se destacar; os grupos do painel lateral passam a abrir e fechar, com a escolha guardada; sai o cartão Vendas por hora e a lista de vendas ocupa o espaço.
+     @version 1.0.2
+       1.0.2 - 2026-12-10 - O cartão do total vendido ganha detalhes extras sem esconder o valor: pico de vendas (hora, valor e quantidade, com minigráfico por hora), composição por tipo de documento e primeira e última venda; os detalhes se recolhem em telas baixas.
      Histórico completo das versões: CHANGELOG.md no repositório.
      Montado pelo servidor em /painel/operacional/: o marcador COMUM recebe comum.css + base.css, o
      CORPO recebe corpo.html e o MOTOR recebe painel.js + motor.js. -->
@@ -62,15 +62,27 @@ html[data-modo="escuro"] .marca .vivo{background:#143324;color:#8fe0a8}
 html[data-modo="escuro"] .alertas .dg{background:#3a1a22;color:#ffb0b0;border-color:#6b2d36}html[data-modo="escuro"] .alertas .wn{background:#3a2c12;color:#f5d28a;border-color:#6b4f1a}
 /* Indicadores: o total do dia é o destaque */
 #kpis{flex:none;display:grid;grid-template-columns:minmax(0,1.7fr) repeat(3,minmax(0,1fr));grid-template-rows:auto auto;gap:var(--gap);padding:16px 24px 0}
-.kp{position:relative;border:1px solid var(--ln);border-radius:12px;background:var(--card);padding:12px 16px;box-shadow:var(--sombra);overflow:hidden}
+.kp{min-height:clamp(88px,10.5vh,136px);position:relative;border:1px solid var(--ln);border-radius:12px;background:var(--card);padding:12px 16px;box-shadow:var(--sombra);overflow:hidden}
 .kp small{font:600 12px/1.2 Inter,"Segoe UI",sans-serif;letter-spacing:.03em;text-transform:uppercase;color:var(--mu)}
 .kp b{font:650 clamp(20px,1.7vw,28px)/1.15 Inter,"Segoe UI",sans-serif;letter-spacing:-.025em;margin-top:6px;font-variant-numeric:tabular-nums;color:var(--tx)}
 .kp span{font-size:12.5px;color:var(--mu);margin-top:1px}
 .kp1{grid-row:1/3;justify-content:center;background:var(--h1bg);border-color:var(--h1bd);padding:16px 24px;container-type:inline-size}
 .kp1 small{color:var(--h1lb);font-size:12.5px}
 .kp1 b{color:var(--h1tx);font-weight:650;font-size:clamp(30px,4.3vw,72px);letter-spacing:-.045em;margin-top:8px}
-@supports (width:1cqw){.kp1 b{font-size:clamp(28px,calc(100cqw/(var(--ch,11)*.6)),72px)}}
+@supports (width:1cqw){.kp1 b{font-size:clamp(28px,calc(100cqw/(var(--ch,11)*.6)),60px)}}
 .kp1 span{color:var(--h1mu);font-size:13.5px;font-weight:500;margin-top:4px}
+.kp1 .ext{display:grid;gap:10px;margin-top:12px;min-width:0}.kp1 .ext:empty{display:none}
+.kp1 .pk{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:12px;align-items:end}
+.kp1 .pk div{min-width:0}.kp1 .pk em{display:block;font:600 12px/1.2 Inter,"Segoe UI",sans-serif;font-style:normal;letter-spacing:.03em;text-transform:uppercase;color:var(--h1lb)}
+.kp1 .pk strong{display:block;font:650 20px/1.2 Inter,"Segoe UI",sans-serif;color:var(--h1tx);font-variant-numeric:tabular-nums;margin-top:2px}.kp1 .pk strong u{text-decoration:none;font-size:13.5px;font-weight:500;margin-left:6px;color:var(--h1mu)}
+.kp1 .spk{display:flex;align-items:flex-end;gap:3px;height:38px;width:92px;min-width:0;overflow:hidden}.kp1 .spk i{flex:1;min-width:3px;border-radius:2px 2px 0 0;background:rgba(255,255,255,.42)}.kp1 .spk i.on{background:#ffffff}
+.kp1 .mix{display:flex;height:8px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.22);gap:2px}.kp1 .mix i{display:block;height:100%;min-width:3px}
+.kp1 .lg{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px 14px;list-style:none;margin:0;padding:0}
+.kp1 .lg li{min-width:0}.kp1 .lg em{display:flex;align-items:center;gap:6px;font:600 12px/1.2 Inter,"Segoe UI",sans-serif;font-style:normal;color:var(--h1lb)}.kp1 .lg em i{width:8px;height:8px;border-radius:50%;flex:none}
+.kp1 .lg strong{display:block;font:650 13.5px/1.25 Inter,"Segoe UI",sans-serif;color:var(--h1tx);font-variant-numeric:tabular-nums}.kp1 .lg strong u{text-decoration:none;font-weight:500;margin-left:5px;color:var(--h1mu)}
+.kp1 .hr2{font:500 12px/1.3 Inter,"Segoe UI",sans-serif;color:var(--h1mu)}.kp1 .hr2 b{display:inline;font:600 12px/1.3 Inter,"Segoe UI",sans-serif;letter-spacing:0;margin:0;color:var(--h1tx)}
+@media (min-width:821px) and (max-height:900px){.kp1 .ext .lg,.kp1 .ext .hr2{display:none}}
+@media (min-width:821px) and (max-height:760px){.kp1 .ext{display:none}}
 /* Mosaico de cartões */
 .grade{flex:1;min-height:0;display:grid;gap:var(--gap);padding:16px 24px;grid-template-columns:minmax(0,1.5fr) minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(3,minmax(0,1fr));grid-template-areas:"tab tab vend prod" "tab tab tipos pag" "tab tab cx conv"}
 .col,.dir,.esq{display:contents}
@@ -281,6 +293,30 @@ window.PAINEL_CFG={cores:{"Gerencial":"var(--t1)","NFC-e":"var(--t2)","NF-e":"va
   const b=document.getElementById("btnModo");
   if(b)b.addEventListener("click",()=>{const m=h.getAttribute("data-modo")==="escuro"?"claro":"escuro";h.setAttribute("data-modo",m);salvar("fdb_oper_modo",m);});
  }
+
+ // Detalhes extras do cartão do total (pico, composição por tipo, vendas por hora, primeira e última venda): tudo derivado da lista já filtrada.
+ function extras(){
+  const k=document.querySelector("#kpis .kp1"),E=window.ENG;if(!k||!E||!E.filtradas||!E.resumo)return;
+  let ex=k.querySelector(".ext");if(!ex){ex=document.createElement("div");ex.className="ext";ex.setAttribute("role","group");ex.setAttribute("aria-label","Detalhes do total vendido");k.appendChild(ex);}
+  let l=[];try{l=E.filtradas()||[];}catch(e){l=[];}
+  const pos=x=>Math.max(0,Number(x.tot)||0),tot=l.reduce((a,x)=>a+pos(x),0);
+  if(!l.length||!(tot>0)){if(ex.innerHTML!=="")ex.innerHTML="";return;}
+  const r=E.resumo(l),esc=E.esc,sem=v=>String(E.fmt(v)).replace(/^R\$\s*/,""),pc=v=>(v*100).toFixed(1).replace(".",",")+"%";
+  const hq={},hh=[];let pi="",pv=0;
+  l.forEach(x=>{const h=String(x.h||"").slice(0,2);if(!/^\d\d$/.test(h))return;hq[h]=hq[h]||{v:0,q:0};hq[h].v+=pos(x);hq[h].q++;if(hq[h].v>pv){pv=hq[h].v;pi=h;}const m=String(x.h).slice(0,5);hh.push(m);});
+  hh.sort();
+  const cor={"Gerencial":"#ffffff","NFC-e":"#8be3ea","NF-e":"#cdc6ff","Recebimento":"#ffd08a"},ts=(E.T||[]).filter(t=>r.tipo[t]&&pos({tot:r.tipo[t].tot})>0);
+  const soma=ts.reduce((a,t)=>a+pos({tot:r.tipo[t].tot}),0)||1;
+  const max=Math.max.apply(null,r.horas.map(h=>(hq[h]||{v:0}).v).concat([1]));
+  let t="";
+  if(pi)t+='<div class="pk"><div><em>Pico de vendas</em><strong>'+esc(pi)+'h<u>'+esc(sem(hq[pi].v))+' em '+hq[pi].q+(hq[pi].q===1?" venda":" vendas")+'</u></strong></div>'
+   +'<div class="spk" aria-hidden="true">'+r.horas.map(h=>{const v=(hq[h]||{v:0}).v;return '<i'+(h===pi?' class="on"':'')+' style="height:'+Math.max(6,Math.round(v/max*100))+'%" title="'+esc(h)+'h · '+esc(E.fmt(v))+'"></i>';}).join("")+'</div></div>';
+  if(ts.length){
+   t+='<div class="mix" role="img" aria-label="Composição do total por tipo de documento">'+ts.map(n=>'<i style="width:'+(pos({tot:r.tipo[n].tot})/soma*100).toFixed(2)+'%;background:'+(cor[n]||"#ffffff")+'" title="'+esc(n)+'"></i>').join("")+'</div>'
+    +'<ul class="lg">'+ts.map(n=>'<li><em><i style="background:'+(cor[n]||"#ffffff")+'"></i>'+esc(n)+'</em><strong>'+esc(sem(r.tipo[n].tot))+'<u>'+pc(pos({tot:r.tipo[n].tot})/soma)+'</u></strong></li>').join("")+'</ul>';}
+  if(hh.length)t+='<div class="hr2">Primeira venda <b>'+esc(hh[0])+'</b> · última <b>'+esc(hh[hh.length-1])+'</b></div>';
+  if(ex.innerHTML!==t)ex.innerHTML=t;
+ }
  window.OPER={atualizar(){
   const $=s=>document.querySelector(s),txt=e=>e?(e.textContent||"").replace(/[^0-9]/g,""):"";
   const dn=parseInt(txt($("#btnDesc i")),10)||0,cn=parseInt(txt($("#conv-n")),10)||0;
@@ -289,6 +325,7 @@ window.PAINEL_CFG={cores:{"Gerencial":"var(--t1)","NFC-e":"var(--t2)","NF-e":"va
    let t="";if(dn)t+='<button type="button" class="dg" data-fer="desc">'+ic('<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>')+dn+(dn===1?" venda com desconto acima do limite":" vendas com desconto acima do limite")+'<u>Ver</u></button>';
    if(cn)t+='<button type="button" class="wn" data-fer="dup">'+ic('<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>')+cn+(cn===1?" conversão em nota fiscal a conferir":" conversões em nota fiscal a conferir")+'<u>Ver</u></button>';
    if(al.innerHTML!==t)al.innerHTML=t;al.hidden=!t;}
+  try{extras();}catch(e){/* os detalhes são opcionais: o total continua visível */}
   const k1=$("#kpis .kp1 b");if(k1)k1.style.setProperty("--ch",String(Math.max(8,(k1.textContent||"").length)));
   // Situação do PDV, hora da última atualização e rosca das formas de pagamento.
   const es=$("#estado"),fora=!!(es&&es.style.display!=="none"&&(es.textContent||"").trim());

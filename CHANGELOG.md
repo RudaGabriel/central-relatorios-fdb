@@ -7,7 +7,7 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.41.2 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.41.3 |
 | [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.47.0 |
 | [`api.ps1`](#apips1) | 1.8.2 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.3 |
@@ -23,9 +23,9 @@ Versões em uso hoje:
 | [`gerar_relatorio_por_data.bat`](#gerar_relatorio_por_databat) | 1.5.1 |
 | [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.1 |
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
-| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.0.0 |
+| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.1.0 |
 | [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.0.0 |
-| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (22 arquivos; `20-descontos-analise.js` em 1.2.0, `92-configuracoes.js` em 1.1.0, os demais em 1.0.0) | 1.0.0 |
+| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (22 arquivos; `20-descontos-analise.js` em 1.2.0, `60-paineis-e-hud.js` em 1.1.0, `92-configuracoes.js` em 1.1.0, os demais em 1.0.0) | 1.0.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.1 |
 | [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.5 |
@@ -38,13 +38,17 @@ Versões em uso hoje:
 | [`paineis/vidro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
 | [`paineis/nitido.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
 | [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.3 |
-| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.0.7 |
+| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.0.8 |
 
 ---
 
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.41.3 — 2026-12-10
+
+- Textos das páginas próprias do servidor (aviso, detalhe do status e rodapé) passam de 11 px para 12 px, o mínimo do projeto.
 
 ### 2.41.2 — 2026-12-10
 
@@ -1740,6 +1744,10 @@ Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cad
 - `pagina.html`: o HTML fixo (cabeçalho, barras, tabelas e janelas), com marcadores `{{NOME}}` que o gerador preenche.
 - `script/`: o script do navegador, em módulos por assunto `NN-nome.js` (juntados em ordem de nome), com marcadores `__GERADOR_NOME__`.
 
+### 1.5.0 — 2026-12-10
+
+**Gráficos legíveis no celular.** `script/60-paineis-e-hud.js` (1.1.0) desenha os gráficos do painel detalhado e do tema HUD na largura real do cartão (e de novo ao girar o celular ou redimensionar a janela); antes, o desenho encolhia junto com o texto e os números dos eixos ficavam com cerca de 4 px no celular. A margem esquerda acompanha o maior valor do eixo, sem cortar "R$ 1,0 mil", e os rótulos das horas se espaçam conforme a largura. `estilo.css` (1.1.0): textos dos gráficos, anéis e roscas com 12 px no mínimo.
+
 ### 1.4.0 — 2026-12-10
 
 **Descontos por grupo.** `script/20-descontos-analise.js` (1.2.0): sem a lista de grupos do banco, o editor deixa de aceitar um grupo digitado (o botão Adicionar grupo fica desativado e a janela explica o motivo); os grupos já salvos continuam editáveis. Os demais módulos não mudam.
@@ -1772,6 +1780,10 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.23.11 — 2026-12-10
+
+**Cockpit operacional sem rolar a tela.** (1.23.11 é a versão da pasta; `operacional.html` 1.0.8.) Nos tamanhos médios (de 821 a 1359 px de largura, e até 1591 px com o painel lateral), a grade deixava de caber e a tela inteira rolava. Agora a lista de vendas fica à esquerda e os seis painéis em duas colunas de três linhas, tudo na altura da tela; a rolagem fica só dentro das listas (vendas, vendedores, produtos, pagamentos, caixas). O dock flutuante passa a ter o seu espaço reservado embaixo e não cobre mais a lista nem os painéis. Com a lista estreita, saem as colunas Itens (e Tipo, se ainda faltar espaço), para hora, vendedor, desconto e total caberem sem rolar para o lado. Os demais arquivos não mudam.
 
 ### 1.23.10 — 2026-12-10
 

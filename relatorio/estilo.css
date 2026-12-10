@@ -1,6 +1,6 @@
 /* relatorio/estilo.css — Central de Relatórios FDB · estilo (CSS) do relatório clássico, lido pelo gerar-relatorio-html.js.
-   @version 1.0.0
-     1.0.0 - 2026-12-10 - Estilo tirado de dentro do gerar-relatorio-html.js (divisão do gerador, fase 1); o conteúdo é o mesmo de antes.
+   @version 1.1.0
+     1.1.0 - 2026-12-10 - Textos dos gráficos do painel detalhado e do HUD (eixos, anéis e roscas) com 12 px no mínimo.
    Histórico completo das versões: CHANGELOG.md no repositório. Este cabeçalho não vai para a página. */
 
 :root {
@@ -344,11 +344,12 @@ html[data-vis="detalhada"] .tableWrap { height: auto; flex: 1 0 min(calc(78vh / 
 .dshKpiLin { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .dshKpiLin > div { min-width: 0; }
 .dshRing { flex: none; }
-.dshRing .dshRingTxt { font: 800 11px 'Inter', sans-serif; fill: var(--text-main); }
+.dshRing .dshRingTxt { font: 800 12px 'Inter', sans-serif; fill: var(--text-main); }
 .dshKpiLin .dshSub { white-space: normal; line-height: 1.35; }
 .dshSpark { width: 100%; height: 34px; display: block; margin-top: auto; }
 .dshSvg { width: 100%; height: auto; display: block; overflow: visible; }
-.dshSvg text { font-family: 'Inter', sans-serif; font-size: 10px; fill: var(--text-muted); }
+.dshGraf { min-width: 0; }
+.dshSvg text { font-family: 'Inter', sans-serif; font-size: 12px; fill: var(--text-muted); }
 .dshSvg .dshGrade { stroke: var(--line-soft); stroke-width: 1; }
 .dshSvg [data-tip] { cursor: pointer; }
 .dshPico rect { fill: var(--accent); } .dshPico text { fill: var(--on-accent); font-weight: 800; }
@@ -363,7 +364,7 @@ html[data-vis="detalhada"] .tableWrap { height: auto; flex: 1 0 min(calc(78vh / 
 .dshRosca svg { flex: none; width: 128px; height: 128px; }
 .dshRosca .dshLeg { flex: 1 1 200px; }
 .dshRosca .dshRoscaV { font: 800 13px 'JetBrains Mono', Consolas, monospace; fill: var(--text-main); }
-.dshRosca .dshRoscaS { font: 700 9px 'Inter', sans-serif; fill: var(--text-muted); letter-spacing: 0.08em; }
+.dshRosca .dshRoscaS { font: 700 13px 'Inter', sans-serif; fill: var(--text-muted); letter-spacing: 0.08em; }
 .dshBarras { display: flex; flex-direction: column; gap: 9px; }
 .dshBarra { display: grid; grid-template-columns: minmax(70px, 34%) minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 12px; }
 .dshBarra.dshClic { cursor: pointer; }
@@ -401,7 +402,7 @@ html[data-vis="detalhada"] .tableWrap { height: auto; flex: 1 0 min(calc(78vh / 
 .hudAnelV { font-size: 12px; color: var(--text-muted); font-family: 'JetBrains Mono', Consolas, monospace; max-width: 130px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hudGrande { font: 300 30px 'Inter', sans-serif; color: #e6f6ff; letter-spacing: 0.01em; text-shadow: 0 0 14px rgba(34, 211, 238, 0.35); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hudLinhaTxt { font-size: 12px; color: var(--text-muted); } .hudLinhaTxt b { color: #e6f6ff; font-weight: 600; }
-.dshSvg .hudMini { font-size: 9px; fill: rgba(219, 234, 254, 0.6); } .dshSvg .hudEixo { font-size: 11px; fill: #dbeafe; }
+.dshSvg .hudMini { font-size: 12px; fill: rgba(219, 234, 254, 0.6); } .dshSvg .hudEixo { font-size: 12px; fill: #dbeafe; }
 .hudTab { display: flex; flex-direction: column; border: 1px solid rgba(219, 234, 254, 0.3); }
 .hudTabLin { display: grid; grid-template-columns: 52px 1fr auto; gap: 8px; padding: 9px 12px; font-size: 12px; color: #dbeafe; align-items: center; }
 .hudTabLin:nth-child(odd) { background: rgba(56, 120, 160, 0.28); }

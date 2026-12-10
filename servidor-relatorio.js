@@ -5,13 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.41.2
+ * @version 2.41.3
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.41.2 - 2026-12-10 - Dica do selo de atualização automática com a acentuação correta ("Auto-atualização ativa").
+ *   2.41.3 - 2026-12-10 - Textos das páginas próprias do servidor (aviso, status e rodapé) com 12 px no mínimo.
  */
 
 
@@ -19,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.41.2";
+const SERVER_VERSION = "2.41.3";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -2566,7 +2566,7 @@ var gerarEmBackground=function(inicio,fim,chave,_pollTriggered){
             "_aw.style.cssText='position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147483647;max-width:min(560px,92vw);" +
             "padding:14px 44px 14px 18px;border-radius:12px;background:#0f172a;color:#f1f5f9;border:1px solid rgba(56,189,248,.55);" +
             "box-shadow:0 10px 40px rgba(0,0,0,.6);font:600 14px Inter,Arial,sans-serif;line-height:1.45;word-break:break-word;opacity:1;transition:opacity .4s;overflow:hidden';" +
-            "var _at=document.createElement('div');_at.style.cssText='font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#38bdf8;margin-bottom:4px';_at.textContent='Aviso';_aw.appendChild(_at);" +
+            "var _at=document.createElement('div');_at.style.cssText='font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#38bdf8;margin-bottom:4px';_at.textContent='Aviso';_aw.appendChild(_at);" +
             "var _am=document.createElement('div');_am.textContent=String(d.msg);_aw.appendChild(_am);" +
             "var _ax=document.createElement('button');_ax.type='button';_ax.innerHTML='<svg width=\\'12\\' height=\\'12\\' viewBox=\\'0 0 24 24\\' fill=\\'none\\' stroke=\\'currentColor\\' stroke-width=\\'2.4\\' stroke-linecap=\\'round\\' aria-hidden=\\'true\\'><path d=\\'M18 6 6 18M6 6l12 12\\'/></svg>';_ax.setAttribute('aria-label','Fechar');" +
             "_ax.style.cssText='position:absolute;top:8px;right:10px;background:none;border:0;color:#94a3b8;font-size:20px;cursor:pointer';" +
@@ -4103,7 +4103,7 @@ var paginaLoading=function(titulo,sub,chavePoll,urlDest){
         ".sr{display:flex;align-items:flex-start;gap:10px}" +   // sb-row
         ".si{flex-shrink:0;margin-top:1px}" +                   // sb-icon
         ".st strong{display:block}" +                            // sb-title
-        ".st span{display:block;font-size:11px;font-weight:400;opacity:.8;margin-top:3px}" + // sb-detail
+        ".st span{display:block;font-size:12px;font-weight:400;opacity:.8;margin-top:3px}" + // sb-detail
         "</style></head><body>" +
         "<div class=\"box\">" +
         "<div class=\"spin\" id=\"_sp\"></div>" +
@@ -6417,7 +6417,7 @@ var server=http.createServer(function(req,res){
             "<p class=\"hint\">As vendas que contiverem esses termos serão ocultadas do relatório.</p></div>"+
             "<button class=\"btn\" id=\"salvarBtn\" onclick=\"salvar()\">Salvar configurações</button>"+
             "<button class=\"btn btn-sec\" style=\"margin-top:10px\" id=\"voltarBtn\" data-voltar=\""+escH(_voltarCfg)+"\" onclick=\"window.location.href=this.getAttribute('data-voltar')||'/'\">"+(_voltarCfg === "/" ? "Voltar para o relatório" : "Voltar para a tela anterior")+"</button>"+
-            "<p style=\"text-align:center;font-size:11px;color:#52525b;margin:18px 0 0\">Central de Relatórios FDB — criado e mantido por Ruda Gabriel</p>"+
+            "<p style=\"text-align:center;font-size:12px;color:#52525b;margin:18px 0 0\">Central de Relatórios FDB — criado e mantido por Ruda Gabriel</p>"+
             "</div>"+
             "<script>"+
             "(function(){"+

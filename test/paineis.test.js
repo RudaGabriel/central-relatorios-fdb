@@ -223,7 +223,7 @@ test("paineis: tablet na horizontal — duas colunas até 1359 px com a lista de
     assert.match(adm, /@media \(min-width:1181px\) and \(max-width:1359px\)\{\s*\.grade\{[^}]*grid-template-areas:"hr vend" "tab esq" "tab cx"/, "administrativo: duas colunas entre 1181 e 1359 px");
     const alto = adm.indexOf("@media (min-width:821px) and (max-width:1359px) and (max-height:900px){");
     assert.ok(alto > adm.indexOf("@media (max-width:1180px){"), "administrativo: o ajuste de altura vem depois do bloco de 1180 px");
-    assert.match(adm.slice(alto, alto + 400), /\.tt\{display:none\}/, "administrativo: o título sai em telas baixas");
+    assert.match(adm.slice(alto, alto + 400), /\.tt\{display:none\}\.tt1\{display:block;position:absolute/, "administrativo: o título sai da vista (e o h1 oculto assume para leitores de tela) em telas baixas");
     // Clássico: topo e título da lista compactos e vendedor em uma linha, só em tablet (921 a 1366 px, até 900 px de altura).
     const html = gerar(montarPasta());
     const bloco = (html.match(/@media \(min-width: 921px\) and \(max-width: 1366px\) and \(max-height: 900px\) \{([\s\S]*?)\n\}/) || [])[1] || "";

@@ -466,7 +466,7 @@ async function principal() {
             } finally { await contexto.close(); }
         });
         await capturar("painel-operacional.png", "Painel \"Cockpit operacional\" no computador (navegação em dock e faixa de alertas)", async () => {
-            const contexto = await contextoPc();
+            const contexto = await navegador.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1.5, locale: "pt-BR" });
             try {
                 await contexto.addInitScript(() => { try { localStorage.setItem("fdb_oper_nav", "dock"); localStorage.setItem("fdb_oper_modo", "claro"); } catch (e) { /* sem armazenamento: o painel usa o padrão */ } });
                 const pagina = await novaPagina(contexto);
@@ -478,7 +478,7 @@ async function principal() {
             } finally { await contexto.close(); }
         });
         await capturar("painel-operacional-lateral.png", "Painel \"Cockpit operacional\" no computador (navegação em painel lateral)", async () => {
-            const contexto = await contextoPc();
+            const contexto = await navegador.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1.5, locale: "pt-BR" });
             try {
                 await contexto.addInitScript(() => { try { localStorage.setItem("fdb_oper_nav", "lateral"); localStorage.setItem("fdb_oper_modo", "claro"); } catch (e) { /* sem armazenamento: o painel usa o padrão */ } });
                 const pagina = await novaPagina(contexto);

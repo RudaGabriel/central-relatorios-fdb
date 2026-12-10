@@ -3514,6 +3514,8 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
   /* Janela aberta (venda, ajuda, duplicatas…): o fundo não rola junto. */
   html:has(.ov.on), html:has(.ov.on) body { overflow: hidden; }
 }
+@media (max-width: 420px) { .top .right > .btn.btnLabel { font-size: 12.5px; padding-left: 5px; padding-right: 5px; gap: 5px; } .top .right > .btn.btnLabel svg { width: 14px; height: 14px; } #btnDescontos svg, #acoes svg { display: none; } }
+@media (max-width: 360px) { .top .right > .btn.btnLabel { font-size: 12px; padding-left: 4px; padding-right: 4px; } .top .right > .btn.btnLabel svg { display: none; } }
 /* ── Tooltip customizado ─────────────────────────────────────── */
 #__tip {
   position: fixed; z-index: 2147483646; pointer-events: none;

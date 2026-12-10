@@ -272,6 +272,8 @@ test("painel Cockpit operacional: navegação em dock ou painel lateral, ações
     // Dock só com ícones: lupa magnética e etiqueta com o texto completo; o nome acessível continua no texto oculto de cada botão.
     assert.ok(op.includes("function ligarDock") && op.includes("dkTip"), "etiqueta do dock");
     assert.ok(!/<button[^>]*class="dk[ "][^>]*>(?:(?!<\/button>).)*<svg(?:(?!<\/button>).)*<\/svg><\/button>/s.test(op), "todo botão do dock tem texto (nome acessível)");
+    for (const k of ["todos", "Gerencial", "NFC-e", "NF-e"]) assert.ok(op.includes('data-tipo="' + k + '"'), "botão de documento filtra pelo atributo data-tipo: " + k);
+    assert.ok(op.includes("fdb_oper_dock") && op.includes("dkMin"), "dock minimizável com preferência guardada");
     assert.ok(op.includes("data-dica") && !op.includes('setAttribute("data-tip"'), "não reutiliza o atributo data-tip do painel.js");
     // Catálogo: o painel consta com cores de miniatura completas.
     const cat = JSON.parse(ler("temas.json")), p = cat.paineis.find((x) => x.id === "operacional");

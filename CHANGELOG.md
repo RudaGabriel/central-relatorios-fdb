@@ -8,7 +8,7 @@ Versões em uso hoje:
 | Arquivo | Versão |
 |---|---|
 | [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.38.0 |
-| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.43.4 |
+| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.43.5 |
 | [`api.ps1`](#apips1) | 1.8.1 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.2 |
 | [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.1 |
@@ -477,6 +477,14 @@ Antes o servidor gravava o número cru do banco ("061449") e o gerador "61449" �
 ## `gerar-relatorio-html.js`
 
 Gerador do relatório.
+
+### 3.43.5 — 2026-12-10
+
+**Descontos: venda certa na janela e aviso de itens sem grupo.**
+
+- A janela **Descontos acima do permitido** do relatório clássico identificava a venda pela posição na lista; depois de **Atualizar** (sem recarregar), o clique podia abrir outra venda e a janela continuava mostrando os dados antigos. Agora cada cartão usa uma chave estável (tipo, número, caixa, data e hora) e a janela aberta se redesenha com os dados novos (se a venda saiu da lista, o cartão some). Os painéis de tela única já redesenhavam a janela e não mudam.
+- Com limites por grupo configurados, o gerador conta os itens que ficaram **sem grupo de produto** (tabela de produtos sem a coluna do grupo ou do código, falha de leitura, ou produto não cadastrado) e avisa no `relatorio.log` (`AVISO GRUPOS`) e no auto-teste (`ITENS_SEM_GRUPO`), dizendo o motivo.
+- Testes: o Firebird simulado deixa de normalizar zeros à esquerda ao ligar item e grupo (agora só acerta se o gerador enviar o código como está no banco) e registra `SQL_DESCONHECIDO` quando recebe uma consulta que não conhece; novo teste do aviso de itens sem grupo.
 
 ### 3.43.4 — 2026-12-10
 

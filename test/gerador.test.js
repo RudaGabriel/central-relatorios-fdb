@@ -7,7 +7,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
-const { hojeISO, horaHaMin, montarPasta, gravarEstado, gerar } = require("./apoio");
+const { hojeISO, horaHaMin, montarPasta, gravarEstado, gerar, lerSqlLog } = require("./apoio");
 
 test("gerador: teclas de atalho com </script> saem escapadas (sem XSS)", () => {
     const dir = montarPasta({ teclasPersonalizadas: [{ tecla: "F2", comando: "</script><script>window.__X=1</script>", acao: "" }] });
@@ -421,6 +421,28 @@ test("gerador: descontos por grupo — desconto do item, desconto geral proporci
     assert.strictEqual(r.vendas, 2); assert.strictEqual(M._dgContar(), 2); assert.strictEqual(r.lista[0].venda.hora, "11:00"); assert.strictEqual(r.excesso, 50);
     assert.deepStrictEqual(r.porVendedor.map(x => x.nome), ["A", "B"]);
     assert.ok(M._dgTip(r.lista[0].an).startsWith("Desconto acima do permitido\nRACAO PREMIUM 15 KG — grupo Rações: 40% de desconto (limite 10%)"));
+});
+
+test("gerador: itens sem grupo de produto geram aviso (auto-teste) quando há limites por grupo; sem limites, não há aviso", () => {
+    const base = { nfce: [{ numero: "101", hora: "10:00:00", total: 100 }],
+        alt: [{ pedido: "101", desc: "RACAO PREMIUM 15 KG", qtd: 10, total: 250, codigo: "00123" }, { pedido: "101", desc: "BRINQUEDO", qtd: 1, total: 30, codigo: "555" }] };
+    const politica = { limitesDesconto: { padraoPct: null, grupos: [{ nome: "Rações", maxPct: 10 }] } };
+    const codigos = d => ((d.autoteste && d.autoteste.achados) || []).map(a => a.codigo);
+    // O código "555" não existe no cadastro: 1 de 2 itens fica sem grupo.
+    let dir = montarPasta(politica, Object.assign({ estoque: [{ codigo: "123", grupo: "Rações" }] }, base));
+    let d = dadosDoHtml(gerar(dir));
+    const ach = d.autoteste.achados.find(a => a.codigo === "ITENS_SEM_GRUPO");
+    assert.ok(ach && /1 de 2 item/.test(ach.msg), "avisa quantos itens ficaram sem grupo: " + JSON.stringify(ach));
+    assert.ok(!/SQL_DESCONHECIDO/.test(lerSqlLog(dir)), "o gerador só usa consultas que o simulador conhece");
+    // Banco sem a tabela de produtos: avisa também, dizendo o motivo.
+    d = dadosDoHtml(gerar(montarPasta(politica, base)));
+    const ach2 = d.autoteste.achados.find(a => a.codigo === "ITENS_SEM_GRUPO");
+    assert.ok(ach2 && /não tem coluna de grupo/.test(ach2.msg), "motivo: " + JSON.stringify(ach2));
+    // Todos com grupo, ou sem limites configurados: nenhum aviso.
+    d = dadosDoHtml(gerar(montarPasta(politica, Object.assign({ estoque: [{ codigo: "123", grupo: "Rações" }, { codigo: "555", grupo: "Brinquedos" }] }, base))));
+    assert.ok(!codigos(d).includes("ITENS_SEM_GRUPO"));
+    d = dadosDoHtml(gerar(montarPasta({}, Object.assign({ estoque: [{ codigo: "123", grupo: "Rações" }] }, base))));
+    assert.ok(!codigos(d).includes("ITENS_SEM_GRUPO"));
 });
 
 test("gerador: grupos de produto vêm do banco (lista e grupo de cada item); sem a tabela ou com falha, o relatório segue igual", () => {

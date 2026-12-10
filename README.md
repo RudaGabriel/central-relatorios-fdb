@@ -198,7 +198,7 @@ Uma categoria de temas própria, separada dos temas clássicos: em vez de mudar 
 | **Vidro** | Painéis de vidro fosco sobre um fundo de luzes suaves |
 | **Nítido** | Claro e plano: linhas finas e tipografia precisa, com o máximo de linhas na tela |
 | **Administrativo** | Neutro e moderno: menu lateral que recolhe, cartões discretos, vendedores com avatar e modo claro ou escuro (sem escolha, segue o aparelho) |
-| **Cockpit operacional** | Sóbrio e de alta leitura, em um único azul, o mesmo do botão Atualizar, com verde, âmbar e vermelho nos estados: total do dia em destaque, cartões em mosaico, navegação à sua escolha (dock flutuante ou painel lateral), contagens ao vivo, faixa de alertas e modo claro ou escuro |
+| **Cockpit operacional** | Sóbrio e de alta leitura, em azul (o mesmo do botão Atualizar) e azul-marinho no dock e no painel lateral, com verde, âmbar e vermelho nos estados: total do dia em destaque, cartões em mosaico, navegação à sua escolha (dock flutuante ou painel lateral), contagens ao vivo, faixa de alertas e modo claro ou escuro |
 
 Em todos eles:
 

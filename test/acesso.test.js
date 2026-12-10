@@ -134,3 +134,63 @@ test("servidor: chave do cookie do PIN é secreta e aleatória (sobrevive ao rei
         assert.notStrictEqual(await entrar(srvB), ckA, "mesmo PIN gera cookie diferente em outra instalação");
     } finally { srvB.parar(); }
 });
+
+test("servidor: requisições de outro site são recusadas (403) e as do próprio site seguem normais", async () => {
+    const srv = await iniciarServidor(montarPasta());
+    try {
+        const p = portaDe(srv.base);
+        const mesma = "http://127.0.0.1:" + p;
+        // Cabeçalhos de proteção em toda resposta.
+        let r = await pedir("127.0.0.1", p, "/api/db-status");
+        assert.strictEqual(r.st, 200);
+        assert.strictEqual(r.h["x-content-type-options"], "nosniff");
+        assert.strictEqual(r.h["x-frame-options"], "SAMEORIGIN");
+        assert.strictEqual(r.h["referrer-policy"], "same-origin");
+        // Rotas que agem (mesmo por GET) e todo POST: recusadas quando o navegador diz que vêm de fora.
+        for (const rota of ["/atualizar", "/api/restart", "/api/encerrar", "/api/abrir-picker-fdb", "/api/navigate/hoje"]) {
+            r = await pedir("127.0.0.1", p, rota, { cab: { "Sec-Fetch-Site": "cross-site" } });
+            assert.strictEqual(r.st, 403, rota + " com Sec-Fetch-Site cross-site");
+            r = await pedir("127.0.0.1", p, rota, { cab: { Origin: "http://site-externo.exemplo" } });
+            assert.strictEqual(r.st, 403, rota + " com Origin externo");
+        }
+        r = await pedir("127.0.0.1", p, "/api/config", { metodo: "POST", corpo: "{}", cab: { Origin: "null", "Content-Type": "application/json" } });
+        assert.strictEqual(r.st, 403, "POST com Origin null");
+        r = await pedir("127.0.0.1", p, "/api/config", { metodo: "POST", corpo: "{}", cab: { Origin: "http://evil.exemplo:" + p, "Content-Type": "application/json" } });
+        assert.strictEqual(r.st, 403, "POST de outro host");
+        // Leitura comum não é afetada, e o mesmo site passa.
+        r = await pedir("127.0.0.1", p, "/api/db-status", { cab: { "Sec-Fetch-Site": "cross-site" } });
+        assert.strictEqual(r.st, 200, "leitura simples continua liberada");
+        r = await pedir("127.0.0.1", p, "/api/config", { metodo: "POST", corpo: "{}", cab: { Origin: mesma, "Sec-Fetch-Site": "same-origin", "Content-Type": "application/json" } });
+        assert.notStrictEqual(r.st, 403, "POST do próprio site não é recusado");
+    } finally { srv.parar(); }
+});
+
+test("servidor: o ícone livre só aceita imagem (nunca config.json ou outro arquivo) e nada que não seja imagem é servido", async () => {
+    const dir = montarPasta();
+    const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
+    fs.writeFileSync(path.join(dir, "favicon.png"), PNG);
+    fs.writeFileSync(path.join(dir, "falso.png"), "fbUser=SYSDBA fbPass=segredo");
+    fs.writeFileSync(path.join(dir, "ok.png"), PNG);
+    const srv = await iniciarServidor(dir);
+    try {
+        const p = portaDe(srv.base);
+        const salvar = fav => pedir("127.0.0.1", p, "/api/config", { metodo: "POST", corpo: JSON.stringify({ favicon: fav }), cab: { "Content-Type": "application/json" } });
+        const ler = async () => { const r = await fetch(srv.base + "/favicon.png"); return { st: r.status, buf: Buffer.from(await r.arrayBuffer()) }; };
+        for (const ruim of ["config.json", "./config.json", "falso.png", "servidor-relatorio.js", "../fora.png", "\\\\host\\share\\x.png"]) {
+            const r = await salvar(ruim);
+            assert.ok(r.st >= 400 || /"ok":\s*false/.test(r.txt) || /rejeit|permit|inválid|precisa/i.test(r.txt), "recusa " + ruim + ": " + r.txt.slice(0, 120));
+            const l = await ler();
+            assert.ok(l.st !== 200 || !/SYSDBA|segredo|fbPass/.test(l.buf.toString("utf8")), "nunca serve o conteúdo de " + ruim);
+        }
+        const bom = await salvar("ok.png");
+        assert.ok(bom.st < 400, "imagem válida na pasta é aceita: " + bom.txt.slice(0, 120));
+        const l = await ler();
+        assert.strictEqual(l.st, 200);
+        assert.ok(l.buf.equals(PNG), "serve a imagem configurada");
+        // Arquivo trocado depois por conteúdo que não é imagem: deixa de ser servido.
+        fs.writeFileSync(path.join(dir, "ok.png"), "fbUser=SYSDBA fbPass=segredo");
+        const futuro = new Date(Date.now() + 5000); fs.utimesSync(path.join(dir, "ok.png"), futuro, futuro);
+        const l2 = await ler();
+        assert.ok(l2.st === 204 || !/SYSDBA|segredo/.test(l2.buf.toString("utf8")), "conteúdo que não é imagem não é servido");
+    } finally { srv.parar(); }
+});

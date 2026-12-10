@@ -7,7 +7,7 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.37.2 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.38.0 |
 | [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.43.4 |
 | [`api.ps1`](#apips1) | 1.8.1 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.2 |
@@ -42,6 +42,14 @@ Versões em uso hoje:
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.38.0 — 2026-12-10
+
+- **Segurança do ícone:** o campo livre de ícone só aceita arquivo `.png`, `.ico` ou `.jpg` dentro da pasta do sistema, com assinatura de imagem conferida ao gravar e a cada leitura; o `config.json` e qualquer arquivo que não seja imagem são recusados e nunca servidos (antes, apontar o ícone para o `config.json` o entregava a quem abrisse `/favicon.png`, mesmo sem o PIN).
+- **Segurança contra outros sites:** requisições que mudam o estado (todo POST e as rotas `/atualizar`, `/api/restart`, `/api/encerrar`, `/api/abrir-picker-fdb` e `/api/navigate/*`) são recusadas com 403 quando o navegador as marca como vindas de outro site (`Sec-Fetch-Site: cross-site`) ou com `Origin` diferente do endereço do servidor.
+- **Seletor do `.FDB`:** só o computador do servidor pode abri-lo; o nome e o ícone do sistema passam por variáveis de ambiente do processo, não mais montados dentro do script (nomes com apóstrofo ou aspas tipográficas já quebravam o seletor).
+- Todas as respostas levam `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN` e `Referrer-Policy: same-origin`.
+- Testes de abuso novos em `test/acesso.test.js` (origem externa e ícone malicioso).
 
 ### 2.37.2 — 2026-12-10
 

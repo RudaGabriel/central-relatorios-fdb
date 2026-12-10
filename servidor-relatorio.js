@@ -5,13 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.37.2
+ * @version 2.38.0
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.37.2 - 2026-12-10 - Selo "servidor ao vivo" com fonte de 12 px e contraste reforçado.
+ *   2.38.0 - 2026-12-10 - Segurança: o ícone livre só aceita imagem PNG, ICO ou JPEG (nunca o config.json); requisições de outro site são recusadas (403); seletor do .FDB só no computador do servidor, com nome e ícone por variáveis de ambiente; cabeçalhos de proteção em toda resposta.
  */
 
 
@@ -19,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.37.2";
+const SERVER_VERSION = "2.38.0";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -601,6 +601,16 @@ var HORA_FIXADA_CACHE = path.join(__dirname, "hora-fixada-cache.json");
 // próprio app — cobre o caso legítimo de referenciar um arquivo colocado
 // manualmente ali, sem abrir a porta para ler qualquer arquivo do sistema
 // ou forçar autenticação de rede.
+// Lê só os 8 primeiros bytes. Devolve o tipo MIME, "" (existe mas não é imagem) ou null (não existe/ilegível).
+var _tipoArquivoImagem = function(caminho) {
+    var fd = -1;
+    try {
+        fd = fs.openSync(caminho, "r");
+        var b = Buffer.alloc(8), n = fs.readSync(fd, b, 0, 8, 0);
+        return _tipoImagem(b.slice(0, n));
+    } catch (_e) { return null; }
+    finally { if (fd >= 0) { try { fs.closeSync(fd); } catch (_c) {} } }
+};
 var _faviconCaminhoSeguro = function(caminhoBruto) {
     var s = String(caminhoBruto == null ? "" : caminhoBruto).trim();
     if (!s) return { ok: true, valor: "" }; // vazio = usa favicon.png padrão
@@ -611,6 +621,14 @@ var _faviconCaminhoSeguro = function(caminhoBruto) {
     if (resolvido !== raizApp && resolvido.indexOf(raizApp + path.sep) !== 0) {
         return { ok: false, motivo: "o arquivo precisa estar dentro da pasta do sistema (" + raizApp + ")" };
     }
+    // v2.38.0: o campo livre só aceita imagem de verdade. Antes, qualquer arquivo da pasta do
+    // sistema (inclusive o config.json, com a senha do banco) podia ser apontado e era servido
+    // sem PIN. Agora exige extensão de imagem e, se o arquivo existir, assinatura PNG/ICO/JPEG.
+    if (!/\.(png|ico|jpe?g)$/i.test(resolvido)) return { ok: false, motivo: "o ícone precisa ser um arquivo .png, .ico ou .jpg" };
+    if (path.basename(resolvido).toLowerCase() === "config.json") return { ok: false, motivo: "arquivo não permitido" };
+    var _tipoArq = _tipoArquivoImagem(resolvido);
+    if (_tipoArq === null) return { ok: true, valor: resolvido }; // ainda não existe: validado na leitura
+    if (!_tipoArq) return { ok: false, motivo: "o arquivo não é uma imagem PNG, ICO ou JPEG válida" };
     return { ok: true, valor: resolvido };
 };
 
@@ -4337,8 +4355,10 @@ var abrirPickerFdbWindows = function(cb) {
     }
 
     // Escapa aspas simples para PowerShell (single-quoted strings: ' → '')
-    var psNome  = APP_NAME.replace(/'/g, "''");
-    var psIcone = FAVICON.replace(/'/g, "''"); // backslashes são literais em PS single-quoted
+    // v2.38.0: nome e ícone vão por variáveis de ambiente do processo, nunca concatenados no
+    // script (aspas tipográficas ou apóstrofos no nome já quebravam o script ou o injetavam).
+    var psNome  = "$env:FDB_PICKER_NOME";
+    var psIcone = "$env:FDB_PICKER_ICONE";
 
     // Script PowerShell: cria Form pai (com nome e ícone da loja) antes de chamar
     // ShowDialog($f), garantindo que o diálogo nativo exiba o branding correto.
@@ -4346,13 +4366,13 @@ var abrirPickerFdbWindows = function(cb) {
         "Add-Type -AssemblyName System.Windows.Forms;",
         "Add-Type -AssemblyName System.Drawing;",
         "$f = New-Object System.Windows.Forms.Form;",
-        "$f.Text = '" + psNome + "';",
+        "$f.Text = " + psNome + ";",
         "$f.ShowInTaskbar = $true;",
         "$f.WindowState = [System.Windows.Forms.FormWindowState]::Minimized;",
-        "try { if (Test-Path '" + psIcone + "') { $f.Icon = New-Object System.Drawing.Icon('" + psIcone + "') } } catch {};",
+        "try { if (Test-Path -LiteralPath " + psIcone + ") { $f.Icon = New-Object System.Drawing.Icon(" + psIcone + ") } } catch {};",
         "$f.Show();",
         "$d = New-Object System.Windows.Forms.OpenFileDialog;",
-        "$d.Title = '" + psNome + " \u2014 Selecionar banco de dados (.fdb)';",
+        "$d.Title = " + psNome + " + ' \u2014 Selecionar banco de dados (.fdb)';",
         "$d.Filter = 'Banco Firebird (*.fdb)|*.fdb|Todos os arquivos (*.*)|*.*';",
         "$d.InitialDirectory = 'C:\\';",
         "if ($d.ShowDialog($f) -eq 'OK') { Write-Output $d.FileName } else { Write-Output '__CANCELADO__' };",
@@ -4377,7 +4397,8 @@ var abrirPickerFdbWindows = function(cb) {
     try {
         proc = spawn("powershell.exe", [
             "-NoProfile", "-NonInteractive", "-Command", ps
-        ], { stdio: ["ignore", "pipe", "pipe"] });
+        ], { stdio: ["ignore", "pipe", "pipe"],
+            env: Object.assign({}, process.env, { FDB_PICKER_NOME: String(APP_NAME || ""), FDB_PICKER_ICONE: String(FAVICON || "") }) });
     } catch(spawnErr) {
         _chamarCb({ ok: false, erro: "Falha ao iniciar o PowerShell: " + (spawnErr && spawnErr.message || spawnErr) });
         return;
@@ -5546,8 +5567,41 @@ var _pinBarrar = function(req, res) {
     return true;
 };
 
+// v2.38.0: proteção contra requisições feitas por OUTRO site aberto no navegador (CSRF). A
+// autorização continua por IP/PIN; aqui se recusa o que o navegador marca como vindo de fora.
+// Rotas que mudam o estado do servidor ou abrem janelas nele (mesmo por GET) e todo POST.
+var _ROTAS_ACAO_GET = /^\/(atualizar|api\/(encerrar|restart|abrir-picker-fdb|navigate\/[a-z-]+))\/?$/;
+var _origemSuspeita = function(req, rota) {
+    var h = req.headers || {};
+    var sf = String(h["sec-fetch-site"] || "").toLowerCase();
+    var ehAcao = (req.method !== "GET" && req.method !== "HEAD") || _ROTAS_ACAO_GET.test(rota);
+    if (!ehAcao) return false;
+    if (sf === "cross-site") return true;
+    var origem = h.origin;
+    if (origem && origem !== "null") {
+        var host = String(h.host || "").toLowerCase();
+        try { if (new URL(origem).host.toLowerCase() !== host) return true; } catch (_e) { return true; }
+    } else if (origem === "null") {
+        return true;
+    }
+    return false;
+};
+
 var server=http.createServer(function(req,res){
     _comprimirResposta(req, res);
+    // Cabeçalhos de proteção em toda resposta (não sobrescrevem os que a rota definir depois).
+    try {
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        res.setHeader("X-Frame-Options", "SAMEORIGIN");
+        res.setHeader("Referrer-Policy", "same-origin");
+    } catch (_h) {}
+    var _rotaGlobal = String(req.url || "/").split("?")[0];
+    if (_origemSuspeita(req, _rotaGlobal)) {
+        try { logTs("Requisição recusada (origem externa): " + req.method + " " + _textoSeguroLog(_rotaGlobal, 80), "SEGURANCA"); } catch (_l) {}
+        res.writeHead(403, {"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"});
+        res.end(JSON.stringify({ ok: false, erro: "Requisição recusada: origem externa." }));
+        return;
+    }
     if (_pinBarrar(req, res)) return;
 
     // Logo dos painéis (v2.28.0): o logo próprio, se houver; senão, o favicon; senão, 404
@@ -5580,10 +5634,13 @@ var server=http.createServer(function(req,res){
                 var _fMtime = 0;
                 try { _fMtime = fs.statSync(FAVICON).mtimeMs; } catch(_sm) {}
                 if (!_FAVICON_CACHE || _fMtime !== _FAVICON_CACHE_MTIME) {
-                    _FAVICON_CACHE = fs.readFileSync(FAVICON);
+                    var _bufFav = fs.readFileSync(FAVICON);
+                    // v2.38.0: nunca serve o que não for imagem (assinatura conferida na leitura).
+                    if (!_tipoImagem(_bufFav)) { _FAVICON_CACHE = null; logTs("WARN favicon: o arquivo configurado não é uma imagem; ignorado."); res.writeHead(204); res.end(); return; }
+                    _FAVICON_CACHE = _bufFav;
                     _FAVICON_CACHE_MTIME = _fMtime;
                 }
-                res.writeHead(200,{"Content-Type":"image/png","Cache-Control":"public,max-age=86400"});
+                res.writeHead(200,{"Content-Type":_tipoImagem(_FAVICON_CACHE) || "image/png","Cache-Control":"public,max-age=86400","X-Content-Type-Options":"nosniff"});
                 res.end(_FAVICON_CACHE);
             }
             catch(e){ logTs("WARN favicon read: "+e.message); res.writeHead(204);res.end();}
@@ -6437,6 +6494,8 @@ var server=http.createServer(function(req,res){
     // Responde: { ok:true, caminho:"C:\..." } | { ok:false, cancelado:true } | { ok:false, erro:"..." }
     // -----------------------------------------------------------------------
     if(rota==="/api/abrir-picker-fdb" && req.method==="GET"){
+        // v2.38.0: o diálogo abre na tela do servidor, então só o computador do servidor pode pedir.
+        if (!_ehComputadorServidor(req)) { sendJson({ok:false, erro:"O seletor de arquivos só pode ser aberto no computador do servidor."}, 403); return; }
         // Uma janela por vez: cada chamada abria um diálogo novo na tela do
         // servidor (cliques repetidos ou chamadas da rede empilhavam janelas).
         if (_pickerAberto) { sendJson({ok:false, erro:"O seletor de arquivos já está aberto na máquina do servidor."}); return; }

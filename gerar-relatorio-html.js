@@ -1,11 +1,11 @@
 /**
  * gerar-relatorio-html.js
- * @version 3.43.2
+ * @version 3.43.3
  * @author Ruda Gabriel
  * @description Gerador de relatório HTML (subprocesso spawnado pelo servidor). SOMENTE LEITURA.
  * @changelog (único, exclusivo desta versão — sem acumular histórico de versões anteriores)
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   3.43.2 - 2026-12-09 - Janela Descontos do relatório clássico sem rolagem lateral em telas de 320 px.
+ *   3.43.3 - 2026-12-09 - Celular: os botões do topo preenchem a largura de cada linha e a contagem de vendas alinha com o título.
  */
 
 (function() {
@@ -13,7 +13,7 @@
     // Embutida no HTML gerado (comentário + atributo data-*) para rastreabilidade:
     // suporte técnico consegue identificar qual versão do script gerou um relatório
     // específico sem precisar abrir o gerar-relatorio-html.js.
-    const SCRIPT_VERSION = "3.43.2";
+    const SCRIPT_VERSION = "3.43.3";
     // Lista-mestra dos temas. id = valor de data-theme no HTML e de "fdb_theme" salvo no navegador;
     // ordem = ordem no menu e no "próximo tema". O CSS de cada id é o bloco [data-theme="id"] do <style>
     // (variáveis) mais, nos temas de estilo, as regras html[data-theme="id"] (forma: cantos, bordas,
@@ -3450,8 +3450,11 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
   .top .badges { flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-start; gap: 5px; }
   .top .badge, .top.badgesCompactos .badge { justify-content: flex-start; text-align: left; border-radius: 6px; font-size: 10px; letter-spacing: 0.03em; padding: 5px 10px; }
   .top .right { justify-content: center; gap: 8px; row-gap: 8px; }
+  /* Botões do topo: cada linha ocupa a largura toda (sem vazios nas laterais, mesmo com um botão sozinho). */
+  .top .right > .btn.btnLabel { flex: 1 1 auto; justify-content: center; }
   .tableTop { padding: 16px 18px; gap: 4px; }
   .tableTitle { font-size: 15px; line-height: 1.3; }
+  .tableTop .count { margin-left: 0; margin-right: 0; }   /* alinha a contagem com a borda esquerda do título */
   .cards { padding: 14px 14px calc(96px + env(safe-area-inset-bottom, 0px)); }
   .cardRow { padding: 14px 16px; margin-bottom: 12px; border-radius: var(--radius-md); }
   .cardHead { margin-bottom: 8px; }

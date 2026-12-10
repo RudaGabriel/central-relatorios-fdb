@@ -86,6 +86,15 @@ async function iniciarServidor(dir, envExtra) {
     return { proc, base, parar: () => { try { proc.kill(); } catch (_) {} } };
 }
 
+// Script do navegador do relatório clássico: os arquivos NN-nome.js de relatorio/script, em ordem de nome (a mesma
+// regra do gerador e do servidor). Serve aos testes que executam trechos do script (como a busca) fora do navegador.
+function scriptDoRelatorio() {
+    const pasta = path.join(RAIZ_PROJETO, "relatorio", "script");
+    const nomes = fs.readdirSync(pasta).filter(n => /^\d{2}-[a-z0-9-]+\.js$/.test(n)).sort();
+    assert.ok(nomes.length > 0, "relatorio/script sem arquivos NN-nome.js");
+    return nomes.map(n => fs.readFileSync(path.join(pasta, n), "utf8")).join("");
+}
+
 module.exports = {
-    RAIZ_PROJETO, SENHA, pad, hojeISO, horaHaMin, esperar, portaLivre, montarPasta, gravarEstado, ambiente, lerSqlLog, gerar, iniciarServidor
+    scriptDoRelatorio, RAIZ_PROJETO, SENHA, pad, hojeISO, horaHaMin, esperar, portaLivre, montarPasta, gravarEstado, ambiente, lerSqlLog, gerar, iniciarServidor
 };

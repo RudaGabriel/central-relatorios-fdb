@@ -7,8 +7,8 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.41.0 |
-| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.44.0 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.41.1 |
+| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.45.0 |
 | [`api.ps1`](#apips1) | 1.8.2 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.3 |
 | [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.2 |
@@ -25,6 +25,7 @@ Versões em uso hoje:
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
 | [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.0.0 |
 | [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.0.0 |
+| [`relatorio/script/00-cliente.js`](#relatorio-pasta-do-relatório-clássico) | 1.0.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.1 |
 | [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.4 |
@@ -44,6 +45,10 @@ Versões em uso hoje:
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.41.1 — 2026-12-10
+
+- Os trechos da busca compartilhados com os painéis (`==BUSCA-COMUM==`) passam a ser lidos dos arquivos de `relatorio/script` (o script do relatório saiu do gerador), na mesma ordem em que o gerador os junta. As páginas servidas ficam idênticas às de antes. Se a pasta faltar, o log avisa e os painéis usam a busca simples (antes, o recuo era silencioso).
 
 ### 2.41.0 — 2026-12-10
 
@@ -511,6 +516,13 @@ Antes o servidor gravava o número cru do banco ("061449") e o gerador "61449" �
 ## `gerar-relatorio-html.js`
 
 Gerador do relatório.
+
+### 3.45.0 — 2026-12-10
+
+**Divisão do gerador, fase 2 (parte 1).** O script do navegador (cerca de 5.300 linhas) sai do código e passa a ficar em `relatorio/script`, em arquivos `NN-nome.js` que o gerador junta em ordem de nome, em um único `<script>`; os cinco valores do dia (duração do aviso, teclas personalizadas, temas e painéis) entram por marcadores `__GERADOR_NOME__` (nomes válidos em JavaScript, para o lint conferir a sintaxe).
+
+- A página gerada é idêntica à de antes, byte a byte (`npm run comparar`).
+- Se a pasta `relatorio/script` faltar ou estiver vazia, a geração informa o motivo em vez de entregar uma página sem script.
 
 ### 3.44.0 — 2026-12-10
 
@@ -1705,6 +1717,11 @@ Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cad
 
 - `estilo.css`: todo o CSS do relatório (temas, tabelas, janelas, impressão e celular).
 - `pagina.html`: o HTML fixo (cabeçalho, barras, tabelas e janelas), com marcadores `{{NOME}}` que o gerador preenche.
+- `script/`: o script do navegador, em arquivos `NN-nome.js` (juntados em ordem de nome), com marcadores `__GERADOR_NOME__`.
+
+### 1.1.0 — 2026-12-10
+
+**Script do navegador.** Nova subpasta `script/` com os arquivos `NN-nome.js` do script do relatório (hoje `00-cliente.js` 1.0.0, tirado do `gerar-relatorio-html.js` 3.44.0 sem nenhuma alteração). Os arquivos são juntados em ordem de nome; o servidor lê os mesmos arquivos para os trechos da busca dos painéis. `estilo.css` e `pagina.html` não mudam.
 
 ### 1.0.0 — 2026-12-10
 

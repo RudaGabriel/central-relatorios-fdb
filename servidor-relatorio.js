@@ -5,13 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.41.0
+ * @version 2.41.1
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.41.0 - 2026-12-10 - Segurança: níveis de acesso. A gestão do servidor (reiniciar, encerrar, log, aparelhos e programas) vale para o computador do servidor e a rede local; pelo Tailscale só com "gestaoViaTailscale": true no config.json (padrão: desligado).
+ *   2.41.1 - 2026-12-10 - Os trechos da busca compartilhados com os painéis passam a ser lidos de relatorio/script (o script do relatório saiu do gerador); aviso no log se a pasta faltar.
  */
 
 
@@ -19,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.41.0";
+const SERVER_VERSION = "2.41.1";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -5335,15 +5335,24 @@ var _temasTodos = function() {
     return lista;
 };
 // Busca e proibidos dos painéis = os MESMOS do relatório clássico: o servidor copia do
-// gerar-relatorio-html.js os trechos marcados com ==BUSCA-COMUM== (fonte única, sem cópia
+// script do relatório (relatorio/script) os trechos marcados com ==BUSCA-COMUM== (fonte única, sem cópia
 // no projeto) e os embrulha numa função que expõe window.BUSCA. Sem os marcadores, ""
 // (o painel usa a busca simples).
-var _buscaCache = { mt: 0, js: "" };
+var _buscaCache = { mt: "", js: "" }, _buscaAvisou = false;
+// Os trechos ficam nos arquivos NN-nome.js de relatorio/script (o script do navegador do relatório clássico,
+// que o gerador junta em ordem de nome); o servidor lê os mesmos arquivos, na mesma ordem.
+var _scriptsRelatorio = function() {
+    var pasta = path.join(__dirname, "relatorio", "script");
+    var nomes = fs.readdirSync(pasta).filter(function(n){ return /^\d{2}-[a-z0-9-]+\.js$/.test(n); }).sort();
+    // A "chave" muda quando qualquer arquivo é trocado, criado ou removido (invalida o cache).
+    var chave = nomes.map(function(n){ return n + ":" + fs.statSync(path.join(pasta, n)).mtimeMs; }).join("|");
+    return { chave: chave, texto: nomes.map(function(n){ return fs.readFileSync(path.join(pasta, n), "utf8"); }).join("") };
+};
 var _buscaComum = function() {
     try {
-        var arq = path.join(__dirname, "gerar-relatorio-html.js"), mt = fs.statSync(arq).mtimeMs;
+        var arqs = _scriptsRelatorio(), mt = arqs.chave;
         if (_buscaCache.mt === mt) return _buscaCache.js;
-        var txt = fs.readFileSync(arq, "utf8"), re = /\/\* ==BUSCA-COMUM==[^\n]*\n([\s\S]*?)\/\* ==\/BUSCA-COMUM== \*\//g, m, partes = [];
+        var txt = arqs.texto, re = /\/\* ==BUSCA-COMUM==[^\n]*\n([\s\S]*?)\/\* ==\/BUSCA-COMUM== \*\//g, m, partes = [];
         while ((m = re.exec(txt))) partes.push(m[1]);
         var js = "";
         if (partes.length >= 4 && !/<\/script/i.test(partes.join(""))) {
@@ -5381,8 +5390,12 @@ var _buscaComum = function() {
                 " autoteste: (typeof executarAutoTesteCliente === \"function\") ? { tela: function(){ return executarAutoTesteCliente(); }, chaveVisto: LS_AUTOTESTE_VISTO } : null };\n})();";
         }
         _buscaCache = { mt: mt, js: js };
+        if (!js && !_buscaAvisou) { _buscaAvisou = true; logTs("AVISO: os trechos da busca (==BUSCA-COMUM==) não foram encontrados em relatorio/script; os painéis usam a busca simples."); }
         return js;
-    } catch (e) { return ""; }
+    } catch (e) {
+        if (!_buscaAvisou) { _buscaAvisou = true; logTs("AVISO: não foi possível ler relatorio/script (" + e.message + "); os painéis usam a busca simples. A pasta relatorio precisa ficar ao lado do servidor."); }
+        return "";
+    }
 };
 var _painelCache = {};
 var _montarPainel = function(id, cat) {

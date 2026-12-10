@@ -1,6 +1,6 @@
 /* paineis/painel.js — Central de Relatórios FDB · conteúdo comum dos painéis de tela única.
- * @version 1.11.1
- *   1.11.1 - 2026-12-09 - Descontos acima do permitido por grupo (alerta, botão e janela "Descontos", editor da política); a janela mostra o resumo no alto.
+ * @version 1.11.2
+ *   1.11.2 - 2026-12-10 - Regiões com rolagem passam a receber foco de teclado.
  * Histórico completo das versões: CHANGELOG.md no repositório.
  * Usa o motor (ENG) para os dados reais e o ao vivo. Cada tema só posiciona e estiliza os blocos
  * (ids): #kpis, #tipos, #pagtos, #caixas, #horas, #produtos, #conv, #vends, #cab, #feed, #rod,
@@ -1464,6 +1464,19 @@
     document.addEventListener("keydown", e => { if (e.key === "Escape" && menu && menu.classList.contains("on")) { e.stopPropagation(); fecharMenu(); b.focus(); } }, true);
     addEventListener("resize", fecharMenu);
   }
+
+  // Regiões com rolagem recebem foco de teclado (WCAG 2.1.1); só quando de fato rolam, para não criar paradas inúteis.
+  (() => {
+    const alvos = Array.from(document.querySelectorAll(".tb-sc, .col.esq, .col.dir, #produtos"));
+    if (!alvos.length) return;
+    const marcar = () => alvos.forEach(e => {
+      const rola = e.scrollHeight > e.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(e).overflowY);
+      if (rola) { if (!e.hasAttribute("tabindex")) e.setAttribute("tabindex", "0"); }
+      else if (e.getAttribute("tabindex") === "0") e.removeAttribute("tabindex");
+    });
+    if (typeof ResizeObserver === "function") { const ro = new ResizeObserver(marcar); alvos.forEach(e => { ro.observe(e); if (e.firstElementChild) ro.observe(e.firstElementChild); }); }
+    addEventListener("resize", marcar); setTimeout(marcar, 600); setInterval(marcar, 4000);
+  })();
 
   window.PAINEL = {fotosMudaram: carregarFotos, prefsMudaram: aplicarPrefsTela, recarregar: () => recLigada() && !edAberta() && !janelaAberta(), carregou, hash, limite: 400, card, vend, detail, ordenar, filtroExtra, intro, after, perfMudou: l => { cfgEstado(); if (cfg.perfMudou) cfg.perfMudou(l); }};
 })();

@@ -87,7 +87,7 @@ test("servidor: painéis usam a MESMA busca e os mesmos proibidos do relatório 
     try {
         const html = await (await fetch(srv.base + "/painel/relevo/")).text();
         assert.doesNotMatch(html, /__NOME_LOJA__/, "marcador do nome da loja substituído");
-        assert.match(html, /<b>Loja &amp; &lt;Teste&gt;<\/b>/, "nome da loja declarado e escapado no cabeçalho");
+        assert.match(html, /<b[^>]*>Loja &amp; &lt;Teste&gt;<\/b>/, "nome da loja declarado e escapado no cabeçalho");
         assert.match(html, /<img src="\/logo-painel\.png"/, "logo dos painéis (logo próprio; sem ele, o ícone do sistema)");
         const js = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(s => s.includes("window.BUSCA = {"));
         assert.ok(js, "busca do relatório clássico embutida no painel");

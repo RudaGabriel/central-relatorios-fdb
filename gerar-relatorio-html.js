@@ -1,11 +1,11 @@
 /**
  * gerar-relatorio-html.js
- * @version 3.43.3
+ * @version 3.43.4
  * @author Ruda Gabriel
  * @description Gerador de relatório HTML (subprocesso spawnado pelo servidor). SOMENTE LEITURA.
  * @changelog (único, exclusivo desta versão — sem acumular histórico de versões anteriores)
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   3.43.3 - 2026-12-09 - Celular: os botões do topo ficam três por linha, preenchendo a largura, e a contagem de vendas alinha com o título.
+ *   3.43.4 - 2026-12-10 - Acessibilidade: contraste mínimo de 4,5:1 nos textos e nos temas, foco visível por teclado, título principal e regiões nomeadas, e descrição da página.
  */
 
 (function() {
@@ -13,7 +13,7 @@
     // Embutida no HTML gerado (comentário + atributo data-*) para rastreabilidade:
     // suporte técnico consegue identificar qual versão do script gerou um relatório
     // específico sem precisar abrir o gerar-relatorio-html.js.
-    const SCRIPT_VERSION = "3.43.3";
+    const SCRIPT_VERSION = "3.43.4";
     // Lista-mestra dos temas. id = valor de data-theme no HTML e de "fdb_theme" salvo no navegador;
     // ordem = ordem no menu e no "próximo tema". O CSS de cada id é o bloco [data-theme="id"] do <style>
     // (variáveis) mais, nos temas de estilo, as regras html[data-theme="id"] (forma: cantos, bordas,
@@ -2409,7 +2409,7 @@
 			const temasClarosJSON = JSON.stringify(TEMAS_LEGADOS_CLAROS).replace(/</g, "\\u003c");
 			const paineisJSON = JSON.stringify(PAINEIS_TEMAS).replace(/</g, "\\u003c");
 			const paineisIdsJSON = JSON.stringify(PAINEIS_TEMAS.map(p => p.id)).replace(/</g, "\\u003c");
-			const html = String.raw`<!doctype html><!-- gerar-relatorio-html.js v${SCRIPT_VERSION} --><html lang="pt-br" data-report-version="${SCRIPT_VERSION}"><head><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" href="/favicon.png"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relatório ${escHtml(cfgAppName)} ${escHtml(dataBR)}</title>
+			const html = String.raw`<!doctype html><!-- gerar-relatorio-html.js v${SCRIPT_VERSION} --><html lang="pt-br" data-report-version="${SCRIPT_VERSION}"><head><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" href="/favicon.png"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Relatório de vendas do dia: totais, vendas, formas de pagamento e descontos."><title>Relatório ${escHtml(cfgAppName)} ${escHtml(dataBR)}</title>
 <script>
       // PAINEL DE TELA ÚNICA (v3.32.0): com um painel escolhido (fdb_painel), o relatório de hoje
       // e o de período abrem nele. "?classico=1" abre o relatório clássico sem trocar a escolha.
@@ -2675,7 +2675,8 @@ html[data-theme="indigo"] .btn:hover { background: rgba(34, 211, 238, 0.12); bor
 html[data-theme="indigo"] .badge { background: rgba(255, 255, 255, 0.06); color: #d6d9ff; }
 html[data-theme="indigo"] .radioBusca .radio:has(input:checked) { background: linear-gradient(90deg, #2dd4bf, #22d3ee); }
 html[data-theme="indigo"] .radioBusca .radio:has(input:checked) span { color: #0c0b33; }
-html[data-theme="indigo"] .itensQtd { background: linear-gradient(90deg, #2dd4bf, #22d3ee); }
+html[data-theme="indigo"] .itensQtd { background: linear-gradient(90deg, #0f766e, #0e7490); }
+html[data-theme="hud"] .itensQtd, html[data-theme="ambar"] .itensQtd, html[data-theme="brasa"] .itensQtd { color: #111; background: var(--accent); }
 html[data-theme="indigo"] tbody tr:hover { background: rgba(255, 255, 255, 0.06); }
 html[data-theme="indigo"] .modal { border-radius: 22px; }
 .tmPrev[data-theme="indigo"] { background: linear-gradient(160deg, #2a2884, #1d1b57); border-radius: 12px; }
@@ -3189,7 +3190,7 @@ html, body { height: 100%; margin: 0; background: var(--bg-app); color: var(--te
 .itensChips { display: flex; flex-wrap: wrap; gap: 6px; flex-direction: column; }
 .itensChip { display: inline-flex; align-items: center; background: var(--chip-bg); border: 1px solid var(--border-focus); padding: 4px 10px 4px 4px; border-radius: 99px; font-size: 12px; font-weight: 500; color: var(--text-muted); transition: var(--transition-fast); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cardRow:hover .itensChip, .kv:hover .itensChip { border-color: var(--text-muted); color: var(--text-main); background: var(--chip-bg-hover); }
-.itensQtd { color: var(--on-accent); background: var(--accent); margin-right: 6px; padding: 2px 6px; border-radius: 99px; font-size: 12px; font-weight: 700; font-family: 'JetBrains Mono', Consolas, monospace; box-shadow: var(--shadow-sm); letter-spacing: 1px; }
+.itensQtd { color: #fff; background: color-mix(in srgb, var(--accent) 72%, #000); margin-right: 6px; padding: 2px 6px; border-radius: 99px; font-size: 12px; font-weight: 700; font-family: 'JetBrains Mono', Consolas, monospace; box-shadow: var(--shadow-sm); letter-spacing: 1px; }
 span#vendTopTxt {
 	margin-top: 2.5px;
     /*max-width: 52px;
@@ -3520,6 +3521,8 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
 }
 @media (max-width: 420px) { .top .right > .btn.btnLabel { font-size: 12.5px; padding-left: 5px; padding-right: 5px; } .top .right > .btn.btnLabel svg { width: 14px; height: 14px; } #btnDescontos svg, #acoes svg { display: none; } }
 @media (max-width: 360px) { .top .right > .btn.btnLabel { font-size: 12px; padding-left: 4px; padding-right: 4px; } .top .right > .btn.btnLabel svg { display: none; } }
+/* Foco visível em todo controle (WCAG 2.4.7). */
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 /* ── Tooltip customizado ─────────────────────────────────────── */
 #__tip {
   position: fixed; z-index: 2147483646; pointer-events: none;
@@ -3714,7 +3717,7 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
 </style>
 </head>
 <body>
-<div class="app">
+<div class="app" role="main">
 <div class="top">
 <div class="left">
 <button id="btnVend" class="btn vendBtn" type="button" data-tip="Filtrar vendas por vendedor"><span class="vendIcon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span id="vendTopTxt" class="vendTxt">Todos</span></button>
@@ -3735,7 +3738,7 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
 <button id="ajuda" class="btn btnLabel" type="button" data-tip="Coringas de busca disponíveis" aria-label="Ajuda com coringas"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".5" fill="currentColor" stroke="none"/></svg>Ajuda</button>
 <button id="proibidos" class="btn btnLabel btnProibidos" type="button" data-tip="Aplicar filtro [proibidos] — ocultar vendas com itens proibidos" aria-label="Filtrar proibidos"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>Proibidos</button>
 <button id="btnDuplicatas" class="btn btnLabel" type="button" style="display:none" data-tip="Ver gerenciais que foram automaticamente ocultadas nesta geração por já terem virado NFC-e/NF-e" aria-label="Ver duplicatas"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Duplicatas <span id="badgeDuplicatas" style="opacity:.75"></span></button>
-<button id="btnDescontos" class="btn btnLabel btnDescontos" type="button" style="display:none" data-tip="Vendas com itens acima do desconto permitido por grupo (definido em Configurações)" aria-label="Ver descontos acima do permitido"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Descontos <span id="badgeDescontos" style="opacity:.85"></span></button>
+<button id="btnDescontos" class="btn btnLabel btnDescontos" type="button" style="display:none" data-tip="Vendas com itens acima do desconto permitido por grupo (definido em Configurações)" aria-label="Descontos acima do permitido"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Descontos <span id="badgeDescontos" style="opacity:.85"></span></button>
 <button id="btnAutoteste" class="btn btnLabel" type="button" style="display:none" data-tip="Resultado do auto-teste desta atualização: totais, duplicidades e leitura do banco" aria-label="Ver auto-teste"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>Auto-teste <span id="badgeAutoteste" style="opacity:.85"></span></button>
 <button id="atualizar" class="btn btnLabel" type="button" data-tip="Ler o banco novamente e atualizar este relatório" aria-label="Atualizar"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>Atualizar</button>
 <button id="btnCelular" class="btn btnLabel" type="button" data-tip="Abrir este relatório no celular: mostra um QR code para escanear com a câmera" aria-label="Abrir no celular (QR code)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>Celular</button>
@@ -3757,7 +3760,7 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
 <div class="dash" id="dash" aria-label="Painel detalhado"></div>
 <div class="tableWrap">
 <div class="tableTop">
-<div class="tableTitle" id="sub">Todos os vendedores</div>
+<div class="tableTitle" id="sub" role="heading" aria-level="1">Todos os vendedores</div>
 <div class="actions">
 <div class="count" id="count"></div>
 <div class="btns">
@@ -9130,6 +9133,19 @@ const iniciarAutoTeste = () => {
     }
 };
 try { iniciarAutoTeste(); } catch (erroAutoTeste) { console.error("Auto-teste falhou (o relatório segue normal):", erroAutoTeste); }
+// Regiões com rolagem recebem foco de teclado (WCAG 2.1.1); só quando de fato rolam.
+(function () {
+    var alvos = Array.prototype.slice.call(document.querySelectorAll("table, .btns, .mbody"));
+    if (!alvos.length) return;
+    function marcar() {
+        alvos.forEach(function (e) {
+            var rola = (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1) && /(auto|scroll)/.test(getComputedStyle(e).overflowY + getComputedStyle(e).overflowX);
+            if (rola) { if (!e.hasAttribute("tabindex")) e.setAttribute("tabindex", "0"); }
+            else if (e.getAttribute("tabindex") === "0") e.removeAttribute("tabindex");
+        });
+    }
+    addEventListener("resize", marcar); setTimeout(marcar, 600); setInterval(marcar, 4000);
+})();
 </script>
 </body></html>`;
 // PRECISÃO FIX (v2.6.4): gravação atômica do HTML (arquivo temporário +

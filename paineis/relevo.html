@@ -1,27 +1,27 @@
 <!doctype html>
 <!-- paineis/relevo.html — Central de Relatórios FDB · painel de tela única "Relevo (claro, em relevo)".
-     @version 1.4.1
-       1.4.1 - 2026-12-09 - Tablet: o painel "Conversões em nota fiscal" volta a aparecer (só os produtos mais vendidos saem).
+     @version 1.4.2
+       1.4.2 - 2026-12-10 - Acessibilidade: contraste de cores, fontes de no mínimo 12 px, foco visível, título principal e menus nomeados, descrição da página.
      Histórico completo das versões: CHANGELOG.md no repositório.
      Montado pelo servidor em /painel/relevo/: o marcador COMUM recebe comum.css + base.css, o
      CORPO recebe corpo.html e o MOTOR recebe painel.js + motor.js. -->
-<html lang="pt-br"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="pt-br"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Painel de vendas do dia: totais, vendas, formas de pagamento e descontos.">
 <title>Relevo · __NOME_LOJA__</title>
 <!--COMUM-->
 <style>
-:root{--bg:#e4e8ef;--pn:#e4e8ef;--cab:#e4e8ef;--tx:#2f3a4c;--tx2:#46526a;--mu:#7b879b;--ln:#d3d9e2;--ln2:#dbe0e8;--ac:#5b6cff;--ac2:#8b5cf6;--hv:rgba(91,108,255,.06);--sel:rgba(91,108,255,.12);--trk:#d5dbe5;
+:root{--dsc:#a3123a;--bg:#e4e8ef;--pn:#e4e8ef;--cab:#e4e8ef;--tx:#2f3a4c;--tx2:#46526a;--mu:#4d596f;--ln:#d3d9e2;--ln2:#dbe0e8;--ac:#4350d6;--ac2:#8b5cf6;--hv:rgba(91,108,255,.06);--sel:rgba(91,108,255,.12);--trk:#d5dbe5;
  --cl:#ffffff;--es:#bcc5d3;--sai:6px 6px 14px var(--es),-6px -6px 14px var(--cl);--sai2:3px 3px 7px var(--es),-3px -3px 7px var(--cl);--ent:inset 4px 4px 9px var(--es),inset -4px -4px 9px var(--cl);--gap:12px;
- --d-bg:#e4e8ef;--d-tx:#2f3a4c;--d-mu:#7b879b;--d-ac:#5b6cff;--d-ln:#d3d9e2}
+ --d-bg:#e4e8ef;--d-tx:#2f3a4c;--d-mu:#4d596f;--d-ac:#4350d6;--d-ln:#d3d9e2}
 html[data-perf="leve"]{--sai:3px 3px 6px var(--es),-3px -3px 6px var(--cl);--sai2:2px 2px 4px var(--es),-2px -2px 4px var(--cl);--ent:inset 2px 2px 5px var(--es),inset -2px -2px 5px var(--cl)}
 body{padding:12px 14px;gap:12px}
 .top{flex:none;display:flex;align-items:center;gap:12px;min-width:0}
 .marca{display:flex;align-items:center;gap:10px;min-width:0;margin-right:auto}
 .logo{width:38px;height:38px;border-radius:12px;box-shadow:var(--sai2);display:grid;place-items:center;font-weight:900;color:var(--ac);font-size:13px;flex:none}
-.marca b{display:block;font-size:15px;white-space:nowrap}.marca small{display:flex;align-items:center;gap:6px;color:var(--mu);font-size:11.5px;white-space:nowrap}
+.marca b{display:block;font-size:15px;white-space:nowrap}.marca small{display:flex;align-items:center;gap:6px;color:var(--mu);font-size:12px;white-space:nowrap}
 .vivo:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.2);margin-right:5px;animation:pulsoVivo 2s infinite}@keyframes pulsoVivo{50%{box-shadow:0 0 0 6px rgba(34,197,94,0)}}
 .busca{display:flex;align-items:center;gap:8px;height:38px;border-radius:12px;box-shadow:var(--ent);padding:0 12px;width:min(340px,30vw);color:var(--mu)}
 .busca input{flex:1;min-width:0;border:0;background:none;outline:0;font:500 13.5px Inter,"Segoe UI",sans-serif;color:var(--tx)}
-.busca kbd{font:700 10px ui-monospace,Consolas,monospace;border-radius:5px;padding:1px 5px;box-shadow:var(--sai2)}
+.busca kbd{font:700 12px ui-monospace,Consolas,monospace;border-radius:5px;padding:1px 5px;box-shadow:var(--sai2)}
 .seg{display:flex;gap:4px;padding:4px;border-radius:13px;box-shadow:var(--ent)}
 .seg button{border:0;background:none;border-radius:9px;padding:6px 12px;font-weight:700;font-size:12.5px;color:var(--mu);cursor:pointer;transition:box-shadow .2s,color .2s}
 .seg button.on{box-shadow:var(--sai2);color:var(--ac);background:var(--bg)}
@@ -62,10 +62,10 @@ body{padding:12px 14px;gap:12px}
 .tst{box-shadow:var(--sai);border:0;border-radius:14px}
 </style></head><body>
 <header class="top">
- <div class="marca"><span class="logo"><img src="/logo-painel.png" alt="" onerror="this.parentNode.classList.add('semImg');this.remove()"></span><div><b>__NOME_LOJA__</b><small><span class="vivo">ao vivo</span>· <span data-hoje></span></small></div></div>
+ <div class="marca"><span class="logo"><img src="/logo-painel.png" alt="" onerror="this.parentNode.classList.add('semImg');this.remove()"></span><div><b role="heading" aria-level="1">__NOME_LOJA__</b><small><span class="vivo">ao vivo</span>· <span data-hoje></span></small></div></div>
  <label class="busca"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="q" placeholder="Buscar vendedor, item, número, valor…" autocomplete="off"><kbd>/</kbd></label>
  <div class="seg"><button type="button" class="on" data-tipo="todos">Todos</button><button type="button" data-tipo="Gerencial">Gerencial</button><button type="button" data-tipo="NFC-e">NFC-e</button><button type="button" data-tipo="NF-e">NF-e</button></div>
- <nav class="lk"><button type="button" id="btnTema" aria-haspopup="menu" aria-expanded="false" title="Escolher o tema (painéis de tela única ou temas clássicos)">Tema<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button><button type="button" id="btnCfg" aria-haspopup="dialog" aria-expanded="false" title="Configurações (desempenho desta tela e do sistema)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span class="lkTxt">Configurações</span></button></nav>
+ <nav class="lk" aria-label="Ações rápidas"><button type="button" id="btnTema" aria-haspopup="menu" aria-expanded="false" title="Escolher o tema (painéis de tela única ou temas clássicos)">Tema<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button><button type="button" id="btnCfg" aria-haspopup="dialog" aria-expanded="false" title="Configurações (desempenho desta tela e do sistema)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span class="lkTxt">Configurações</span></button></nav>
 </header>
 <!--CORPO-->
 <script>window.PAINEL_CFG={cores:{"Gerencial":"#f59e0b","NFC-e":"#5b6cff","NF-e":"#8b5cf6","Recebimento":"#14b8a6"},paleta:["#22c55e","#5b6cff","#f59e0b","#ec4899","#8b5cf6","#06b6d4","#ef4444","#84cc16"],corCaixa:"#64748b"};</script>

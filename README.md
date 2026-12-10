@@ -15,7 +15,7 @@
   <img alt="servidor: v2.37.2" src="https://img.shields.io/badge/servidor-v2.37.2-2563EB?style=flat">
   <img alt="gerador: v3.43.4" src="https://img.shields.io/badge/gerador-v3.43.4-2563EB?style=flat">
   <img alt="bandeja: v1.9.2" src="https://img.shields.io/badge/bandeja-v1.9.2-2563EB?style=flat">
-  <img alt="testes: 54 passando" src="https://img.shields.io/badge/testes-54%20passando-22C55E?style=flat">
+  <img alt="testes: 55 passando" src="https://img.shields.io/badge/testes-55%20passando-22C55E?style=flat">
   <img alt="plataforma: Windows 10 | 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4?style=flat">
   <img alt="banco: somente leitura" src="https://img.shields.io/badge/banco-somente%20leitura-DC2626?style=flat">
   <a href="LICENSE"><img alt="licença: proprietária" src="https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-6B7280?style=flat"></a>
@@ -54,6 +54,10 @@ Ela roda em segundo plano no Windows, com ícone na bandeja: inicia com o comput
 |---|---|
 | ![Painel de tela única Relevo, com indicadores, vendas por hora, ranking de vendedores e a lista de vendas](docs/capturas/painel-pc.png) | <img src="docs/capturas/painel-celular.png" alt="Painel Relevo no celular, com as abas Resumo, Vendas, Pagamentos e Equipe" width="260"> |
 
+| Painel Cockpit operacional (navegação em dock) | Painel Cockpit operacional (navegação em painel lateral) |
+|---|---|
+| ![Painel Cockpit operacional com a navegação em dock, o total do dia em destaque, faixa de alertas e lista de vendas](docs/capturas/painel-operacional.png) | ![Painel Cockpit operacional com a navegação em painel lateral, dividida em documentos, conferências e ferramentas](docs/capturas/painel-operacional-lateral.png) |
+
 | Busca com coringas | Relatório clássico no celular | PIN de acesso (opcional) |
 |---|---|---|
 | ![Janela de ajuda com os coringas da busca: exclusões por colchetes e filtros por valor](docs/capturas/busca-coringas.png) | <img src="docs/capturas/classico-celular.png" alt="Relatório clássico no celular, com cartões compactos e a barra fixa de ações" width="220"> | <img src="docs/capturas/pin.png" alt="Página para digitar o PIN de acesso, exibida aos aparelhos da rede quando o PIN está ligado" width="220"> |
@@ -69,7 +73,7 @@ As capturas usam dados fictícios e são geradas pelo próprio projeto (`npm run
 
 - **Tempo real.** Venda nova aparece na tela em cerca de 0,3 s, sem apertar nada. O servidor percebe vendas, cancelamentos, trocas de vendedor ou de pagamento e autorizações de NFC-e, e avisa as telas abertas na hora.
 - **Hoje, uma data ou um período.** Totais por tipo e por vendedor, detalhe de cada venda (itens, descontos, pagamentos, cliente, natureza e hora) e reconciliação automática: uma gerencial convertida em NFC-e ou NF-e não é contada duas vezes, e NF-e rejeitada pela SEFAZ é descartada.
-- **Dois jeitos de ver.** Sete **temas clássicos** (a tabela completa, com visualização simples ou detalhada com gráficos) e seis **painéis de tela única**, em que tudo cabe numa tela e só a lista de vendas rola. Veja [Painéis](#paineis).
+- **Dois jeitos de ver.** Sete **temas clássicos** (a tabela completa, com visualização simples ou detalhada com gráficos) e sete **painéis de tela única**, em que tudo cabe numa tela e só a lista de vendas rola. Veja [Painéis](#paineis).
 - **Busca poderosa.** Filtros por valor, intervalo, soma de vendas, teto da soma (`@5000`), horário, campo, "ou", "e" e exclusões, que podem ser combinados. Veja [Busca e filtros](#busca).
 - **Computador e celular.** Layout próprio para cada tela. O celular abre o relatório com um QR code, e as páginas saem compactadas (gzip) para gastar menos dados.
 - **De qualquer lugar.** Pelo Tailscale (gratuito), no 4G ou em outro Wi-Fi, sem abrir porta no roteador e sem expor nada na internet. Veja [Acesso fora da loja](#fora).
@@ -194,6 +198,7 @@ Uma categoria de temas própria, separada dos temas clássicos: em vez de mudar 
 | **Vidro** | Painéis de vidro fosco sobre um fundo de luzes suaves |
 | **Nítido** | Claro e plano: linhas finas e tipografia precisa, com o máximo de linhas na tela |
 | **Administrativo** | Neutro e moderno: menu lateral que recolhe, cartões discretos, vendedores com avatar e modo claro ou escuro (sem escolha, segue o aparelho) |
+| **Cockpit operacional** | Sóbrio e de alta leitura, em azul (o mesmo do botão Atualizar) e azul-marinho no dock e no painel lateral, com verde, âmbar e vermelho nos estados: total do dia em destaque, cartões em mosaico, navegação à sua escolha (dock flutuante ou painel lateral), contagens ao vivo, faixa de alertas e modo claro ou escuro |
 
 Em todos eles:
 
@@ -209,7 +214,9 @@ Em todos eles:
 - **No tablet na horizontal:** a lista de vendas fica à esquerda, em toda a altura, com os indicadores em cima e as listas de apoio à direita (a coluna rola; "Conversões em nota fiscal" fica sempre visível, logo abaixo de "Por tipo"); assim ela mostra o nome do vendedor e as colunas de número e pagamento mesmo em tablets de 1194 a 1359 pixels de largura.
 - **Configurações:** **Nesta tela** (desempenho, atualização, tamanho do texto), **Editar configurações** ou **Minhas preferências**, **Ferramentas**, **Abrir o relatório clássico** e **Trocar o logo**.
 
-Endereço direto de cada painel: `http://localhost:7734/painel/relevo/` (troque `relevo` por `relevo-escuro`, `comando`, `vidro`, `nitido` ou `administrativo`); para um período, acrescente `?i=2026-11-01&f=2026-11-13`. O arquivo de relatório aberto direto do disco, gerado pelos `.bat`, continua sempre no layout clássico.
+**Cockpit operacional, em detalhes:** o total do dia aparece grande, num cartão azul, com os demais indicadores ao lado; verde, âmbar e vermelho aparecem só para indicar situações (tipo de documento, atenção e descontos). A navegação reúne tudo o que a loja usa no dia a dia e pode ficar em dois lugares, à sua escolha, pelos dois botões do cabeçalho: o **dock** (uma barra flutuante na parte de baixo da tela) ou o **painel lateral** (uma coluna à esquerda). A escolha fica guardada neste aparelho. Em *Documentos*, um clique mostra só gerencial, NFC-e ou NF-e, com a contagem de cada um. Em *Conferências* ficam os descontos acima do limite (selo vermelho), as duplicatas (selo âmbar) e os termos proibidos. Em *Ferramentas* ficam o período, o QR code para abrir no celular, os coringas da busca, o auto-teste e o relatório clássico. Quando há algo a conferir, uma **faixa de alertas** no alto avisa (descontos acima do limite e conversões em nota fiscal) e leva direto à janela correspondente. No computador o painel lateral mostra os nomes; em tablets ele vira uma trilha de ícones; no celular a navegação é sempre uma faixa rolável sob o cabeçalho. Os indicadores têm um ícone em quadro colorido, o período fica num botão com calendário ao lado da busca e, no painel lateral, aparecem a marca da loja no alto, a hora da última atualização e, no rodapé, a situação da conexão com o PDV. Em telas largas, as formas de pagamento ganham um gráfico em rosca. O dock flutua sobre o painel, sem ocupar uma faixa própria, e pode ser minimizado (botão na extremidade da barra) e restaurado quando for preciso; a escolha fica guardada neste aparelho. Além dos documentos, conferências e ferramentas, ele traz os ajustes: modo claro ou escuro, trocar de painel e configurações. No modo dock, a barra mostra só ícones: ao aproximar o mouse, o ícone cresce como na barra de tarefas do Windows e uma etiqueta exibe o nome completo e a contagem. Os tipos de documento usam azul, azul-turquesa, violeta e âmbar, escolhidos para serem distinguidos mesmo por quem não enxerga bem as cores. O painel só mostra o que o banco informa: nada é inventado.
+
+Endereço direto de cada painel: `http://localhost:7734/painel/relevo/` (troque `relevo` por `relevo-escuro`, `comando`, `vidro`, `nitido`, `administrativo` ou `operacional`); para um período, acrescente `?i=2026-11-01&f=2026-11-13`. O arquivo de relatório aberto direto do disco, gerado pelos `.bat`, continua sempre no layout clássico.
 
 <a id="celular"></a>
 ## Celular e rede da loja
@@ -365,7 +372,7 @@ Tudo responde na porta configurada (padrão `7734`). O **`api.ps1`** (PowerShell
 | `/` | GET | Relatório de hoje |
 | `/periodo?i=AAAA-MM-DD&f=AAAA-MM-DD` | GET | Relatório de um período (sem parâmetros: formulário) |
 | `/atualizar` | GET | Descarta o relatório de hoje guardado e gera novamente; com `?i=AAAA-MM-DD&f=AAAA-MM-DD`, faz o mesmo só com aquele período e volta para ele |
-| `/painel/ID/` | GET | Painel de tela única `ID` (`relevo`, `relevo-escuro`, `comando`, `vidro`, `nitido`, `administrativo`), com os dados de hoje; `?i=AAAA-MM-DD&f=AAAA-MM-DD` para um período. `/painel/` abre o painel escolhido no navegador; as rotas antigas `/demos/...` levam para `/painel/` |
+| `/painel/ID/` | GET | Painel de tela única `ID` (`relevo`, `relevo-escuro`, `comando`, `vidro`, `nitido`, `administrativo`, `operacional`), com os dados de hoje; `?i=AAAA-MM-DD&f=AAAA-MM-DD` para um período. `/painel/` abre o painel escolhido no navegador; as rotas antigas `/demos/...` levam para `/painel/` |
 | `/config` · `/selecionar-fdb` | GET | Páginas de configurações e de seleção do banco |
 | `/qr` · `/qr.svg` · `/api/qr` | GET | QR code do endereço desta máquina na rede (página, imagem, texto); `/qr.svg?externo=1` (nome) ou `?externo=ip` (IP) e os campos `externo`/`externoNome`/`externoIP` de `/api/qr` = endereço do Tailscale |
 | `/pronto?k=CHAVE` | GET | Estado de uma geração em andamento |
@@ -547,13 +554,13 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 Os testes rodam **sem Firebird real**: um banco simulado em `test/mock-firebird` responde às consultas.
 
 ```bash
-npm test          # 54 testes (Node.js 22 ou superior)
+npm test          # 55 testes (Node.js 22 ou superior)
 npm run lint      # verificação estática, sem dependências
 npm run layout    # confere alinhamento e encaixe em 25 tamanhos de tela (celular, tablet e computador)
 npm run capturas  # refaz as imagens deste README com dados fictícios (requer o Playwright: npm install --no-save playwright && npx playwright install chromium)
 ```
 
-- **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 54 testes cobrem a garantia de somente leitura, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip, o PIN de acesso, os painéis de tela única, o botão Atualizar (hoje e período), o detalhe da venda no celular, o layout do tablet na horizontal e os limites de desconto por grupo (análise, grupos lidos do banco e validação). Alguns testes de horário são pulados de propósito logo depois da meia-noite.
+- **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 55 testes cobrem a garantia de somente leitura, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip, o PIN de acesso, os painéis de tela única, o botão Atualizar (hoje e período), o detalhe da venda no celular, o layout do tablet na horizontal e os limites de desconto por grupo (análise, grupos lidos do banco e validação). Alguns testes de horário são pulados de propósito logo depois da meia-noite.
 - **Lint** (`scripts/lint.js`): sintaxe de todo JavaScript, arquivos do Windows 100% ASCII, CRLF nos `.bat` e `.vbs`, ausência de emojis e nenhum arquivo criado automaticamente pelo sistema (`config.json`, logs, caches, ícones, fotos, chave do PIN) dentro do repositório.
 - **Automação:** a cada envio ao GitHub, o lint e os testes rodam no GitHub Actions (`.github/workflows/testes.yml`).
 - **Histórico:** cada arquivo traz no cabeçalho só a versão atual; o histórico completo fica no [`CHANGELOG.md`](CHANGELOG.md).

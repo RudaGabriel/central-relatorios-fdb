@@ -23,7 +23,7 @@ Versões em uso hoje:
 | [`gerar_relatorio_por_data.bat`](#gerar_relatorio_por_databat) | 1.5.1 |
 | [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.1 |
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
-| [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
+| [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.1 |
 | [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.2 |
 | [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.3 |
@@ -35,6 +35,7 @@ Versões em uso hoje:
 | [`paineis/vidro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
 | [`paineis/nitido.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
 | [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.2 |
+| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.0.0 |
 
 ---
 
@@ -1627,6 +1628,26 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.23.0 — 2026-12-10
+
+**Novo painel: Cockpit operacional.** (1.23.0 é a versão da pasta; `operacional.html` 1.0.0 e `temas.json` 1.2.0. Os demais arquivos não mudam.)
+
+- Sétimo painel de tela única, de visual sóbrio e alta leitura: o total do dia em destaque num cartão azul, indicadores e listas em cartões de filete fino, azul como cor de destaque e verde, âmbar e vermelho apenas para indicar situações.
+- Navegação à escolha do usuário, pelos dois botões do cabeçalho: **dock** flutuante (padrão) ou **painel lateral** (coluna à esquerda, com os grupos *Documentos*, *Conferências* e *Ferramentas*). Em tablets o painel lateral vira uma trilha de ícones; no celular a navegação é uma faixa rolável sob o cabeçalho. A escolha fica guardada neste aparelho (`fdb_oper_nav`).
+- Contagens ao vivo e **faixa de alertas** no alto (descontos acima do limite e conversões em nota fiscal a conferir), cada uma levando à janela já existente.
+- Indicadores com ícone em quadro colorido; botão de período (data com calendário) e botão Atualizar em azul no cabeçalho; no painel lateral, bloco da marca no alto, título "Painel de vendas" com a hora da última atualização e, no rodapé, a situação da conexão com o PDV (`xxx.FDB`); em telas largas, rosca em *Formas de pagamento*.
+- **Dock somente com ícones**, com efeito de lupa magnética: ao aproximar o mouse, o ícone cresce e empurra os vizinhos, e uma etiqueta mostra o texto completo e a contagem (também aparece ao navegar pelo teclado). Os números dos documentos ficam em selos sobre os ícones. No painel lateral compacto (tablets) a mesma etiqueta aparece ao lado do ícone.
+- O azul do botão Atualizar passa a ser o do cartão do total; o dock e o painel lateral mantêm o azul-marinho. Cores dos tipos de documento e do gráfico *Vendas por hora*: azul, azul-turquesa, violeta e âmbar, validadas quanto à distinção entre cores (inclusive para daltonismo) e ao contraste.
+- Corrigido o cartão de vendas, que ficava com 2 px de largura no celular.
+- **Dock flutuante e minimizável:** o dock não reserva mais uma faixa no fim da tela (a grade ocupa toda a altura e o dock flutua por cima, centralizado). O botão da extremidade o reduz a uma pílula pequena e o restaura; a escolha fica guardada neste aparelho (`fdb_oper_dock`). Em telas de 821 a 1000 px o dock se compacta para caber sem rolagem lateral.
+- **Mais opções no dock e no painel lateral:** Copiar e Atualizar (novos) e o grupo *Ajustes* (modo claro ou escuro, trocar de painel, configurações e o relatório clássico). No modo escuro o dock, o painel lateral e o cartão do total usam um azul mais profundo e compatível com o fundo.
+- Corrigido o filtro de documentos do dock (Gerencial, NFC-e e NF-e) e a situação "PDV conectado" do painel lateral, que agora acompanha também as quedas de conexão.
+- Celular: rodapé da lista alinhado (contagem à esquerda, soma à direita, hora da atualização embaixo); telas deitadas e baixas mostram a lista de vendas no alto. A auditoria de layout passa a ignorar textos só para leitores de tela.
+- Listas que rolam passam a ter o fim desvanecido e podem ser percorridas pelo teclado.
+- Modo claro ou escuro com preferência própria deste painel (`fdb_oper_modo`).
+- Todos os dados, a busca, o botão Atualizar e as janelas vêm do código comum; o painel só mostra o que o banco informa.
+- Auditoria de layout (`scripts/auditar-layout.js`) e capturas (`scripts/capturas.js`) passam a incluir o novo painel, nas duas posições da navegação.
 
 ### 1.22.0 — 2026-12-10
 

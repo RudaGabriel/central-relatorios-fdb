@@ -243,3 +243,40 @@ test("paineis: Descontos acima do permitido — botão escondido até haver resu
     for (const texto of ["Escolha o grupo…", "Escolha os grupos de produtos do sistema", "O sistema não encontrou os grupos de produtos no banco", "não está na lista do sistema"]) assert.ok(html.includes(texto), "o editor deveria ter o texto: " + texto);
     assert.ok(html.includes('id="btnDescontos"') && /id="btnDescontos"[^>]*style="display:none"/.test(html), "o botão do clássico nasce escondido");
 });
+
+test("painel Cockpit operacional: navegação em dock ou painel lateral, ações existentes e alertas acessíveis", () => {
+    const ler = (n) => fs.readFileSync(path.join(RAIZ_PROJETO, "paineis", n), "utf8");
+    const op = ler("operacional.html");
+    // Grupos de ações (documentos, conferências, ferramentas): os mesmos no dock e no painel lateral.
+    for (const g of ["Documentos", "Conferências", "Ferramentas"]) {
+        assert.ok(op.includes('<span class="dkT" aria-hidden="true">' + g + "</span>"), "grupo " + g + " na navegação");
+    }
+    // O usuário escolhe a posição da navegação, e a escolha é lida antes do primeiro desenho.
+    assert.ok(op.includes('data-nav="dock"') && op.includes('data-nav="lateral"'), "botões de posição da navegação");
+    assert.ok(op.includes('fdb_oper_nav') && op.includes('html[data-nav="lateral"]'), "preferência e estilo do painel lateral");
+    // Todo botão de ação usa uma ação que o painel.js realmente trata (nada de botão morto).
+    const painel = ler("painel.js");
+    for (const m of op.matchAll(/data-fer="([a-z]+)"/g)) {
+        assert.ok(painel.includes('a === "' + m[1] + '"'), "ação tratada pelo painel.js: " + m[1]);
+    }
+    for (const m of op.matchAll(/data-tb="([a-z]+)"/g)) {
+        assert.ok(painel.includes('dataset.tb === "' + m[1] + '"'), "ferramenta tratada pelo painel.js: " + m[1]);
+    }
+    // Os elementos que a navegação aciona ou lê existem no corpo comum.
+    const corpo = ler("corpo.html");
+    for (const id of ["btnProib", "btnDesc", "conv-n", "vends"]) assert.ok(corpo.includes('id="' + id + '"'), "corpo.html tem #" + id);
+    // Acessibilidade: um único título principal, faixa de alertas anunciada e preferências próprias (sem misturar com o Administrativo).
+    assert.strictEqual((op.match(/<h1[ >]/g) || []).length, 1, "um único h1");
+    assert.ok(/id="alertas" role="status"/.test(op), "alertas anunciados aos leitores de tela");
+    assert.ok(op.includes("fdb_oper_modo") && !op.includes("fdb_admin_") && !op.includes("fdb_oper_menu"), "chaves de preferência próprias");
+    // Dock só com ícones: lupa magnética e etiqueta com o texto completo; o nome acessível continua no texto oculto de cada botão.
+    assert.ok(op.includes("function ligarDock") && op.includes("dkTip"), "etiqueta do dock");
+    assert.ok(!/<button[^>]*class="dk[ "][^>]*>(?:(?!<\/button>).)*<svg(?:(?!<\/button>).)*<\/svg><\/button>/s.test(op), "todo botão do dock tem texto (nome acessível)");
+    for (const k of ["todos", "Gerencial", "NFC-e", "NF-e"]) assert.ok(op.includes('data-tipo="' + k + '"'), "botão de documento filtra pelo atributo data-tipo: " + k);
+    assert.ok(op.includes("fdb_oper_dock") && op.includes("dkMin"), "dock minimizável com preferência guardada");
+    assert.ok(op.includes("data-dica") && !op.includes('setAttribute("data-tip"'), "não reutiliza o atributo data-tip do painel.js");
+    // Catálogo: o painel consta com cores de miniatura completas.
+    const cat = JSON.parse(ler("temas.json")), p = cat.paineis.find((x) => x.id === "operacional");
+    assert.ok(p && p.nome === "Cockpit operacional", "painel no catálogo");
+    for (const k of ["bg", "pn", "ac", "tx", "ln"]) assert.match(p.prev[k], /^#[0-9a-f]{6}$/i, "cor " + k);
+});

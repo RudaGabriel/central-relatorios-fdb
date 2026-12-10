@@ -7,7 +7,7 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.39.1 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.40.0 |
 | [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.43.6 |
 | [`api.ps1`](#apips1) | 1.8.1 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.2 |
@@ -42,6 +42,13 @@ Versões em uso hoje:
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.40.0 — 2026-12-10
+
+- **Virada de dia:** passa a ser vigiada por uma conferência a cada 30 s (antes, um único temporizador até a meia-noite, que se perdia se o relógio do Windows fosse ajustado ou o computador voltasse de uma suspensão); o reinício dos controles do dia acontece uma só vez.
+- **`/api/itens-detalhe`:** no máximo 4 consultas simultâneas, cada uma com conexão própria ao banco; o excedente recebe 429 com `Retry-After: 1` e a vaga é liberada ao terminar, expirar (8 s) ou o navegador desistir.
+- **Menos tráfego:** a foto do vendedor e a logo dos painéis passam a levar `ETag`; o navegador que já tem a mesma versão recebe 304, sem corpo.
+- Testes novos: teto de consultas e ETag da logo.
 
 ### 2.39.1 — 2026-12-10
 

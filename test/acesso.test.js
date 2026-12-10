@@ -231,3 +231,46 @@ test("servidor: /api/itens-detalhe tem teto de consultas simultâneas (429) e li
         assert.ok(depois.every(c => c === 200), "as vagas são liberadas: " + depois);
     } finally { srv.parar(); }
 });
+
+test("servidor: pelo Tailscale só se vê o relatório; a gestão do servidor exige \"gestaoViaTailscale\" (rede local e internet seguem as regras)", async () => {
+    const gestao = ["/api/log?linhas=1", "/api/programas", "/api/dispositivos", "/api/restart", "/api/encerrar"];
+    // 1) Tailscale com a configuração padrão: relatório e status abertos, gestão recusada com a orientação.
+    let srv = await iniciarServidor(montarPasta(), { RELATORIO_TESTE_IP: "100.64.0.9" });
+    try {
+        const p = portaDe(srv.base);
+        for (const rota of gestao) {
+            const r = await pedir("127.0.0.1", p, rota);
+            assert.strictEqual(r.st, 403, rota + " pelo Tailscale deve ser recusada: " + r.st);
+            assert.match(r.txt, /gestaoViaTailscale/, rota + ": a recusa orienta como liberar");
+        }
+        const lista = await pedir("127.0.0.1", p, "/api/programas/abrir", { metodo: "POST", corpo: JSON.stringify({ nome: "x" }), cab: { "Content-Type": "application/json" } });
+        assert.strictEqual(lista.st, 403, "abrir programa pelo Tailscale também é recusado");
+        assert.strictEqual((await pedir("127.0.0.1", p, "/api/status")).st, 200, "o status segue aberto");
+    } finally { srv.parar(); }
+    // 2) Com "gestaoViaTailscale": true a gestão é liberada (só leitura aqui, para não encerrar o servidor de teste).
+    const dir = montarPasta();
+    const cfgArq = path.join(dir, "config.json");
+    fs.writeFileSync(cfgArq, JSON.stringify(Object.assign(JSON.parse(fs.readFileSync(cfgArq, "utf8")), { gestaoViaTailscale: true }), null, 2));
+    srv = await iniciarServidor(dir, { RELATORIO_TESTE_IP: "100.64.0.9" });
+    try {
+        const p = portaDe(srv.base);
+        assert.strictEqual((await pedir("127.0.0.1", p, "/api/log?linhas=1")).st, 200, "liberado pelo config");
+        assert.strictEqual((await pedir("127.0.0.1", p, "/api/programas")).st, 200);
+    } finally { srv.parar(); }
+    // 3) Rede local comum: gestão liberada, sem exigir nada do Tailscale.
+    srv = await iniciarServidor(montarPasta(), { RELATORIO_TESTE_IP: "192.168.77.5" });
+    try {
+        const p = portaDe(srv.base);
+        assert.strictEqual((await pedir("127.0.0.1", p, "/api/log?linhas=1")).st, 200, "rede local mantém a gestão");
+        assert.strictEqual((await pedir("127.0.0.1", p, "/api/programas")).st, 200);
+    } finally { srv.parar(); }
+    // 4) Internet (fora da rede local): recusada, e sem a dica do Tailscale. Só confiável com IP de rede na máquina.
+    if (ipRede) {
+        srv = await iniciarServidor(montarPasta(), { RELATORIO_TESTE_IP: "8.8.8.8" });
+        try {
+            const r = await pedir("127.0.0.1", portaDe(srv.base), "/api/log?linhas=1");
+            assert.strictEqual(r.st, 403);
+            assert.doesNotMatch(r.txt, /gestaoViaTailscale/);
+        } finally { srv.parar(); }
+    }
+});

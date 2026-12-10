@@ -1,0 +1,1212 @@
+/* relatorio/estilo.css — Central de Relatórios FDB · estilo (CSS) do relatório clássico, lido pelo gerar-relatorio-html.js.
+   @version 1.0.0
+     1.0.0 - 2026-12-10 - Estilo tirado de dentro do gerar-relatorio-html.js (divisão do gerador, fase 1); o conteúdo é o mesmo de antes.
+   Histórico completo das versões: CHANGELOG.md no repositório. Este cabeçalho não vai para a página. */
+
+:root {
+  /* PERFORMANCE FIX (ajuste solicitado — foco em computadores mais fracos):
+     --top-blur era 16-20px conforme o tema; backdrop-filter é uma das
+     propriedades CSS mais pesadas de compor, e quanto maior o raio do
+     blur, mais caro (o custo cresce mais rápido que o raio). Reduzido para
+     10-12px nos três temas — ainda dá o efeito "vidro fosco", só que bem
+     mais barato pra GPUs integradas/mais fracas. Mesmo raciocínio aplicado
+     a thead (12px→6px, e consolidado de N células para 1 elemento só),
+     .mhead (12px→8px), .mobileBar (20px→12px) e .ov (7px→6px), abaixo. */
+  --bg-app: #09090b; --bg-panel: #18181b; --bg-hover: #27272a;
+  --border: rgba(255, 255, 255, 0.08); --border-focus: rgba(255, 255, 255, 0.15);
+  --text-main: #f4f4f5; --text-muted: #a1a1aa;
+  --accent: #3b82f6; --accent-hover: #2563eb; --accent-bg: rgba(59, 130, 246, 0.1);
+  --danger: #ef4444; --success: #10b981;
+  /* v3.2.0 — antes eram cores fixas no código; agora por tema (padrão = valores antigos) */
+  --on-accent: var(--text-main);
+  --st-ok: #7ee787; --st-warn: #e3b341; --st-crit: #ff6b6b; --st-info: #8b949e;
+  --line-soft: rgba(255, 255, 255, 0.06); --field-bg: rgba(255, 255, 255, 0.03); --field-border: rgba(255, 255, 255, 0.10);
+  --top-bg: rgba(24, 24, 27, 0.75); --top-blur: blur(10px);
+  --th-bg: rgba(24, 24, 27, 0.95); --mhead-bg: rgba(24, 24, 27, 0.95); --ov-bg: rgba(0, 0, 0, 0.7);
+  --chip-bg: transparent; --chip-bg-hover: rgba(255,255,255,0.05);
+  --scroll-thumb: rgba(255, 255, 255, 0.15); --scroll-thumb-hover: rgba(255, 255, 255, 0.25);
+  --radius-sm: 4px; --radius-md: 8px; --radius-lg: 12px;
+  --shadow-sm: 0 1px 2px 0 rgba(0,0,0,0.05); --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1);
+  --shadow-lg: 0 10px 25px -5px rgba(0,0,0,0.5), 0 8px 10px -6px rgba(0,0,0,0.3);
+  /* SUAVIZAÇÃO (ajuste solicitado): era cubic-bezier(0.4, 0, 0.2, 1) — uma
+     curva "padrão" mais mecânica/linear. Os dois temas realmente selecionáveis
+     (ultra-dark e light, abaixo) já usavam a curva mais suave/elegante
+     "ease-out" acentuada (0.16, 1, 0.3, 1) — como ambos sobrescrevem
+     --easing com a mesma especificidade e vêm depois no CSS, a versão daqui
+     de :root já não era usada na prática (só ficaria visível numa fresta de
+     alguns milissegundos antes do script inline definir data-theme). Unificado
+     para eliminar a inconsistência e garantir a curva elegante mesmo se um
+     tema futuro esquecer de redeclarar --easing. */
+  --easing: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Lista explícita em vez de "all": animar "all" faz o navegador monitorar
+     TODAS as propriedades CSS do elemento (inclusive as que nunca mudam) e
+     pode disparar transições indesejadas em mudanças não-visuais.
+     PERFORMANCE FIX (ajuste solicitado — foco em computadores mais fracos):
+     "border-radius" removido de --transition (usada por .badge/.item/
+     .cardRow/tbody tr) — conferido contra TODOS os seletores :hover/:focus
+     do arquivo e NENHUM desses elementos muda seu próprio border-radius.
+     Mantido em --transition-fast porque tbody td PRECISA dele de verdade:
+     tbody tr:hover td:first-child/:last-child arredondam os cantos via
+     border-top/bottom-*-radius quando a linha é destacada — a forma
+     "longhand" dessas propriedades não continha a substring "border-radius"
+     na primeira checagem, por isso passou despercebido de início. */
+  --transition: background 0.2s var(--easing), border-color 0.2s var(--easing), color 0.2s var(--easing), box-shadow 0.2s var(--easing), transform 0.2s var(--easing);
+  --transition-fast: background 0.15s var(--easing), border-color 0.15s var(--easing), border-radius 0.15s var(--easing), color 0.15s var(--easing), box-shadow 0.15s var(--easing), transform 0.15s var(--easing);
+  color-scheme: dark;
+}
+[data-theme="ultra-dark"] {
+  --bg-app: #000000; --bg-panel: #0a0a0a; --bg-hover: #171717;
+  --border: rgba(255, 255, 255, 0.08); --border-focus: rgba(255, 255, 255, 0.15);
+  --text-main: #ededed; --text-muted: #a1a1aa;
+  --accent: #0ea5e9; --accent-hover: #0284c7; --accent-bg: rgba(14, 165, 233, 0.12);
+  --top-bg: rgba(10, 10, 10, 0.65); --top-blur: blur(12px);
+  --th-bg: rgba(10, 10, 10, 0.85); --mhead-bg: rgba(10, 10, 10, 0.8); --ov-bg: rgba(0, 0, 0, 0.8);
+  --chip-bg: rgba(255,255,255,0.03); --chip-bg-hover: rgba(255,255,255,0.06);
+  --scroll-thumb: rgba(255, 255, 255, 0.1); --scroll-thumb-hover: rgba(255, 255, 255, 0.2);
+  --radius-sm: 6px; --radius-md: 10px; --radius-lg: 16px;
+  --shadow-sm: 0 1px 2px 0 rgba(0,0,0,0.05); --shadow-md: 0 4px 12px rgba(0,0,0,0.3);
+  --shadow-lg: 0 20px 40px -10px rgba(0,0,0,0.8), 0 10px 15px -5px rgba(0,0,0,0.4);
+  --easing: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: dark;
+}
+[data-theme="light"] {
+  --bg-app: #f8fafc; --bg-panel: #ffffff; --bg-hover: #f1f5f9;
+  --border: rgba(0, 0, 0, 0.1); --border-focus: rgba(0, 0, 0, 0.2);
+  --text-main: #0f172a; --text-muted: #64748b;
+  --accent: #2563eb; --accent-hover: #1d4ed8; --accent-bg: rgba(37, 99, 235, 0.1);
+  --top-bg: rgba(255, 255, 255, 0.75); --top-blur: blur(12px);
+  --th-bg: rgba(255, 255, 255, 0.9); --mhead-bg: rgba(255, 255, 255, 0.9); --ov-bg: rgba(0, 0, 0, 0.4);
+  --chip-bg: rgba(0,0,0,0.03); --chip-bg-hover: rgba(0,0,0,0.06);
+  --scroll-thumb: rgba(0, 0, 0, 0.15); --scroll-thumb-hover: rgba(0, 0, 0, 0.25);
+  --shadow-sm: 0 1px 2px 0 rgba(0,0,0,0.05); --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+  --shadow-lg: 0 20px 40px -10px rgba(0,0,0,0.12), 0 10px 15px -5px rgba(0,0,0,0.05);
+  --st-ok: #15803d; --st-warn: #a16207; --st-crit: #b91c1c; --st-info: #57606a;
+  --line-soft: rgba(0, 0, 0, 0.08); --field-bg: rgba(0, 0, 0, 0.03); --field-border: rgba(0, 0, 0, 0.15);
+  --easing: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: light;
+}
+/* ── TEMAS DE ESTILO (v3.9.0) ──────────────────────────────────────────────
+   Cada tema tem DUAS partes:
+   1. [data-theme="id"] { variáveis } — conjunto COMPLETO (nada herdado do :root por
+      esquecimento). O mesmo seletor pinta a prévia do menu de temas.
+   2. html[data-theme="id"] … — a FORMA: cantos, bordas, brilho, fundo da página, cards,
+      tabela, lista de vendedores. Prefixo "html" para nunca atingir a prévia do menu.
+   Lista/ordem dos ids: TEMAS_RELATORIO (topo do arquivo). */
+
+/* HUD Ciano — painel de controle futurista: azul-marinho profundo, linhas finas
+   ciano com brilho, cantos retos, títulos leves e espaçados. */
+[data-theme="hud"] {
+  --bg-app: #050b15; --bg-panel: #0a1626; --bg-hover: rgba(34, 211, 238, 0.08);
+  --border: rgba(56, 189, 248, 0.26); --border-focus: rgba(56, 189, 248, 0.55);
+  --text-main: #dcefff; --text-muted: #7fa6c9;
+  --accent: #22d3ee; --accent-hover: #06b6d4; --accent-bg: rgba(34, 211, 238, 0.12); --on-accent: #02121c;
+  --danger: #f43f5e; --success: #2dd4bf;
+  --top-bg: rgba(6, 16, 30, 0.82); --top-blur: blur(8px);
+  --th-bg: rgba(8, 20, 36, 0.97); --mhead-bg: rgba(8, 20, 36, 0.97); --ov-bg: rgba(1, 6, 14, 0.78);
+  --chip-bg: rgba(34, 211, 238, 0.04); --chip-bg-hover: rgba(34, 211, 238, 0.1);
+  --scroll-thumb: rgba(56, 189, 248, 0.3); --scroll-thumb-hover: rgba(56, 189, 248, 0.5);
+  --radius-sm: 2px; --radius-md: 3px; --radius-lg: 4px;
+  --shadow-sm: 0 0 0 1px rgba(56, 189, 248, 0.06);
+  --shadow-md: 0 0 14px rgba(34, 211, 238, 0.12);
+  --shadow-lg: 0 0 0 1px rgba(56, 189, 248, 0.12), 0 0 32px rgba(34, 211, 238, 0.1), 0 18px 40px rgba(0, 0, 0, 0.55);
+  --st-ok: #5eead4; --st-warn: #fbbf24; --st-crit: #fb7185; --st-info: #7fa6c9;
+  --line-soft: rgba(56, 189, 248, 0.1); --field-bg: rgba(34, 211, 238, 0.04); --field-border: rgba(56, 189, 248, 0.3);
+  --easing: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: dark;
+}
+html[data-theme="hud"], html[data-theme="hud"] body { background: radial-gradient(120% 80% at 50% -10%, #17365a 0%, #0a1729 42%, #040912 100%) fixed; }
+html[data-theme="hud"] .sidebar, html[data-theme="hud"] .content { background: transparent; }
+html[data-theme="hud"] .top { border-bottom-color: rgba(56, 189, 248, 0.35); box-shadow: 0 1px 0 rgba(34, 211, 238, 0.12), 0 8px 24px rgba(0, 0, 0, 0.35); }
+html[data-theme="hud"] .tableWrap { background: linear-gradient(180deg, rgba(14, 34, 58, 0.78), rgba(6, 15, 28, 0.9)); border-color: rgba(56, 189, 248, 0.38); position: relative; }
+html[data-theme="hud"] .tableWrap::before, html[data-theme="hud"] .tableWrap::after { content: ""; position: absolute; width: 18px; height: 18px; pointer-events: none; z-index: 3; border-color: var(--accent); border-style: solid; opacity: 0.85; }
+html[data-theme="hud"] .tableWrap::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+html[data-theme="hud"] .tableWrap::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+html[data-theme="hud"] .tableTitle { font-weight: 300; letter-spacing: 0.03em; color: #e6f6ff; text-shadow: 0 0 14px rgba(34, 211, 238, 0.35); }
+html[data-theme="hud"] .sb-title, html[data-theme="hud"] thead th { color: var(--accent); letter-spacing: 0.14em; }
+html[data-theme="hud"] .badge { background: rgba(6, 18, 32, 0.6); border-color: rgba(56, 189, 248, 0.35); color: #9cc6e8; border-radius: 2px; }
+html[data-theme="hud"] .btn { background: rgba(6, 18, 32, 0.55); border-color: rgba(56, 189, 248, 0.32); }
+html[data-theme="hud"] .btn:hover { border-color: var(--accent); color: #e6f6ff; box-shadow: 0 0 12px rgba(34, 211, 238, 0.28), inset 0 0 10px rgba(34, 211, 238, 0.08); }
+html[data-theme="hud"] .input { background: rgba(6, 18, 32, 0.55); border-color: rgba(56, 189, 248, 0.32); }
+html[data-theme="hud"] .radioBusca { border-radius: 3px; background: rgba(6, 18, 32, 0.55); border-color: rgba(56, 189, 248, 0.32); }
+html[data-theme="hud"] .radioBusca .radio { border-radius: 2px; }
+html[data-theme="hud"] .radioBusca .radio:has(input:checked) { background: rgba(34, 211, 238, 0.16); box-shadow: inset 0 -2px 0 var(--accent), 0 0 12px rgba(34, 211, 238, 0.2); }
+html[data-theme="hud"] .item.sel { background: rgba(34, 211, 238, 0.08); border-color: rgba(56, 189, 248, 0.4); box-shadow: inset 3px 0 0 var(--accent), 0 0 16px rgba(34, 211, 238, 0.12); }
+html[data-theme="hud"] .tdItemChip { border-radius: 2px; border-color: rgba(56, 189, 248, 0.28); }
+html[data-theme="hud"] .itensQtd { border-radius: 2px; box-shadow: 0 0 8px rgba(34, 211, 238, 0.4); }
+html[data-theme="hud"] tbody tr:hover { background: rgba(34, 211, 238, 0.06); }
+html[data-theme="hud"] .modal { border-color: rgba(56, 189, 248, 0.5); box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.15), 0 0 40px rgba(34, 211, 238, 0.15), 0 30px 60px rgba(0, 0, 0, 0.6); }
+.tmPrev[data-theme="hud"] { background: radial-gradient(120% 90% at 50% 0%, #17365a, #050b15); border-radius: 2px; }
+
+/* Índigo Neon — painel arredondado em índigo/violeta, barra lateral mais clara,
+   destaques em degradê ciano→verde-água e botões em pílula. */
+[data-theme="indigo"] {
+  --bg-app: #1d1b57; --bg-panel: #27257a; --bg-hover: rgba(255, 255, 255, 0.07);
+  --border: rgba(170, 176, 255, 0.16); --border-focus: rgba(170, 176, 255, 0.34);
+  --text-main: #f1f2ff; --text-muted: #adb2ea;
+  --accent: #22d3ee; --accent-hover: #2dd4bf; --accent-bg: rgba(34, 211, 238, 0.14); --on-accent: #0c0b33;
+  --danger: #fb7185; --success: #2dd4bf;
+  --top-bg: rgba(43, 41, 125, 0.92); --top-blur: blur(8px);
+  --th-bg: rgba(39, 37, 122, 0.98); --mhead-bg: rgba(39, 37, 122, 0.98); --ov-bg: rgba(10, 8, 40, 0.72);
+  --chip-bg: rgba(255, 255, 255, 0.05); --chip-bg-hover: rgba(255, 255, 255, 0.1);
+  --scroll-thumb: rgba(170, 176, 255, 0.28); --scroll-thumb-hover: rgba(170, 176, 255, 0.45);
+  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 20px;
+  --shadow-sm: 0 2px 6px rgba(8, 6, 40, 0.25); --shadow-md: 0 8px 20px rgba(8, 6, 40, 0.35);
+  --shadow-lg: 0 24px 50px -12px rgba(8, 6, 40, 0.7), 0 10px 20px -8px rgba(8, 6, 40, 0.45);
+  --st-ok: #5eead4; --st-warn: #fcd34d; --st-crit: #fda4af; --st-info: #adb2ea;
+  --line-soft: rgba(255, 255, 255, 0.07); --field-bg: rgba(255, 255, 255, 0.05); --field-border: rgba(170, 176, 255, 0.24);
+  --easing: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: dark;
+}
+html[data-theme="indigo"], html[data-theme="indigo"] body { background: linear-gradient(160deg, #2a2884 0%, #1d1b57 55%, #17154a 100%) fixed; }
+html[data-theme="indigo"] .content { background: transparent; }
+html[data-theme="indigo"] .sidebar { background: linear-gradient(180deg, #4245b3 0%, #3739a0 100%); border-right-color: rgba(255, 255, 255, 0.08); }
+html[data-theme="indigo"] .sidebar .sb-title { color: #d6d9ff; }
+html[data-theme="indigo"] .sidebar .item .meta, html[data-theme="indigo"] .sidebar .rv .n { color: #d0d4ff; }
+html[data-theme="indigo"] .item.sel { background: linear-gradient(90deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.04)); border-color: rgba(255, 255, 255, 0.18); box-shadow: 0 8px 20px rgba(10, 8, 50, 0.3); }
+html[data-theme="indigo"] .tableWrap { background: linear-gradient(180deg, #2a2880 0%, #23216d 100%); border-color: rgba(170, 176, 255, 0.14); }
+html[data-theme="indigo"] .tableTitle { letter-spacing: 0; }
+html[data-theme="indigo"] .btn, html[data-theme="indigo"] .input, html[data-theme="indigo"] .badge { border-radius: 99px; }
+html[data-theme="indigo"] .btn { background: transparent; border-color: rgba(170, 176, 255, 0.45); }
+html[data-theme="indigo"] .btn:hover { background: rgba(34, 211, 238, 0.12); border-color: var(--accent); }
+html[data-theme="indigo"] .badge { background: rgba(255, 255, 255, 0.06); color: #d6d9ff; }
+html[data-theme="indigo"] .radioBusca .radio:has(input:checked) { background: linear-gradient(90deg, #2dd4bf, #22d3ee); }
+html[data-theme="indigo"] .radioBusca .radio:has(input:checked) span { color: #0c0b33; }
+html[data-theme="indigo"] .itensQtd { background: linear-gradient(90deg, #0f766e, #0e7490); }
+html[data-theme="hud"] .itensQtd, html[data-theme="ambar"] .itensQtd, html[data-theme="brasa"] .itensQtd { color: #111; background: var(--accent); }
+html[data-theme="indigo"] tbody tr:hover { background: rgba(255, 255, 255, 0.06); }
+html[data-theme="indigo"] .modal { border-radius: 22px; }
+.tmPrev[data-theme="indigo"] { background: linear-gradient(160deg, #2a2884, #1d1b57); border-radius: 12px; }
+.tmPrev[data-theme="indigo"] .tmPSide { background: #4245b3; }
+.tmPrev[data-theme="indigo"] .tmPPill { background: linear-gradient(90deg, #2dd4bf, #22d3ee); }
+
+/* Executivo — painel corporativo denso: azul-grafite quase preto, cards retos com
+   borda discreta, títulos em caixa alta e destaque laranja sólido. */
+[data-theme="executivo"] {
+  --bg-app: #0a0f19; --bg-panel: #101826; --bg-hover: #162133;
+  --border: #1d2738; --border-focus: #2f3b52;
+  --text-main: #eef2f7; --text-muted: #8f9bb0;
+  --accent: #f97316; --accent-hover: #ea580c; --accent-bg: rgba(249, 115, 22, 0.12); --on-accent: #ffffff;
+  --danger: #ef4444; --success: #22c55e;
+  --top-bg: rgba(11, 17, 28, 0.94); --top-blur: blur(6px);
+  --th-bg: #131c2b; --mhead-bg: #131c2b; --ov-bg: rgba(2, 5, 12, 0.75);
+  --chip-bg: #0d1522; --chip-bg-hover: #142033;
+  --scroll-thumb: #2a3549; --scroll-thumb-hover: #3a4862;
+  --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3); --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 16px 36px -10px rgba(0, 0, 0, 0.75);
+  --st-ok: #4ade80; --st-warn: #fbbf24; --st-crit: #f87171; --st-info: #8f9bb0;
+  --line-soft: #172031; --field-bg: #0d1522; --field-border: #243047;
+  --easing: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: dark;
+}
+html[data-theme="executivo"] .sidebar { background: #0c121e; }
+html[data-theme="executivo"] .top { border-bottom-color: #1d2738; }
+html[data-theme="executivo"] .item.sel { background: var(--accent); border-color: var(--accent); box-shadow: 0 6px 18px rgba(249, 115, 22, 0.3); }
+html[data-theme="executivo"] .item.sel .nome, html[data-theme="executivo"] .item.sel .tot, html[data-theme="executivo"] .item.sel .meta, html[data-theme="executivo"] .item.sel .qtd { color: #fff; }
+html[data-theme="executivo"] .tableTitle { text-transform: uppercase; font-size: 17px; font-weight: 800; letter-spacing: 0.04em; }
+html[data-theme="executivo"] .sb-title, html[data-theme="executivo"] thead th { color: #9aa6ba; font-weight: 800; }
+html[data-theme="executivo"] thead th { background: #131c2b; }
+html[data-theme="executivo"] .badge { border-radius: 6px; background: #101826; color: #c4ccd8; }
+html[data-theme="executivo"] .radioBusca { border-radius: 8px; }
+html[data-theme="executivo"] .radioBusca .radio { border-radius: 6px; }
+html[data-theme="executivo"] .radioBusca .radio:has(input:checked) { background: var(--accent); }
+html[data-theme="executivo"] .radioBusca .radio:has(input:checked) span { color: #fff; }
+html[data-theme="executivo"] .btn:hover { border-color: var(--accent); color: #fff; }
+html[data-theme="executivo"] .tdItemChip { border-radius: 6px; }
+html[data-theme="executivo"] .itensQtd { border-radius: 4px; }
+html[data-theme="executivo"] tbody tr:hover { background: rgba(249, 115, 22, 0.06); }
+.tmPrev[data-theme="executivo"] { border-radius: 4px; }
+
+/* Âmbar Vidro — vidro escuro sobre fundo preto com brilhos âmbar nos cantos,
+   cards bem arredondados com reflexo quente e destaque laranja suave. */
+[data-theme="ambar"] {
+  --bg-app: #0b0907; --bg-panel: #1a1410; --bg-hover: rgba(255, 170, 120, 0.08);
+  --border: rgba(255, 180, 140, 0.16); --border-focus: rgba(255, 180, 140, 0.34);
+  --text-main: #f7efe8; --text-muted: #b9a89a;
+  --accent: #f29462; --accent-hover: #e8784a; --accent-bg: rgba(242, 148, 98, 0.14); --on-accent: #1d0f07;
+  --danger: #f87171; --success: #4ade80;
+  --top-bg: rgba(20, 15, 12, 0.5); --top-blur: blur(10px);
+  --th-bg: rgba(26, 19, 15, 0.97); --mhead-bg: rgba(26, 19, 15, 0.97); --ov-bg: rgba(5, 3, 2, 0.75);
+  --chip-bg: rgba(255, 190, 150, 0.05); --chip-bg-hover: rgba(255, 190, 150, 0.1);
+  --scroll-thumb: rgba(255, 180, 140, 0.25); --scroll-thumb-hover: rgba(255, 180, 140, 0.42);
+  --radius-sm: 8px; --radius-md: 14px; --radius-lg: 22px;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3); --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 30px 60px -18px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 180, 140, 0.05);
+  --st-ok: #86efac; --st-warn: #fcd34d; --st-crit: #fca5a5; --st-info: #b9a89a;
+  --line-soft: rgba(255, 190, 150, 0.08); --field-bg: rgba(255, 190, 150, 0.04); --field-border: rgba(255, 180, 140, 0.22);
+  --easing: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: dark;
+}
+html[data-theme="ambar"], html[data-theme="ambar"] body {
+  background:
+    radial-gradient(45% 60% at 0% 100%, rgba(222, 118, 60, 0.42), transparent 72%),
+    radial-gradient(50% 55% at 100% 0%, rgba(222, 118, 60, 0.38), transparent 72%),
+    radial-gradient(40% 45% at 100% 100%, rgba(222, 118, 60, 0.3), transparent 72%),
+    radial-gradient(30% 35% at 0% 0%, rgba(222, 118, 60, 0.16), transparent 72%),
+    #0b0907 fixed;
+}
+html[data-theme="ambar"] .sidebar, html[data-theme="ambar"] .content { background: transparent; }
+html[data-theme="ambar"] .tableWrap, html[data-theme="ambar"] .item.sel, html[data-theme="ambar"] .modal {
+  background: linear-gradient(155deg, rgba(255, 170, 120, 0.12) 0%, rgba(34, 25, 20, 0.88) 38%, rgba(18, 13, 10, 0.94) 100%);
+}
+html[data-theme="ambar"] .tableWrap { border-color: rgba(255, 180, 140, 0.2); }
+html[data-theme="ambar"] .item.sel { border-color: rgba(242, 148, 98, 0.45); box-shadow: 0 0 22px rgba(242, 148, 98, 0.18); }
+html[data-theme="ambar"] .badge, html[data-theme="ambar"] .btn, html[data-theme="ambar"] .input { background: rgba(26, 19, 15, 0.6); }
+html[data-theme="ambar"] .btn:hover { border-color: rgba(242, 148, 98, 0.6); box-shadow: 0 0 16px rgba(242, 148, 98, 0.2); }
+html[data-theme="ambar"] .tableTitle { text-transform: uppercase; font-weight: 500; letter-spacing: 0.03em; }
+html[data-theme="ambar"] .radioBusca .radio:has(input:checked) { background: transparent; box-shadow: inset 0 -2px 0 var(--accent); }
+html[data-theme="ambar"] .radioBusca .radio:has(input:checked) span { color: var(--accent); }
+html[data-theme="ambar"] tbody tr:hover { background: rgba(242, 148, 98, 0.06); }
+.tmPrev[data-theme="ambar"] { background: radial-gradient(70% 70% at 0% 0%, rgba(214, 112, 56, 0.45), transparent 70%), radial-gradient(70% 70% at 100% 100%, rgba(214, 112, 56, 0.4), transparent 70%), #0b0907; border-radius: 14px; }
+.tmPrev[data-theme="ambar"] .tmPSide { background: rgba(34, 25, 20, 0.7); }
+/* Brasa Noturna — painel grafite emoldurado sobre fundo azul-noite com brasas
+   laranja nas bordas, cards com reflexo quente no canto, títulos em caixa alta,
+   abas sublinhadas e gráficos laranja com brilho (barras "acesas" por dentro). */
+[data-theme="brasa"] {
+  --bg-app: #070a16; --bg-panel: #18171b; --bg-hover: rgba(240, 132, 74, 0.08);
+  --border: rgba(255, 255, 255, 0.1); --border-focus: rgba(255, 255, 255, 0.22);
+  --text-main: #f4f1ee; --text-muted: #a9a4a1;
+  --accent: #f0844a; --accent-hover: #ff9a5c; --accent-bg: rgba(240, 132, 74, 0.14); --on-accent: #1d0d05;
+  --danger: #f87171; --success: #4ade80;
+  --top-bg: rgba(22, 21, 25, 0.86); --top-blur: blur(10px);
+  --th-bg: rgba(24, 23, 27, 0.98); --mhead-bg: rgba(24, 23, 27, 0.98); --ov-bg: rgba(3, 4, 10, 0.78);
+  --chip-bg: rgba(255, 255, 255, 0.04); --chip-bg-hover: rgba(255, 255, 255, 0.08);
+  --scroll-thumb: rgba(255, 255, 255, 0.16); --scroll-thumb-hover: rgba(240, 132, 74, 0.45);
+  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 18px;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35); --shadow-md: 0 10px 24px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 30px 60px -18px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --st-ok: #4ade80; --st-warn: #fbbf24; --st-crit: #fca5a5; --st-info: #a9a4a1;
+  --line-soft: rgba(255, 255, 255, 0.07); --field-bg: rgba(255, 255, 255, 0.04); --field-border: rgba(255, 255, 255, 0.16);
+  --easing: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: dark;
+}
+html[data-theme="brasa"], html[data-theme="brasa"] body {
+  background:
+    radial-gradient(38% 50% at 0% 100%, rgba(226, 116, 58, 0.4), transparent 72%),
+    radial-gradient(38% 50% at 100% 100%, rgba(226, 116, 58, 0.34), transparent 72%),
+    radial-gradient(34% 42% at 100% 0%, rgba(226, 116, 58, 0.26), transparent 72%),
+    radial-gradient(34% 42% at 0% 0%, rgba(226, 116, 58, 0.22), transparent 72%),
+    #070a16 fixed;
+}
+html[data-theme="brasa"] .content { background: transparent; }
+html[data-theme="brasa"] .sidebar { background: rgba(20, 19, 23, 0.84); border-right-color: rgba(255, 255, 255, 0.08); }
+html[data-theme="brasa"] .top { border-bottom-color: rgba(255, 255, 255, 0.12); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+html[data-theme="brasa"] .tableWrap, html[data-theme="brasa"] .modal {
+  background: linear-gradient(165deg, rgba(34, 33, 37, 0.95) 0%, rgba(21, 20, 23, 0.96) 58%, rgba(46, 27, 16, 0.95) 100%);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+html[data-theme="brasa"] .tableTitle { text-transform: uppercase; font-weight: 500; letter-spacing: 0.02em; }
+html[data-theme="brasa"] .sb-title, html[data-theme="brasa"] thead th { color: #d6d2cf; font-weight: 600; letter-spacing: 0.06em; }
+html[data-theme="brasa"] .badge, html[data-theme="brasa"] .btn, html[data-theme="brasa"] .input { background: rgba(28, 27, 31, 0.82); border-color: rgba(255, 255, 255, 0.14); }
+html[data-theme="brasa"] .btn:hover { border-color: rgba(240, 132, 74, 0.7); color: #fff; box-shadow: 0 0 16px rgba(240, 132, 74, 0.22); }
+html[data-theme="brasa"] .radioBusca { background: rgba(28, 27, 31, 0.82); border-color: rgba(255, 255, 255, 0.14); }
+html[data-theme="brasa"] .radioBusca .radio:has(input:checked) { background: transparent; box-shadow: inset 0 -2px 0 var(--accent); }
+html[data-theme="brasa"] .radioBusca .radio:has(input:checked) span { color: var(--accent); }
+html[data-theme="brasa"] .item.sel { background: linear-gradient(90deg, rgba(240, 132, 74, 0.16), rgba(240, 132, 74, 0.03)); border-color: rgba(240, 132, 74, 0.45); box-shadow: inset 3px 0 0 var(--accent), 0 0 18px rgba(240, 132, 74, 0.14); }
+html[data-theme="brasa"] .itensQtd { box-shadow: 0 0 8px rgba(240, 132, 74, 0.45); }
+html[data-theme="brasa"] tbody tr:hover { background: rgba(240, 132, 74, 0.06); }
+.tmPrev[data-theme="brasa"] { background: radial-gradient(60% 70% at 0% 100%, rgba(226, 116, 58, 0.5), transparent 70%), radial-gradient(60% 70% at 100% 100%, rgba(226, 116, 58, 0.4), transparent 70%), #070a16; border-radius: 12px; }
+.tmPrev[data-theme="brasa"] .tmPSide { background: rgba(24, 23, 27, 0.9); }
+@keyframes fadeSlideUp { 0% { opacity: 0; transform: translateY(14px); } 100% { opacity: 1; transform: translateY(0); } }
+@keyframes fadeIn { 0% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes scaleIn { 0% { opacity: 0; transform: scale(0.96); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes reveal { 0% { opacity: 0; transform: translateY(-3px) scale(0.96); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+.reveal { animation: reveal 0.32s var(--easing) both; }
+/* ── PAINEL DETALHADO (v3.11.0) ─────────────────────────────────────────────
+   Menu Tema → Visualização: "Simplificada" (só a tabela) ou "Detalhada"
+   (indicadores + gráficos SVG acima da tabela). Gráficos 100% locais, sem
+   biblioteca externa; cores = paleta --dsh-1..6 de cada tema. */
+:root, [data-theme="ultra-dark"] { --dsh-1: #0ea5e9; --dsh-2: #22c55e; --dsh-3: #f59e0b; --dsh-4: #a855f7; --dsh-5: #f43f5e; --dsh-6: #14b8a6; }
+[data-theme="light"]     { --dsh-1: #2563eb; --dsh-2: #16a34a; --dsh-3: #d97706; --dsh-4: #7c3aed; --dsh-5: #dc2626; --dsh-6: #0d9488; }
+[data-theme="hud"]       { --dsh-1: #22d3ee; --dsh-2: #38bdf8; --dsh-3: #a5f3fc; --dsh-4: #0ea5e9; --dsh-5: #67e8f9; --dsh-6: #7dd3fc; }
+[data-theme="indigo"]    { --dsh-1: #22d3ee; --dsh-2: #2dd4bf; --dsh-3: #60a5fa; --dsh-4: #a78bfa; --dsh-5: #f472b6; --dsh-6: #34d399; }
+[data-theme="executivo"] { --dsh-1: #f97316; --dsh-2: #3b82f6; --dsh-3: #22d3ee; --dsh-4: #f59e0b; --dsh-5: #94a3b8; --dsh-6: #22c55e; }
+[data-theme="ambar"]     { --dsh-1: #f29462; --dsh-2: #fbbf24; --dsh-3: #fb7185; --dsh-4: #d6c4b5; --dsh-5: #fdba74; --dsh-6: #a3e635; }
+[data-theme="brasa"]     { --dsh-1: #f0844a; --dsh-2: #f7d2b4; --dsh-3: #6b7080; --dsh-4: #fbbf24; --dsh-5: #a1a1aa; --dsh-6: #4ade80; }
+.dash { display: none; }
+html[data-vis="detalhada"] .content { overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+html[data-vis="detalhada"] .dash { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; flex: none; }
+/* v3.21.1: a lista ocupa o resto da tela até o rodapé (antes sobrava faixa vazia embaixo,
+   principalmente com o texto reduzido — o zoom também encolhia o 78vh). A base continua
+   78% da tela para rolar dentro da lista quando o painel de gráficos está aberto. */
+html[data-vis="detalhada"] .tableWrap { height: auto; flex: 1 0 min(calc(78vh / var(--zoom-pc, 1)), 900px); min-height: 420px; }
+/* Painel minimizado por inteiro ("Restaurar painel"): a lista ocupa exatamente o espaço que
+   sobra, sem rolagem extra da página (mínimo 420px em telas muito baixas). */
+@media (min-width: 681px) { html[data-vis="detalhada"] .content:has(.dshTopoBtn[data-acao="restaurar-tudo"]) .tableWrap { flex: 1 1 0; } }
+.dshCard { min-width: 0; background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; position: relative; overflow: hidden; }
+.dshKpi { grid-column: span 1; min-height: 112px; }
+.dshW2 { grid-column: span 2; } .dshW3 { grid-column: span 3; } .dshW4 { grid-column: span 4; } .dshW6 { grid-column: span 6; }
+.dshTit { font-size:12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.dshTit .dshExtra { font-size:12px; font-weight: 700; letter-spacing: 0.02em; text-transform: none; color: var(--accent); white-space: nowrap; }
+.dshVal { font-size: clamp(15px, 1.25vw, 22px); font-weight: 800; color: var(--text-main); font-family: 'JetBrains Mono', Consolas, monospace; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dshSub { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dshSub b { color: var(--text-main); font-weight: 700; }
+.dshKpiLin { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.dshKpiLin > div { min-width: 0; }
+.dshRing { flex: none; }
+.dshRing .dshRingTxt { font: 800 11px 'Inter', sans-serif; fill: var(--text-main); }
+.dshKpiLin .dshSub { white-space: normal; line-height: 1.35; }
+.dshSpark { width: 100%; height: 34px; display: block; margin-top: auto; }
+.dshSvg { width: 100%; height: auto; display: block; overflow: visible; }
+.dshSvg text { font-family: 'Inter', sans-serif; font-size: 10px; fill: var(--text-muted); }
+.dshSvg .dshGrade { stroke: var(--line-soft); stroke-width: 1; }
+.dshSvg [data-tip] { cursor: pointer; }
+.dshPico rect { fill: var(--accent); } .dshPico text { fill: var(--on-accent); font-weight: 800; }
+.dshLeg { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.dshLegIt { display: grid; grid-template-columns: 10px minmax(56px, 1fr) auto auto; gap: 8px; align-items: center; font-size: 12px; color: var(--text-main); cursor: default; }
+.dshLegIt[data-tipo] { cursor: pointer; }
+.dshLegIt .dshDot { width: 10px; height: 10px; border-radius: 50%; }
+.dshLegIt .dshNome { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dshLegIt .dshV { font-family: 'JetBrains Mono', Consolas, monospace; font-weight: 700; white-space: nowrap; }
+.dshLegIt .dshP { color: var(--text-muted); font-weight: 700; width: 38px; text-align: right; }
+.dshRosca { display: flex; align-items: center; justify-content: center; gap: 14px 16px; min-width: 0; flex-wrap: wrap; }
+.dshRosca svg { flex: none; width: 128px; height: 128px; }
+.dshRosca .dshLeg { flex: 1 1 200px; }
+.dshRosca .dshRoscaV { font: 800 13px 'JetBrains Mono', Consolas, monospace; fill: var(--text-main); }
+.dshRosca .dshRoscaS { font: 700 9px 'Inter', sans-serif; fill: var(--text-muted); letter-spacing: 0.08em; }
+.dshBarras { display: flex; flex-direction: column; gap: 9px; }
+.dshBarra { display: grid; grid-template-columns: minmax(70px, 34%) minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 12px; }
+.dshBarra.dshClic { cursor: pointer; }
+.dshBarra .dshNome { color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dshBarra .dshTrilho { height: 10px; border-radius: 99px; background: var(--line-soft); overflow: hidden; }
+.dshBarra .dshEnch { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--dsh-2)); transform-origin: left; }
+.dshBarra .dshV { font-family: 'JetBrains Mono', Consolas, monospace; font-weight: 700; color: var(--text-main); white-space: nowrap; text-align: right; min-width: 92px; }
+.dshBarra .dshV small { color: var(--text-muted); font-weight: 600; margin-left: 4px; }
+.dshBarra.dshSel .dshNome { color: var(--accent); font-weight: 700; }
+.dshTopo { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 30px; }
+.dshTopoTit { font-size:12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); margin-right: auto; }
+.dshTopoInfo { font-size:12px; color: var(--text-muted); }
+.dshTopoBtn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; font: inherit; font-size: 12px; font-weight: 600; color: var(--text-main); background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer; }
+.dshTopoBtn:hover { border-color: var(--accent); color: var(--accent); }
+.dshMinBtn { margin-left: auto; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; color: var(--text-muted); background: transparent; border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
+.dshMinBtn:hover { color: var(--accent); border-color: var(--accent); }
+.dshTit { align-items: center; }
+.dshTit .dshExtra { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dshTit .dshExtra + .dshMinBtn { margin-left: 8px; }
+.dshCard.dshMin { min-height: 0; padding-top: 10px; padding-bottom: 10px; align-self: start; }
+.dshCard.dshMin > :not(.dshTit) { display: none !important; }
+.dash.dshTudoMin > .dshCard { display: none; }
+.dshVazio { font-size: 12px; color: var(--text-muted); padding: 18px 0; text-align: center; }
+@keyframes dshCresceY { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes dshCresceX { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes dshSurge { from { opacity: 0; } to { opacity: 1; } }
+.dash.dshAnim .dshCol { transform-box: fill-box; transform-origin: bottom; animation: dshCresceY 0.7s var(--easing) both; }
+.dash.dshAnim .dshEnch { animation: dshCresceX 0.7s var(--easing) both; }
+.dash.dshAnim .dshArea, .dash.dshAnim .dshLinha, .dash.dshAnim .dshArco { animation: dshSurge 0.8s var(--easing) both; }
+.hudAneisLin { display: flex; justify-content: space-around; align-items: flex-start; gap: 10px; flex-wrap: wrap; padding: 6px 0 2px; }
+.hudAnelIt { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 96px; cursor: default; }
+.hudAnelIt[data-tipo] { cursor: pointer; }
+.hudAnel .hudAnelTxt { font: 300 17px 'Inter', sans-serif; fill: #e6f6ff; }
+.hudAnelNome { font-size: 14px; font-weight: 300; color: var(--accent); letter-spacing: 0.02em; }
+.hudAnelV { font-size: 12px; color: var(--text-muted); font-family: 'JetBrains Mono', Consolas, monospace; max-width: 130px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hudGrande { font: 300 30px 'Inter', sans-serif; color: #e6f6ff; letter-spacing: 0.01em; text-shadow: 0 0 14px rgba(34, 211, 238, 0.35); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hudLinhaTxt { font-size: 12px; color: var(--text-muted); } .hudLinhaTxt b { color: #e6f6ff; font-weight: 600; }
+.dshSvg .hudMini { font-size: 9px; fill: rgba(219, 234, 254, 0.6); } .dshSvg .hudEixo { font-size: 11px; fill: #dbeafe; }
+.hudTab { display: flex; flex-direction: column; border: 1px solid rgba(219, 234, 254, 0.3); }
+.hudTabLin { display: grid; grid-template-columns: 52px 1fr auto; gap: 8px; padding: 9px 12px; font-size: 12px; color: #dbeafe; align-items: center; }
+.hudTabLin:nth-child(odd) { background: rgba(56, 120, 160, 0.28); }
+.hudTabLin b { font-weight: 300; color: rgba(186, 230, 253, 0.85); font-family: 'JetBrains Mono', Consolas, monospace; }
+.hudVends { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 14px 10px; }
+.hudVend.dshBarra { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 104px; grid-template-columns: none; }
+.hudCaixa { border: 1px solid rgba(219, 234, 254, 0.75); padding: 2px 8px; font: 300 15px 'Inter', sans-serif; color: #e6f6ff; }
+.hudVend .hudAnel .hudAnelTxt { font-size: 14px; }
+.hudVendNome { font-size: 13px; font-weight: 300; color: var(--accent); max-width: 130px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hudVendV { font-size:12px; color: var(--text-muted); font-family: 'JetBrains Mono', Consolas, monospace; }
+.hudVend.dshSel .hudVendNome { font-weight: 700; text-decoration: underline; }
+html[data-theme="hud"] .dshCard { background: linear-gradient(180deg, rgba(14, 34, 58, 0.78), rgba(6, 15, 28, 0.9)); border-color: rgba(56, 189, 248, 0.38); }
+html[data-theme="hud"] .dshTit { color: var(--accent); }
+html[data-theme="hud"] .dshCard::before { content: ""; position: absolute; top: -1px; left: -1px; width: 14px; height: 14px; border: solid var(--accent); border-width: 2px 0 0 2px; opacity: 0.85; }
+html[data-theme="indigo"] .dshCard { background: linear-gradient(180deg, #2a2880 0%, #23216d 100%); border-color: rgba(170, 176, 255, 0.14); }
+html[data-theme="executivo"] .dshTit { color: #c4ccd8; }
+html[data-theme="ambar"] .dshCard { background: linear-gradient(155deg, rgba(255, 170, 120, 0.12) 0%, rgba(34, 25, 20, 0.88) 38%, rgba(18, 13, 10, 0.94) 100%); border-color: rgba(255, 180, 140, 0.2); }
+/* Brasa Noturna no painel: cards de indicador com brasa no canto, gráficos com brilho
+   (o brilho usa filtro — fica de fora no modo Leve). */
+html[data-theme="brasa"] .dshCard { background: linear-gradient(165deg, #222125 0%, #161518 58%, #22170f 100%); border-color: rgba(255, 255, 255, 0.12); }
+html[data-theme="brasa"] .dshKpi { background: radial-gradient(85% 75% at 100% 100%, rgba(232, 120, 60, 0.34), transparent 62%), linear-gradient(160deg, #252428 0%, #161518 62%); }
+html[data-theme="brasa"] .dshTit { color: #e7e3e0; font-weight: 600; }
+html[data-theme="brasa"] .dshSvg rect.dshCol { fill: rgba(240, 132, 74, 0.2); fill-opacity: 1; stroke: var(--accent); stroke-opacity: 0.9; stroke-width: 1.2; }
+html[data-theme="brasa"] .dshPico rect { fill: rgba(22, 21, 25, 0.94); stroke: rgba(255, 255, 255, 0.55); stroke-width: 1; }
+html[data-theme="brasa"] .dshPico text { fill: #f4f1ee; }
+html[data-theme="brasa"] .dshBarra .dshEnch { background: linear-gradient(90deg, #c2582a, var(--accent) 60%, #ffb27d); }
+html[data-theme="brasa"]:not([data-perf="leve"]) .dshLinha, html[data-theme="brasa"]:not([data-perf="leve"]) .dshArco[stroke="var(--accent)"], html[data-theme="brasa"]:not([data-perf="leve"]) .dshArco[stroke="var(--dsh-1)"] { filter: drop-shadow(0 0 5px rgba(240, 132, 74, 0.55)); }
+html[data-theme="brasa"]:not([data-perf="leve"]) .dshSvg rect.dshCol { filter: drop-shadow(0 0 6px rgba(240, 132, 74, 0.45)); }
+html[data-theme="brasa"]:not([data-perf="leve"]) .dshBarra .dshEnch { box-shadow: 0 0 10px rgba(240, 132, 74, 0.45); }
+@media (max-width: 1280px) { html[data-vis="detalhada"] .dash { grid-template-columns: repeat(3, minmax(0, 1fr)); } .dshW4, .dshW6 { grid-column: span 3; } .dshW2 { grid-column: span 3; } }
+@media (max-width: 760px) { html[data-vis="detalhada"] .dash { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .dshW2, .dshW3, .dshW4, .dshW6 { grid-column: span 2; } .dshVal { font-size: 18px; } .dshRosca svg { width: 120px; height: 120px; } }
+/* SAÍDAS (v3.20.0) — só no modo Completo. Janelas: a caixa encolhe e esmaece (no
+   celular, desce) enquanto o fundo escurecido some. Lista de vendas e painel: na troca
+   (filtro, limpar, minimizar, visualização) o conteúdo antigo desliza e esmaece pela
+   transição nativa do navegador (_movTransicao); o resto da tela não se mexe. */
+@keyframes movSaiJanela { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(8px) scale(0.94); } }
+@keyframes movSaiBaixo { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(48px); } }
+@keyframes movVtSai { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(10px) scale(0.99); } }
+@keyframes movVtEntra { from { opacity: 0; } to { opacity: 1; } }
+html[data-perf="completo"] .ov:not(.on) .modal { animation: movSaiJanela 0.24s var(--easing) forwards; }
+html[data-perf="completo"] .ov { transition: opacity 0.26s var(--easing) 0.04s, visibility 0s linear 0.3s; }
+html[data-perf="completo"] .ov.on { transition: opacity 0.22s var(--easing), visibility 0s linear 0s; }
+@media (max-width: 680px) { html[data-perf="completo"] .ov.sheet:not(.on) .modal { animation: movSaiBaixo 0.26s var(--easing) forwards; } }
+html[data-perf="completo"] table, html[data-perf="completo"] #cards { view-transition-name: lista; }
+html[data-perf="completo"] #dash { view-transition-name: painel; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+::view-transition-group(lista), ::view-transition-group(painel) { animation-duration: 0.3s; animation-timing-function: var(--easing, ease); }
+::view-transition-old(lista), ::view-transition-old(painel) { animation: movVtSai 0.22s var(--easing, ease) both; }
+::view-transition-new(lista), ::view-transition-new(painel) { animation: movVtEntra 0.28s var(--easing, ease) 0.08s both; }
+/* Recarregamento automático (v3.19.0): a tela nova aparece direto, sem animações nem
+   transições de entrada (o atributo sai ~1,5 s depois; daí em diante tudo anima normal). */
+html[data-recarga] *, html[data-recarga] *::before, html[data-recarga] *::after { animation: none !important; transition: none !important; }
+/* ── MOVIMENTO (v3.12.0) — só no modo de desempenho "Completo" ─────────────
+   Entrada da página em cascata, linhas da tabela e vendedores surgindo um a
+   um, painéis do modo detalhado subindo, gráficos se desenhando, números
+   contando, efeito de toque (ondinha) nos botões, troca de tema suave e
+   micro-interações com mola. Tudo com transform/opacity (baratos para a
+   placa de vídeo). No modo Leve nada disso existe. */
+@keyframes movDesce { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+@keyframes movDaEsq { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+@keyframes movSobe { from { opacity: 0; transform: translateY(16px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes movLinha { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+@keyframes movPop { 0% { opacity: 0; transform: scale(0.9); } 60% { opacity: 1; transform: scale(1.03); } 100% { opacity: 1; transform: none; } }
+@keyframes movOnda { from { transform: translate(-50%, -50%) scale(0); opacity: 0.45; } to { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
+@keyframes movBrilho { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+@keyframes dshDesenha { from { stroke-dasharray: 0 2000; } }
+@keyframes dshRevela { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes dshAnelGira { from { stroke-dasharray: 0 2000; } }
+html[data-perf="completo"] {
+  --mola: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+/* Entrada da página */
+html[data-perf="completo"] .top { animation: movDesce 0.55s var(--easing) backwards; }
+html[data-perf="completo"] .top .badge { animation: movPop 0.5s var(--easing) backwards; }
+html[data-perf="completo"] .top .badge:nth-child(2) { animation-delay: 0.05s; }
+html[data-perf="completo"] .top .badge:nth-child(3) { animation-delay: 0.1s; }
+html[data-perf="completo"] .top .badge:nth-child(4) { animation-delay: 0.15s; }
+html[data-perf="completo"] .top .right > * { animation: movSobe 0.5s var(--easing) backwards; }
+html[data-perf="completo"] .top .right > *:nth-child(2) { animation-delay: 0.04s; }
+html[data-perf="completo"] .top .right > *:nth-child(3) { animation-delay: 0.08s; }
+html[data-perf="completo"] .top .right > *:nth-child(4) { animation-delay: 0.12s; }
+html[data-perf="completo"] .top .right > *:nth-child(5) { animation-delay: 0.16s; }
+html[data-perf="completo"] .top .right > *:nth-child(6) { animation-delay: 0.2s; }
+html[data-perf="completo"] .top .right > *:nth-child(n+7) { animation-delay: 0.24s; }
+html[data-perf="completo"] .sidebar { animation: movDaEsq 0.6s var(--easing) 0.08s backwards; }
+html[data-perf="completo"] .tableWrap { animation: movSobe 0.6s var(--easing) 0.12s backwards; }
+/* Vendedores e linhas surgindo em cascata (as 20 primeiras; o resto aparece direto) */
+html[data-perf="completo"] .list .item { animation: movLinha 0.45s var(--easing) backwards; }
+html[data-perf="completo"] tbody tr, html[data-perf="completo"] .cards .cardRow { animation: movLinha 0.42s var(--easing) backwards; }
+html[data-perf="completo"] :is(.list .item, tbody tr, .cards .cardRow):nth-child(2) { animation-delay: 0.02s; }
+html[data-perf="completo"] :is(.list .item, tbody tr, .cards .cardRow):nth-child(3) { animation-delay: 0.04s; }
+html[data-perf="completo"] :is(.list .item, tbody tr, .cards .cardRow):nth-child(4) { animation-delay: 0.06s; }
+html[data-perf="completo"] :is(.list .item, tbody tr, .cards .cardRow):nth-child(5) { animation-delay: 0.08s; }
+html[data-perf="completo"] :is(.list .item, tbody tr, .cards .cardRow):nth-child(6) { animation-delay: 0.1s; }
+html[data-perf="completo"] :is(.list .item, tbody tr, .cards .cardRow):nth-child(7) { animation-delay: 0.12s; }
+html[data-perf="completo"] :is(.list .item, tbody tr, .cards .cardRow):nth-child(8) { animation-delay: 0.14s; }
+html[data-perf="completo"] :is(.list .item, tbody tr, .cards .cardRow):nth-child(9) { animation-delay: 0.16s; }
+html[data-perf="completo"] :is(.list .item, tbody tr, .cards .cardRow):nth-child(10) { animation-delay: 0.18s; }
+html[data-perf="completo"] :is(.list .item, tbody tr, .cards .cardRow):nth-child(11) { animation-delay: 0.2s; }
+html[data-perf="completo"] :is(.list .item, tbody tr, .cards .cardRow):nth-child(12) { animation-delay: 0.22s; }
+html[data-perf="completo"] :is(.list .item, tbody tr, .cards .cardRow):nth-child(13) { animation-delay: 0.24s; }
+html[data-perf="completo"] :is(.list .item, tbody tr, .cards .cardRow):nth-child(14) { animation-delay: 0.26s; }
+html[data-perf="completo"] :is(.list .item, tbody tr, .cards .cardRow):nth-child(15) { animation-delay: 0.28s; }
+html[data-perf="completo"] :is(.list .item, tbody tr, .cards .cardRow):nth-child(n+16) { animation-delay: 0.3s; }
+html[data-perf="completo"] :is(tbody tr, .cards .cardRow):nth-child(n+40) { animation: none; }
+/* Micro-interações com mola */
+html[data-perf="completo"] .btn, html[data-perf="completo"] .badge, html[data-perf="completo"] .tdItemChip, html[data-perf="completo"] .item, html[data-perf="completo"] .tmCard, html[data-perf="completo"] .tmPerfOp, html[data-perf="completo"] .dshMinBtn, html[data-perf="completo"] .dshTopoBtn {
+  transition: background 0.25s var(--easing), border-color 0.25s var(--easing), color 0.25s var(--easing), box-shadow 0.3s var(--easing), transform 0.35s var(--mola);
+}
+html[data-perf="completo"] .btn:active, html[data-perf="completo"] .tmPerfOp:active, html[data-perf="completo"] .dshTopoBtn:active { transform: scale(0.95); transition-duration: 0.08s; }
+html[data-perf="completo"] .item:hover { transform: translateX(4px); }
+html[data-perf="completo"] .item.sel { animation: movBrilho 0.7s var(--easing) 1; }
+html[data-perf="completo"] .tdItemChip:hover { transform: translateY(-1px) scale(1.02); }
+html[data-perf="completo"] .tmCard:hover { transform: translateY(-3px); }
+html[data-perf="completo"] .radioBusca .radio { transition: background 0.3s var(--easing), color 0.3s var(--easing), box-shadow 0.3s var(--easing), transform 0.35s var(--mola); }
+html[data-perf="completo"] .radioBusca .radio:has(input:checked) { animation: movPop 0.4s var(--easing) 1; }
+/* Onda de toque (criada pelo JS em botões/opções) */
+.movOnda { position: absolute; border-radius: 50%; pointer-events: none; background: currentColor; width: 240%; aspect-ratio: 1; animation: movOnda 0.6s var(--easing) forwards; }
+html[data-perf="completo"] :is(.btn, .tmPerfOp, .dshTopoBtn, .radioBusca .radio, .item) { position: relative; overflow: hidden; }
+/* Modais: entrada com mola e fundo com fade */
+html[data-perf="completo"] .ov.on .modal { animation: movPop 0.42s var(--easing) forwards; }
+html[data-perf="completo"] .tmMenu { transition: opacity 0.22s var(--easing), transform 0.35s var(--mola), visibility 0s linear 0.22s; }
+/* Painel detalhado: cartões sobem em cascata, gráficos se desenham */
+html[data-perf="completo"] .dash.dshAnim > .dshCard { animation: movSobe 0.55s var(--easing) backwards; }
+html[data-perf="completo"] .dash.dshAnim > .dshCard:nth-child(3) { animation-delay: 0.04s; }
+html[data-perf="completo"] .dash.dshAnim > .dshCard:nth-child(4) { animation-delay: 0.08s; }
+html[data-perf="completo"] .dash.dshAnim > .dshCard:nth-child(5) { animation-delay: 0.12s; }
+html[data-perf="completo"] .dash.dshAnim > .dshCard:nth-child(6) { animation-delay: 0.16s; }
+html[data-perf="completo"] .dash.dshAnim > .dshCard:nth-child(7) { animation-delay: 0.2s; }
+html[data-perf="completo"] .dash.dshAnim > .dshCard:nth-child(n+8) { animation-delay: 0.26s; }
+html[data-perf="completo"] .dash.dshAnim .dshArco { animation: dshDesenha 1.1s var(--easing) 0.25s backwards; }
+html[data-perf="completo"] .dash.dshAnim .dshLinha { animation: dshRevela 1.3s var(--easing) 0.3s backwards; }
+html[data-perf="completo"] .dash.dshAnim .dshArea { animation: dshRevela 1.3s var(--easing) 0.3s backwards; }
+html[data-perf="completo"] .dash.dshAnim .dshCol { animation-duration: 0.8s; animation-timing-function: var(--mola); }
+html[data-perf="completo"] .dshCard { transition: transform 0.35s var(--mola), box-shadow 0.3s var(--easing), border-color 0.3s var(--easing); }
+html[data-perf="completo"] .dshCard:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); border-color: var(--border-focus); }
+html[data-perf="completo"] .dshSvg circle[data-tip], html[data-perf="completo"] .dshSvg rect[data-tip] { transition: transform 0.25s var(--mola), opacity 0.2s; transform-box: fill-box; transform-origin: center; }
+html[data-perf="completo"] .dshSvg circle[data-tip]:hover { transform: scale(1.6); }
+html[data-perf="completo"] .dshSvg rect.dshCol:hover { opacity: 0.75; }
+html[data-perf="completo"] .dshRosca .dshArco { transition: stroke-width 0.25s var(--mola); }
+html[data-perf="completo"] .dshRosca .dshArco:hover { stroke-width: 24; }
+html[data-perf="completo"] .dshBarra .dshEnch { transition: filter 0.2s; }
+html[data-perf="completo"] .dshBarra:hover .dshEnch { filter: brightness(1.25); }
+/* Troca de tema suave (classe ligada por ~0,6 s pelo JS) */
+html.movTema, html.movTema *, html.movTema *::before, html.movTema *::after {
+  transition: background-color 0.55s var(--easing), color 0.55s var(--easing), border-color 0.55s var(--easing), fill 0.55s var(--easing), stroke 0.55s var(--easing), box-shadow 0.55s var(--easing) !important;
+}
+/* MODO LEVE (v3.10.0) — aparelhos fracos (automático) ou escolhido no menu Tema.
+   Mantém o visual do tema, mas tira o que pesa para GPU/CPU fracas: animações de
+   entrada, desfoque (backdrop-filter — o efeito mais caro de compor), sombras
+   grandes, brilho de texto e fundo "fixed" (repintado a cada rolagem). Transições
+   ficam curtíssimas (80 ms) em vez de sumirem: resposta visual sem custo. */
+html[data-perf="leve"] {
+  --shadow-sm: none; --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.22); --shadow-lg: 0 6px 16px rgba(0, 0, 0, 0.3);
+  --top-blur: none;
+}
+html[data-perf="leve"] *, html[data-perf="leve"] *::before, html[data-perf="leve"] *::after {
+  animation-duration: 0.001ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+  transition-duration: 0.08s !important; transition-delay: 0s !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  text-shadow: none !important; scroll-behavior: auto !important; will-change: auto !important;
+}
+html[data-perf="leve"], html[data-perf="leve"] body { background-attachment: scroll !important; }
+html[data-perf="leve"] .badge:hover, html[data-perf="leve"] .btn:hover, html[data-perf="leve"] .btn:active { transform: none !important; }
+html[data-perf="leve"] .ov { background: rgba(0, 0, 0, 0.72); }
+/* PERFORMANCE FIX (ajuste solicitado — foco em computadores mais fracos):
+   respeita a preferência de "reduzir movimento" do sistema operacional
+   (Configurações > Acessibilidade no Windows) — quem já configurou isso,
+   geralmente por hardware limitado ou sensibilidade a movimento, passa a
+   ver transições/animações praticamente instantâneas em vez de suprimidas
+   à força (roda muito rápido em vez de "nada" — evita saltos visuais
+   abruptos que a remoção total causaria). Rede de segurança adicional aos
+   ajustes de blur/propriedades acima; não muda nada para quem não ativou
+   essa preferência. */
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-perf-pref="completo"]) *, html:not([data-perf-pref="completo"]) *::before, html:not([data-perf-pref="completo"]) *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; margin: 0; background: var(--bg-app); color: var(--text-main); font-family: 'Inter', sans-serif; overflow: hidden; -webkit-font-smoothing: antialiased; }
+.mono { font-family: 'JetBrains Mono', Consolas, monospace; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 10px; border: 2px solid var(--bg-app); }
+::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
+.app { height: 100%; max-height: 100vh; display: grid; grid-template-rows: auto 1fr; grid-template-columns: minmax(0, 1fr); overflow: hidden; animation: fadeIn 0.28s var(--easing); }
+.top { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 16px; padding: 16px 28px; background: var(--top-bg); backdrop-filter: var(--top-blur); border-bottom: 1px solid var(--border); z-index: 50; box-shadow: var(--shadow-sm); }
+/* AJUSTE SOLICITADO: "overflow: hidden" removido daqui. Estava cortando
+   conteudo que ultrapassasse a largura da barra superior (o filtro de
+   vendedor com nome longo, badges, etc.) em vez de deixar transbordar.
+   "min-width: 0" foi MANTIDO de proposito: e' o que permite que os filhos
+   flex encolham abaixo do proprio conteudo, entao os elementos que tem
+   text-overflow:ellipsis proprio (.vendTxt, por exemplo) continuam
+   truncando com "..." normalmente — sem ele, o ellipsis daqueles filhos
+   pararia de funcionar. */
+.top .left { display: flex; flex-wrap: nowrap; gap: 14px; align-items: center; justify-content: space-between; min-width: 0; }
+.badges { display: flex; gap: 10px; align-items: center; flex-wrap: nowrap; }
+.top.badgesCompactos .badge { font-size:12px; letter-spacing: 0.02em; padding: 5px 9px; }
+/* GARANTIA (v3.8.7): nunca estoura — sem espaço, os badges descem de linha e o
+   total, sozinho na linha e ainda maior que ela, quebra o próprio texto. */
+.top .badges { flex-wrap: wrap; min-width: 0; flex: 1 1 auto; justify-content: flex-end; row-gap: 6px; }
+.top #bDiaBrk { white-space: normal; flex-wrap: wrap; max-width: 100%; min-width: 0; line-height: 1.5; }
+.top #bDiaBrk > span { white-space: nowrap; }
+.top #bDiaBrk #tDiaBrkMini { white-space: normal; }
+.top #bDiaBrk #tDiaBrkMini > span { white-space: nowrap; }
+.radio span { white-space: nowrap; }
+.badge { display: inline-flex; align-items: center; font-size:12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); background: var(--bg-panel); border: 1px solid var(--border); padding: 6px 12px; border-radius: 99px; white-space: nowrap; transition: var(--transition); box-shadow: var(--shadow-sm); }
+.badge:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+.badgeHora { background: transparent; border-color: transparent; box-shadow: none; }
+.top .right { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; row-gap: 10px; }
+/* vendBtn trunca o nome do vendedor — nunca força a topbar a crescer */
+.vendBtn { display: none; max-width: 260px; min-width: 0; }
+.vendIcon { flex-shrink: 0; display: flex; align-items: center; }
+.vendTxt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.input { flex: 1 1 auto; background: var(--bg-panel); border: 1px solid var(--border); color: var(--text-main); padding: 10px 16px; font-size: 13px; border-radius: var(--radius-md); outline: none; transition: var(--transition-fast); width: 100%; }
+.input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+/* Wrapper do campo de busca com X interno */
+.inputWrap { position: relative; flex: 1 1 160px; display: flex; align-items: center; min-width: min(160px, 100%); }
+.inputWrap .input { padding-right: 36px; }
+.inputWrap #limpar {
+  /* v3.30.1: centralizado sem transform (top/bottom 0 + margin auto). Com
+     translateY(-50%), a regra do modo Leve ".btn:hover { transform: none !important }"
+     e o ":active" do modo Completo faziam o X cair sobre a borda do campo. */
+  position: absolute; right: 6px; top: 0; bottom: 0; margin: auto 0; transform: none !important;
+  width: 24px; height: 24px; padding: 0; border: none; border-radius: 50%;
+  background: transparent; box-shadow: none; font-size: 13px; font-weight: 700;
+  color: var(--text-muted); opacity: 0; pointer-events: none;
+  transition: opacity 0.15s, color 0.15s, background 0.15s;
+  display: flex; align-items: center; justify-content: center;
+}
+.inputWrap #limpar:hover, .inputWrap #limpar:active { background: var(--bg-hover); color: var(--text-main); transform: none !important; box-shadow: none; }
+.inputWrap #limpar.visivel { opacity: 1; pointer-events: auto; }
+.radioBusca { display: flex; align-items: center; gap: 6px; background: var(--bg-panel); padding: 4px; border-radius: 99px; border: 1px solid var(--border); }
+.radioBusca .radio { user-select: none; display: inline-flex; align-items: center; padding: 6px 16px; border-radius: 99px; background: transparent; cursor: pointer; transition: var(--transition-fast); margin: 0; }
+.radioBusca .radio input { display: none; }
+.radioBusca .radio span { font-size: 12px; font-weight: 600; color: var(--text-muted); transition: var(--transition-fast); }
+.radioBusca .radio:hover:not(:has(input:checked)) { background: var(--bg-hover); }
+.radioBusca .radio:has(input:checked) { background: var(--bg-hover); box-shadow: var(--shadow-sm); }
+.radioBusca .radio:has(input:checked) span { color: var(--text-main); }
+.btn { cursor: pointer; background: var(--bg-panel); border: 1px solid var(--border); color: var(--text-main); font-weight: 500; font-size: 13px; padding: 0 18px; border-radius: var(--radius-md); height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: var(--transition-fast); white-space: nowrap; box-shadow: var(--shadow-sm); }
+.btn:hover { background: var(--bg-hover); border-color: var(--text-muted); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.btn:active { transform: translateY(0); }
+.btnIcon { padding: 0; width: 38px; font-size: 16px; flex-shrink: 0; }
+/* Botões com ícone SVG + texto */
+.btnLabel { gap: 7px; padding: 0 14px; font-size: 12px; font-weight: 600; }
+.btnLabel svg { flex-shrink: 0; }
+.btnProibidos { display: none; } .badgeGeradoMobile { display: none; }
+.main { min-height: 0; display: grid; grid-template-columns: 280px minmax(0, 1fr); }
+.sidebar { min-height: 0; border-right: 1px solid var(--border); padding: 24px 20px; display: flex; flex-direction: column; background: var(--bg-app); }
+.sb-head { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; margin-bottom: 12px; }
+.sb-title { font-size:12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); font-weight: 700; }
+.list { min-height: 0; overflow-y: auto; flex: 1 1 50%; padding-right: 4px; margin-bottom: 20px; }
+.item { display: flex; align-items: center; justify-content: space-between; padding: 5px; background: transparent; border-radius: var(--radius-md); margin-bottom: 5px; cursor: pointer; border: 1px solid transparent; transition: var(--transition); }
+.item:hover { background: var(--bg-panel); border-color: var(--border); }
+.item.sel { background: var(--bg-panel); border-color: var(--border-focus); box-shadow: var(--shadow-md); }
+.item .nome { font-weight: 500; font-size: 13px; color: var(--text-muted); transition: var(--transition-fast); }
+.item.sel .nome, .item:hover .nome { color: var(--text-main); font-weight: 600; }
+.item .meta { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.item .qtd { font-size:12px; color: var(--text-muted); }
+.item .tot { font-size: 13px; font-weight: 600; color: var(--text-main); font-family: 'JetBrains Mono', monospace; }
+.sbResumo { display: flex; flex-direction: column; flex: 0 100 50%; min-height: 0; border-top: 1px solid var(--border); padding-top: 20px; }
+.sbResumoBody { overflow-y: auto; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin-left: -12px; }
+.rv { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: transparent; border-radius: var(--radius-md); transition: var(--transition-fast); }
+.rv:hover { background: var(--bg-panel); box-shadow: var(--shadow-sm); }
+.rv .n { font-size: 13px; font-weight: 500; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 65%; }
+.rv .v { font-size: 13px; font-weight: 600; color: var(--text-main); font-family: 'JetBrains Mono', Consolas, monospace; }
+.content { min-height: 0; padding: 20px; background: var(--bg-app); }
+.tableWrap { height: 100%; display: flex; flex-direction: column; background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); overflow: hidden; }
+.tableTop { display: flex; flex-direction: column; gap: 6px; padding: 19px 23px; border-bottom: 1px solid var(--border); background: var(--bg-panel); }
+.tableTitle { font-size: 20px; font-weight: 700; color: var(--text-main); letter-spacing: -0.02em; }
+.count { font-size: 13px; color: var(--text-muted); font-weight: 500; margin: 7px 4px; }
+.btns { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; padding-top: 6px; }
+/* Sem espaço para todos, os botões mantêm o tamanho e a fileira rola (antes eles encolhiam e cortavam o texto). */
+.btns > .btn { flex: none; white-space: nowrap; }
+.mBtns > .btn { justify-content: center; box-sizing: border-box; max-width: 100%; }
+.itensMiniHead { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 10px; margin: 0 0 10px 0; padding-bottom: 8px; border-bottom: 1px dashed var(--border-focus); font-size:12px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em; color: var(--text-muted); }
+.itensMiniHead .sub { font-size:12px; color: var(--text-main); background: var(--bg-panel); padding: 3px 8px; border-radius: 99px; border: 1px solid var(--border-focus); font-weight: 600; letter-spacing: 1px; text-transform: none; }
+.itensChips { display: flex; flex-wrap: wrap; gap: 6px; flex-direction: column; }
+.itensChip { display: inline-flex; align-items: center; background: var(--chip-bg); border: 1px solid var(--border-focus); padding: 4px 10px 4px 4px; border-radius: 99px; font-size: 12px; font-weight: 500; color: var(--text-muted); transition: var(--transition-fast); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cardRow:hover .itensChip, .kv:hover .itensChip { border-color: var(--text-muted); color: var(--text-main); background: var(--chip-bg-hover); }
+.itensQtd { color: #fff; background: color-mix(in srgb, var(--accent) 72%, #000); margin-right: 6px; padding: 2px 6px; border-radius: 99px; font-size: 12px; font-weight: 700; font-family: 'JetBrains Mono', Consolas, monospace; box-shadow: var(--shadow-sm); letter-spacing: 1px; }
+span#vendTopTxt {
+	margin-top: 2.5px;
+    /*max-width: 52px;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;*/
+}
+span#tDiaSel { margin-right: 3px; }
+.badge[data-tip="Data dos dados desse relatório"],.badge[data-tip="Dia, hora e mês em que esse relatório foi gerado"] { letter-spacing: 1px; }
+span#tQtdGer, span#tQtdNfce { margin: 0 5px; } div#vendSel { margin-right: 5px; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; display: block; flex: 1 1 auto; overflow: auto; --sbw: 0px; }
+/* PERFORMANCE FIX (ajuste solicitado — foco em computadores mais fracos):
+   background+backdrop-filter estavam em "thead th" (repetidos em CADA
+   célula do cabeçalho — 8-12 regiões de blur recalculadas a cada frame de
+   scroll, já que o cabeçalho é sticky). Consolidado para UMA vez em
+   "thead" (elemento pai) — mesmo efeito visual, uma fração do custo de
+   composição por frame. Blur também reduzido de 12px para 6px: como
+   --th-bg já é quase opaco (85-95%), pouca coisa "atrás" do cabeçalho
+   chega a aparecer mesmo sem blur nenhum — 6px já é suficiente para
+   suavizar a borda de conteúdo passando por baixo, sem o custo de 12px. */
+thead { position: sticky; top: 0; z-index: 10; display: table; width: 100%; table-layout: fixed; background: var(--th-bg); backdrop-filter: blur(6px); }
+thead th { color: var(--text-muted); font-size:12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 12px 6px; border-bottom: 1px solid var(--border); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+tbody { display: table; width: 100%; table-layout: fixed; }
+tbody tr { background: transparent; transition: var(--transition); cursor: pointer; }
+tbody td { padding: 12px 8px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text-muted); vertical-align: middle; transition: var(--transition-fast); overflow: hidden; }
+tbody tr:hover { background: var(--bg-hover); transform: translateY(-1px); box-shadow: var(--shadow-md); position: relative; z-index: 5; }
+tbody tr:hover td { border-bottom-color: transparent; color: var(--text-main); }
+tbody tr:hover td:first-child { border-top-left-radius: var(--radius-md); border-bottom-left-radius: var(--radius-md); }
+tbody tr:hover td:last-child { border-top-right-radius: var(--radius-md); border-bottom-right-radius: var(--radius-md); }
+/* Colunas com larguras fixas — thead e tbody usam table-layout:fixed, então as larguras do col/thead definem tudo */
+thead th:nth-child(1), tbody td:nth-child(1) { width: 15%; text-align: center; padding-left: 14px; font-weight: 600; }
+thead th:nth-child(2), tbody td:nth-child(2) { width: 68px; text-align: center; }
+thead th:nth-child(3), tbody td:nth-child(3) { width: 80px; text-align: center; }
+thead th:nth-child(4), tbody td:nth-child(4) { width: 11%; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+thead th:nth-child(5), tbody td:nth-child(5) { width: 108px; text-align: center; font-weight: 700; color: var(--text-main); white-space: nowrap; }
+thead th:nth-child(6), tbody td:nth-child(6) { width: 15%; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+thead th:nth-child(7), tbody td:nth-child(7) { width: auto; text-align: center; padding-left: 8px; }
+thead tr { user-select: none; }
+.tdItemsWrap { display: flex; flex-wrap: wrap; gap: 6px; }
+.tdItemChip { display: block; align-items: center; background: var(--chip-bg); border: 1px solid var(--border-focus); padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 500; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; transition: var(--transition-fast); width: 100%; text-align: center; }
+.tdItemMais { color: var(--accent); border-color: var(--accent-bg); font-weight: 700; background: var(--accent-bg); }
+tbody tr:hover .tdItemChip { border-color: var(--text-muted); color: var(--text-main); background: var(--chip-bg-hover); }
+tbody tr:hover .tdItemMais { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+.tdItemDesc { color: var(--danger, #e55); border-color: var(--danger, #e55); border-color: color-mix(in srgb, var(--danger, #e55) 45%, transparent); background: color-mix(in srgb, var(--danger, #e55) 12%, transparent); font-weight: 700; }
+.tdItemDup { color: var(--accent); border-color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 12%, transparent); font-weight: 700; cursor: pointer; }
+tbody tr:hover .tdItemDup { color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
+.btn.dupEscolhido { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+.dupEscolhaTxt { margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--accent); }
+@keyframes dupPisca { 0%, 100% { background: transparent; } 30% { background: color-mix(in srgb, var(--accent) 22%, transparent); } }
+.dupItem.dupDestaque { animation: dupPisca 1.6s ease 2; border-radius: 10px; }
+tbody tr:hover .tdItemDesc { color: var(--danger, #e55); border-color: var(--danger, #e55); background: color-mix(in srgb, var(--danger, #e55) 18%, transparent); }
+/* ── Descontos acima do permitido (v3.43.0) ───────────────────────────────────────────────────────── */
+.dgIco { flex: none; display: inline-block; vertical-align: -2px; }
+/* Alerta na lista: só o ícone (ícone vermelho, com os itens na dica); sai da largura total dos demais chips. */
+.tdItemChip.tdItemAlerta { display: inline-flex; align-items: center; justify-content: center; width: auto; flex: none; padding: 5px 8px; color: var(--danger, #e55); border-color: var(--danger, #e55); border-color: color-mix(in srgb, var(--danger, #e55) 55%, transparent); background: color-mix(in srgb, var(--danger, #e55) 14%, transparent); }
+tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55) 22%, transparent); }
+/* O chip de desconto fica na mesma linha do alerta e ocupa o resto dela. */
+.tdItemAlerta + .tdItemDesc { flex: 1 1 0; width: auto; min-width: 0; }
+.cardNum .cardAlerta { display: inline-flex; vertical-align: middle; margin-left: 8px; color: var(--danger, #e55); }
+/* Faixa no detalhe da venda e marca nas linhas dos itens. */
+.dgNota { flex-shrink: 0; display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-radius: var(--radius-md); color: var(--danger, #e55); border: 1px solid var(--danger, #e55); border: 1px solid color-mix(in srgb, var(--danger, #e55) 50%, transparent); background: color-mix(in srgb, var(--danger, #e55) 10%, transparent); }
+.dgNota > .dgIco { margin-top: 2px; }
+.dgNotaTxt { min-width: 0; font-size: 13px; line-height: 1.45; color: var(--text-main); }
+.dgNotaTxt b { display: block; color: var(--danger, #e55); margin-bottom: 2px; }
+.dgNotaTxt ul { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.itensDetalheList tr.iacima { background: color-mix(in srgb, var(--danger, #e55) 9%, transparent); }
+.itensDetalheList td.idesc .dgIcoLinha { color: var(--danger, #e55); margin-right: 6px; display: inline-flex; vertical-align: middle; }
+/* Janela "Descontos acima do permitido". Alinhamento: tipo, número e hora centralizados, vendedor e itens à
+   esquerda, valores à direita. */
+.dgCorpo { gap: 12px; }
+.dgChips { display: flex; flex-wrap: wrap; gap: 8px; }
+.dgChip { cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 99px; color: var(--text-muted); background: var(--bg-panel); border: 1px solid var(--border-focus); transition: var(--transition-fast); }
+.dgChip:hover { color: var(--text-main); }
+.dgChip.on { color: var(--on-accent, #fff); background: var(--accent); border-color: var(--accent); }
+.dgLista { display: flex; flex-direction: column; gap: 10px; }
+.dgSale { cursor: pointer; padding: 12px 14px; border-radius: var(--radius-md); background: var(--bg-app); border: 1px solid var(--border); border-left: 3px solid var(--danger, #e55); transition: var(--transition-fast); }
+.dgSale:hover, .dgSale:focus-visible { background: var(--bg-hover); border-color: var(--border-focus); border-left-color: var(--danger, #e55); outline: none; }
+.dgSaleHead { display: grid; grid-template-columns: 74px 84px 52px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 13px; }
+.dgTipo, .dgNum, .dgHora { text-align: center; color: var(--text-muted); }
+.dgVend { text-align: left; font-weight: 600; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dgTot { text-align: right; font-weight: 700; color: var(--text-main); white-space: nowrap; }
+.dgItens { list-style: none; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.dgItens li { display: grid; grid-template-columns: 16px minmax(0, 1fr) 120px 120px 118px; gap: 10px; align-items: center; font-size: 12.5px; color: var(--text-muted); }
+.dgItens li .dgIco { color: var(--danger, #e55); }
+.dgItDesc { text-align: left; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dgGrp { text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dgPct { text-align: center; color: var(--danger, #e55); font-weight: 700; white-space: nowrap; }
+.dgPct small { color: var(--text-muted); font-weight: 500; font-size:12px; }
+.dgExc { text-align: right; white-space: nowrap; }
+@media (max-width: 680px) {
+  .dgSaleHead { grid-template-columns: 60px 66px 44px minmax(0, 1fr); column-gap: 8px; row-gap: 4px; }
+  .dgSaleHead .dgVend { grid-column: 1 / 3; grid-row: 2; }
+  .dgSaleHead .dgTot { grid-column: 3 / 5; grid-row: 2; text-align: right; }
+  .dgItens li { grid-template-columns: 16px minmax(0, 1fr) auto; row-gap: 2px; }
+  .dgItens li .dgIco { grid-column: 1; grid-row: 1; }
+  .dgItens li .dgItDesc { grid-column: 2; grid-row: 1; }
+  .dgItens li .dgPct { grid-column: 3; grid-row: 1; text-align: right; }
+  .dgItens li .dgGrp { grid-column: 2; grid-row: 2; text-align: left; }
+  .dgItens li .dgExc { grid-column: 3; grid-row: 2; text-align: right; }
+}
+/* Editor da política (Configurações). */
+.dgEd { display: flex; flex-direction: column; gap: 12px; }
+.dgIntro { font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+.dgEd .dgLista { display: flex; flex-direction: column; gap: 10px; }
+.dgGrupo { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radius-md); background: var(--bg-app); border: 1px solid var(--border); }
+.dgLinha { display: flex; gap: 10px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; }
+.dgTit { font-size:12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.dgCampo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dgLinha > .dgCampo { flex: 1 1 140px; }
+.dgLinha > .dgCampo.dgMax { flex: 0 1 150px; }
+.dgCampo .input { flex: none; height: auto; }
+.dgRot { font-size:12px; font-weight: 600; color: var(--text-muted); }
+.dgCampo .input { width: 100%; }
+.dgAdd { align-self: flex-start; }
+.dgPad { padding-top: 4px; border-top: 1px dashed var(--border); }
+.dgEd .input[aria-invalid="true"] { border-color: var(--danger, #e55); }
+.tdItemQtd { color: var(--accent); font-weight: 700; margin-right: 6px; font-family: 'JetBrains Mono', monospace; }
+.itensMini .itensChips { max-height: 220px; overflow-y: auto; padding-right: 4px; scroll-behavior: smooth; }
+.itensMini.big { height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+.itensMini.big .itensChips { flex: 1 1 auto; overflow-y: auto; min-height: 60px; max-height: none; padding-right: 6px; scroll-behavior: smooth; }
+/* SUAVIZAÇÃO (ajuste solicitado): antes, ".ov" ficava oculto via
+   "display:none" e ".ov.on" trocava para "display:flex" — como "display"
+   não é uma propriedade animável (é tudo-ou-nada), toggle da classe para
+   FECHAR fazia o overlay sumir instantaneamente, sem nenhum fade, mesmo
+   com "transition: opacity" declarado (o navegador nunca chegava a
+   renderizar o passo intermediário antes de remover o elemento da árvore
+   de renderização). Trocado pelo padrão já usado com sucesso em #__tip
+   neste mesmo arquivo: o elemento fica sempre "display:flex" e o
+   oculto/visível é controlado só por opacity + visibility + pointer-events
+   — isso anima nos DOIS sentidos (abrir E fechar) sem precisar de nenhum
+   ajuste na parte JavaScript que só faz classList.add/remove("on")
+   (abrirModal/fecharModal, abrirAcoes/fecharAcoes, abrir/fecharVendedores).
+   "visibility" some só DEPOIS do fade (transition-delay = duração do fade)
+   ao fechar, e aparece IMEDIATAMENTE ao abrir — truque padrão para permitir
+   transição suave em elementos que também precisam ficar fora da árvore de
+   acessibilidade/cliques quando ocultos. Duração de saída (0.16s) um pouco
+   mais rápida que a de entrada (0.22s) — combinação clássica de UI
+   "chegada com leve flourish, saída ágil" usada por padrão em interfaces
+   modernas. will-change avisa o navegador com antecedência para evitar o
+   primeiro frame de abertura/fechamento ficar "pesado" (jank perceptível). */
+.ov { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--ov-bg); backdrop-filter: blur(6px); z-index: 9998; padding: 20px; opacity: 0; visibility: hidden; pointer-events: none; will-change: opacity; transition: opacity 0.16s var(--easing), visibility 0s linear 0.16s; }
+.ov.on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 0.22s var(--easing), visibility 0s linear 0s; }
+.ov.on .modal { animation: scaleIn 0.22s var(--easing) forwards; }
+.modal { width: min(720px, 100%); max-height: 90vh; display: flex; flex-direction: column; background: var(--bg-panel); border: 1px solid var(--border-focus); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); overflow: hidden; will-change: transform, opacity; }
+.mhead { display: flex; padding: 24px; background: var(--mhead-bg); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+.mtitle { font-size: 22px; font-weight: 700; color: var(--text-main); letter-spacing: -0.02em; }
+.msub { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+.mbody { display: flex; flex-direction: column; gap: 5px; padding: 12px; overflow: auto; flex: 1 1 auto; min-height: 0; }
+.mbody .kv { flex-shrink: 0; }
+/* ── Tabela de itens do modal de detalhes ────────────────────────────────────
+   Reseta as propriedades globais "table { display:block; overflow:auto; flex:1 1 auto }"
+   que se aplicam a TODAS as tables — aqui precisamos de comportamento de table normal,
+   pois o scroll é gerenciado pelo wrapper .itensDetalheScroll                         */
+.itensDetalheList { display:table; overflow:visible; flex:none; width:100%; border-collapse:collapse; font-size:12px; }
+/* Cada linha vira flex — space-between distribui qtd | desc | preço pelo width total */
+.itensDetalheList tr { display:flex; align-items:center; justify-content:space-between; width:100%; border-bottom:1px solid var(--border); cursor:default; gap:0; }
+.itensDetalheList tr.cancelado { opacity:0.45; text-decoration:line-through; }
+.itensDetalheList td { padding:5px 6px; vertical-align:middle; }
+/* Qtd: largura fixa à esquerda — mono, negrito */
+.itensDetalheList td.iqtd { flex-shrink:0; color:var(--text-main); font-weight:700; font-family:'JetBrains Mono',Consolas,monospace; white-space:nowrap; width:50px; text-align:right; padding-right:8px; }
+/* Desc: ocupa TODO o espaço restante — trunca se ultrapassar */
+.itensDetalheList td.idesc { flex:1 1 0; min-width:0; color:var(--text-main); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding-left:78px; }
+.itensDetalheList td.idesc .icancelLabel { font-size:12px; color:var(--danger,#e55); margin-left:6px; font-weight:600; letter-spacing:0.04em; }
+/* Preço: à direita — mono, negrito. Largura mínima de 120px e cresce conforme o texto (desconto
+   com percentual, como "−R$ 150,00 (60%)", passava de 120px e era cortado no celular). O width:auto
+   anula o "tbody td:nth-child(3) { width:80px }" da tabela principal, que também atinge esta coluna. */
+.itensDetalheList td.ipreco { flex:0 0 auto; width:auto; min-width:120px; box-sizing:border-box; text-align:right; white-space:nowrap; font-family:'JetBrains Mono',Consolas,monospace; font-weight:600; color:var(--text-main); }
+.itensDetalheList td.ipreco.desc { color:var(--danger,#e55); }
+/* Celular: o recuo de 78px da descrição não cede em telas estreitas e empurrava o preço para fora da
+   janela; com 8px o nome do item ganha espaço e o preço (inclusive desconto com percentual) cabe. */
+@media (max-width: 680px) { .itensDetalheList td.idesc { padding-left:8px; } }
+/* Scroll estilizado para o corpo dos itens (scroll Y fino, 6px) */
+.itensDetalheScroll { overflow-y:auto; flex:1 1 auto; min-height:0; }
+.itensDetalheScroll::-webkit-scrollbar { width:6px; }
+.itensDetalheScroll::-webkit-scrollbar-track { background:transparent; }
+.itensDetalheScroll::-webkit-scrollbar-thumb { background:var(--scroll-thumb); border-radius:10px; }
+.itensDetalheScroll::-webkit-scrollbar-thumb:hover { background:var(--scroll-thumb-hover); }
+/* Footer fixo do total — sem border-top (últimos itens já têm borda), só padding/margem */
+.itensDetalheFoot { flex-shrink:0; display:flex; justify-content:space-between; align-items:center; padding:6px 6px 2px 6px; margin-top:4px; }
+.itensDetalheFoot .ilabel { color:var(--text-muted); font-size:12px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; }
+.itensDetalheFoot .itotal { font-family:'JetBrains Mono',Consolas,monospace; font-weight:700; color:var(--accent); font-size:13px; }
+/* ── Grid 2 colunas para os kv de detalhes da venda (exceto Itens) ──────────
+   Cada kv ocupa uma célula do grid — alinhados uniformemente lado a lado       */
+.kvCompactGrid { display:grid; grid-template-columns:1fr 1fr; gap:5px; flex-shrink:0; }
+/* kv compacto: chave com largura fixa para alinhamento uniforme no grid */
+.kv.kvCompact { grid-template-columns:68px 1fr; padding:8px 12px; gap:8px; align-items:center; }
+.kv.kvCompact .k { font-size:12px; margin-top:0; }
+.kv.kvCompact .v { font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* v3.2.1: o campo Hora agora leva hora + data ("16:43 19/05/26", ~14 caracteres); no celular a célula de meia
+   largura só comporta ~7 e cortaria a data — ocupa a linha inteira; dense deixa o campo seguinte preencher o vão. */
+@media (max-width: 680px) { .kvCompactGrid { grid-auto-flow: dense; } .kvCompactGrid .kvHora { grid-column: 1 / -1; } }
+/* kvItens ocupa o espaço restante com scroll interno + footer fixo */
+.mbody .kvItens { overflow:hidden; display:flex; flex-direction:column; }
+.kvItens .v { overflow:hidden; min-height:0; display:flex; flex-direction:column; }
+.kv { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 16px; align-items: flex-start; background: var(--bg-app); border: 1px solid var(--border); padding: 16px 20px; border-radius: var(--radius-md); transition: var(--transition-fast); }
+.kv:hover { border-color: var(--border-focus); background: var(--bg-hover); }
+.kv.kvSep { background: transparent; border-color: transparent; padding: 18px 20px 4px; }
+.kv.kvSep:hover { background: transparent; border-color: transparent; }
+.kv.kvNew .k::after { content: ""; display: inline-block; width: 10px; height: 10px; margin-left: 5px; vertical-align: 0; background: var(--accent); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z'/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z'/%3E%3C/svg%3E") center/contain no-repeat; }
+.k { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; }
+.v { font-size: 14px; font-weight: 500; color: var(--text-main); }
+.cards { display: none; padding: 16px; overflow-y: auto; }
+.cardRow { background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; margin-bottom: 16px; cursor: pointer; transition: var(--transition); box-shadow: var(--shadow-sm); }
+.cardRow:hover { border-color: var(--border-focus); transform: translateY(-4px) scale(1.01); box-shadow: var(--shadow-lg); background: var(--bg-hover); }
+.cardHead { display: flex; justify-content: space-between; margin-bottom: 12px; align-items: center;}
+.cardNum { font-family: 'JetBrains Mono', monospace; color: var(--text-muted); font-size: 14px; font-weight: 600; }
+.cardTotal { font-weight: 700; color: var(--accent); font-size: 20px; }
+.cardMeta, .cardPay { font-size: 13px; color: var(--text-main); margin-bottom: 6px; font-weight: 500; }
+.cardPay { color: var(--text-muted); }
+
+@media (max-width: 1024px) { .top { grid-template-columns: minmax(0, 1fr); padding: 16px 20px; } .top .right { justify-content: flex-start; flex-wrap: wrap; } .content { padding: 20px; } }
+/* Celular estreito (até 360 px): a barra de baixo (Copiar, Vendas, Mais) cabe sem cortar o texto dos botões. */
+@media (max-width: 360px) { .mobileBar { gap: 8px; padding-left: 12px; padding-right: 12px; } .mobileBar .btn { padding: 0 8px; gap: 6px; } }
+/* Tablet na horizontal (921 a 1366 px de largura, até 900 px de altura): mais linhas de venda na tela. O topo, a lateral e o
+   título da lista ficam mais compactos, e a coluna do vendedor deixa de quebrar o nome em duas linhas (cada linha
+   ficava com o dobro da altura). No computador com tela alta e no celular, nada muda. */
+@media (min-width: 921px) and (max-width: 1366px) and (max-height: 900px) {
+  .top { padding: 10px 20px; gap: 10px; }
+  .main { grid-template-columns: 236px minmax(0, 1fr); }
+  .sidebar { padding: 16px 14px; }
+  .content { padding: 12px; }
+  .tableTop { padding: 10px 16px; gap: 2px; }
+  .tableTitle { font-size: 17px; }
+  .count { margin: 2px 4px; }
+  .btns { padding-top: 2px; padding-bottom: 2px; }
+  thead th:nth-child(1), tbody td:nth-child(1) { width: 19%; }
+  tbody td:nth-child(1) { white-space: nowrap; text-overflow: ellipsis; }
+  tbody td { padding: 9px 8px; }
+}
+@media (max-width: 920px) { .main { grid-template-columns: minmax(0, 1fr); } .sidebar { display: none; } .vendBtn { display: flex; } #acoes { display: inline-flex; } .radioBusca { flex: 1 1 100%; justify-content: space-between; } }
+@media (max-width: 680px) {
+  .content { padding: 12px; } .tableTop { padding: 20px; } table { display: none; } .cards { display: block; padding-bottom: 100px; }
+  .mobileBar { display: flex; position: fixed; bottom: 0; left: 0; right: 0; background: var(--top-bg); backdrop-filter: blur(12px); padding: 16px 20px 24px 20px; gap: 12px; border-top: 1px solid var(--border); z-index: 50; box-shadow: 0 -10px 40px rgba(0,0,0,0.5); }
+  .mobileBar .btn { flex: 1; height: 48px; font-weight: 600; border-radius: var(--radius-lg); }
+  .ov.sheet { align-items: flex-end; padding: 12px; } .ov.sheet .modal { border-radius: 24px 24px 12px 12px; padding: 24px; animation: fadeSlideUp 0.26s var(--easing) forwards;} .badges .badgeHora { display: none; }
+}
+/* ── CELULAR (v3.15.0) ──────────────────────────────────────────────────────
+   No celular a página rola INTEIRA (no PC continua o layout fixo com a tabela
+   rolando por dentro): antes o topo e o cabeçalho ficavam presos e as vendas
+   rolavam numa faixa estreita entre eles e a barra de baixo. A fileira de
+   botões do cabeçalho da tabela some (as mesmas ações estão em "Mais", na barra
+   de baixo); o fim da lista e o selo "↻ auto" ficam acima da barra; a barra
+   respeita a área do gesto do iPhone. */
+@media (max-width: 680px) {
+  html, body { height: auto; min-height: 100%; overflow-x: hidden; overflow-y: auto; }
+  .app { height: auto; max-height: none; min-height: 100vh; overflow: visible; display: block; }
+  .main, .content, html[data-vis="detalhada"] .content { min-height: 0; overflow: visible; }
+  .tableWrap, html[data-vis="detalhada"] .tableWrap { height: auto; min-height: 0; flex: none; overflow: visible; }
+  .cards { overflow: visible; padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
+  .tableTop .btns { display: none; }
+  .tableTitle { font-size: 20px; line-height: 1.25; }
+  .mobileBar { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  /* Visual compacto (v3.17.0) — no modelo enviado pelo usuário: badges empilhados na
+     largura toda, botões do topo centralizados, título justificado, cartões de venda
+     mais densos (fontes menores, uma linha de dados) e barra de baixo mais baixa. */
+  .top { padding: 14px 16px; gap: 12px; }
+  .top .left { align-items: flex-start; }
+  .top .badges { flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-start; gap: 5px; }
+  .top .badge, .top.badgesCompactos .badge { justify-content: flex-start; text-align: left; border-radius: 6px; font-size:12px; letter-spacing: 0.03em; padding: 5px 10px; }
+  .top .right { justify-content: center; gap: 8px; row-gap: 8px; }
+  /* Botões do topo: três por linha, ocupando a largura toda (sem vazios nas laterais e sem botão sozinho numa linha). */
+  .top .right > .btn.btnLabel { flex: 1 1 calc(33.333% - 6px); min-width: 0; display: block; line-height: 36px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 8px; padding-right: 8px; }
+  /* Quando o texto não couber, termina em reticências; o ícone acompanha o texto na mesma linha. */
+  .top .right > .btn.btnLabel svg { display: inline-block; vertical-align: middle; margin: -2px 6px 0 0; }
+  .top .right > .btn.btnLabel svg:not(:first-child) { margin: -2px 0 0 6px !important; }
+  .top .right > .btn.btnProibidos { display: none; }
+  .tableTop { padding: 16px 18px; gap: 4px; }
+  .tableTitle { font-size: 15px; line-height: 1.3; }
+  .tableTop .count { margin-left: 0; margin-right: 0; }   /* alinha a contagem com a borda esquerda do título */
+  .cards { padding: 14px 14px calc(96px + env(safe-area-inset-bottom, 0px)); }
+  .cardRow { padding: 14px 16px; margin-bottom: 12px; border-radius: var(--radius-md); }
+  .cardHead { margin-bottom: 8px; }
+  .cardNum { font-size:12px; }
+  .cardTotal { font-size: 15px; }
+  .cardMeta { font-size:12px; margin-bottom: 3px; }
+  .cardPay { font-size:12px; margin-bottom: 6px; }
+  .cardRow .itensMiniHead { margin-bottom: 8px; padding-bottom: 6px; }
+  .cardRow .itensMiniHead .sub { font-size:12px; padding: 2px 7px; }
+  .cardRow .itensChips { gap: 5px; }
+  .cardRow .itensChip { font-size:12px; padding: 3px 8px 3px 3px; }
+  .cardRow .itensQtd { font-size:12px; padding: 1px 5px; border-radius: 4px; margin-right: 6px; }
+  .mobileBar { padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); gap: 10px; }
+  .mobileBar .btn { height: 40px; font-size: 12px; border-radius: var(--radius-md); min-width: 0; }
+  .mobileBar .btn svg { flex: none; }
+  /* Tamanho do texto (menu Tema → "Tamanho do texto", só no celular): aumenta/diminui a
+     página, as janelas e a barra de baixo juntas (o menu de temas e as dicas ficam fora). */
+  .app, .ov .modal { zoom: var(--zoom-mob, 1); }
+  .mobileBar { zoom: var(--zoom-bar, 1); }  /* barra: no máximo 120% — os 3 botões sempre cabem */
+  .tmMenu .tmZoom { display: block; }
+  /* Badge de totais (v3.18.0): pares "Nome: valor" inteiros, lado a lado, sem o "―";
+     numa linha só quando cabem (o JS _linhaUnica diminui a letra antes), senão o par
+     inteiro desce — nunca separa o nome do valor. */
+  .top #bDiaBrk:not([style*="none"]) { display: block !important; white-space: normal; line-height: 1.6; }
+  /* Demais badges também em fluxo de texto (não flex): se nem com a letra menor couberem
+     numa linha, quebram como texto, em vez de estourar a borda. */
+  .top .badges > .badge:not(.badgeHora):not(#bDiaBrk) { display: block; }
+  /* Filtro por tipo: sempre dentro da tela; se faltar largura (letra grande, tela estreita),
+     os espaços diminuem e, no limite, a fileira desliza para o lado. */
+  .radioBusca { overflow-x: auto; scrollbar-width: none; justify-content: space-between; }
+  .radioBusca::-webkit-scrollbar { display: none; }
+  .radioBusca .radio { flex: none; padding: 6px clamp(8px, 3.5vw, 16px); }
+  .top .badges .bSep { display: none; }
+  .top .badges .bPar { white-space: nowrap; margin-right: 10px; }
+  .top #bDiaBrk > span, .top #bDiaBrk #tDiaBrkMini > span { white-space: inherit; }
+  .top #bDiaBrk .bPar, .top #bDiaBrk #tDiaBrkMini > .bPar { white-space: nowrap; margin-right: 10px; }
+  /* Selo "↻ auto" (indicador da atualização automática, que continua ligada): no
+     celular não há canto livre — ficava por cima das vendas e dos cartões. */
+  #__srv_badge { display: none !important; }
+  /* Painel: o texto extra do título ("pico 16h", "clique para filtrar"…) vai para a
+     linha de baixo inteira, em vez de virar "p.."; o botão de minimizar fica no canto. */
+  .dshTit { flex-wrap: wrap; row-gap: 4px; }
+  .dshTit .dshExtra { order: 3; flex: 1 0 100%; margin-left: 0; white-space: normal; overflow: visible; }
+  .dshTit .dshMinBtn, .dshTit .dshExtra + .dshMinBtn { margin-left: auto; }
+  /* Janelas (v3.16.0): cabeçalho compacto com "Fechar" ao lado do título, campos
+     empilhados (rótulo em cima, campo embaixo, largura toda) — nada passa da borda. */
+  .ov.sheet .modal { padding: 0; max-height: calc(88vh / var(--zoom-mob, 1)); max-height: calc(88dvh / var(--zoom-mob, 1)); }
+  .mhead { padding: 14px 16px; flex-wrap: nowrap; align-items: flex-start; }
+  .mhead > div:first-child { flex: 1 1 auto; min-width: 0; }
+  .mhead > .btn { flex: none; }
+  .mtitle { font-size: 18px; } .msub { font-size: 12px; }
+  .ov.sheet .mbody { padding: 12px; }
+  .kv:has(input, textarea, select), #ovConfig .kv { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 14px; }
+  .kv .input, .kv textarea { width: 100%; min-width: 0; box-sizing: border-box; }
+  .kv input[type="date"] { display: block; -webkit-appearance: none; appearance: none; min-height: 44px; text-align: left; }
+  .acoesBody .btnAcao { justify-content: flex-start; min-height: 46px; }
+  /* Janela aberta (venda, ajuda, duplicatas…): o fundo não rola junto. */
+  html:has(.ov.on), html:has(.ov.on) body { overflow: hidden; }
+}
+@media (max-width: 420px) { .top .right > .btn.btnLabel { font-size: 12.5px; padding-left: 5px; padding-right: 5px; } .top .right > .btn.btnLabel svg { width: 14px; height: 14px; } #btnDescontos svg, #acoes svg { display: none; } }
+@media (max-width: 360px) { .top .right > .btn.btnLabel { font-size: 12px; padding-left: 4px; padding-right: 4px; } .top .right > .btn.btnLabel svg { display: none; } }
+/* Foco visível em todo controle (WCAG 2.4.7). */
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* ── Tooltip customizado ─────────────────────────────────────── */
+#__tip {
+  position: fixed; z-index: 2147483646; pointer-events: none;
+  background: var(--bg-panel); color: var(--text-main);
+  border: 1px solid var(--border-focus); border-radius: var(--radius-md);
+  padding: 6px 12px; font-size: 12px; font-weight: 500; line-height: 1.45;
+  max-width: 280px; white-space: pre-wrap; word-break: break-word;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.45), 0 2px 6px rgba(0,0,0,0.3);
+  opacity: 0; transform: translateY(4px) scale(0.97);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+  /* PERFORMANCE FIX (ajuste solicitado — foco em computadores mais fracos):
+     removido "backdrop-filter: blur(12px)" — --bg-panel é uma cor 100%
+     opaca (hex sem canal alpha) nos três temas, então não existe NADA
+     "atrás" deste tooltip que pudesse aparecer borrado. O blur estava
+     custando processamento de composição a cada abertura de tooltip sem
+     produzir nenhum efeito visual (zero diferença perceptível removendo). */
+}
+#__tip.on { opacity: 1; transform: translateY(0) scale(1); }
+/* ── Menu suspenso de temas (v3.2.0) ───────────────────────────────────────
+   Fica no <body> (não dentro da barra): .top tem backdrop-filter, que viraria o
+   "bloco de contenção" de qualquer filho position:fixed e deslocaria o menu.
+   Mesmo padrão de oculto/visível do .ov (opacity + visibility), anima ao abrir e ao fechar. */
+#btnTema .tmChev { margin-left: -2px; opacity: 0.7; transition: transform 0.18s var(--easing); }
+#btnTema[aria-expanded="true"] { background: var(--bg-hover); border-color: var(--accent); }
+#btnTema[aria-expanded="true"] .tmChev { transform: rotate(180deg); }
+.tmMenu { position: fixed; top: 0; left: 0; z-index: 9000; width: 700px; max-width: calc(100vw - 24px); max-height: 80vh; overflow-y: auto; overscroll-behavior: contain; padding: 14px 14px 16px; background: var(--bg-panel); color: var(--text-main); border: 1px solid var(--border-focus); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(-6px) scale(0.98); transform-origin: top right; transition: opacity 0.16s var(--easing), transform 0.16s var(--easing), visibility 0s linear 0.16s; }
+.tmMenu.on { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0) scale(1); transition: opacity 0.2s var(--easing), transform 0.2s var(--easing), visibility 0s linear 0s; }
+.tmHead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 2px 12px; }
+.tmTitulo { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+.tmAtual { font-size:12px; font-weight: 600; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* Grade única (escuros primeiro, claros depois): 4 colunas = 4×4 com os 16 temas, sem sobra de linha. */
+.tmGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+/* Categorias (v3.32.0): "Temas clássicos" (os de sempre) e "Painéis de tela única" (layout próprio). */
+.tmCat { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 2px 2px 8px; }
+.tmCat b { font-size: 12.5px; font-weight: 700; }
+.tmCat span { font-size:12px; color: var(--text-muted); }
+.tmCatP { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.tmPrevP { flex-direction: column; gap: 3px; padding: 4px; }
+.tmPPh { display: flex; align-items: center; height: 8px; padding: 0 3px; border: 1px solid; border-radius: 2px; }
+.tmPPh i { width: 18px; height: 3px; border-radius: 2px; }
+.tmPPk { display: flex; gap: 3px; height: 10px; }
+.tmPPk span { flex: 1; display: flex; align-items: center; padding: 0 2px; border: 1px solid; border-radius: 2px; }
+.tmPPk b { width: 60%; height: 3px; border-radius: 2px; }
+.tmPPc { flex: 1; display: flex; gap: 3px; min-height: 0; }
+.tmPPc > span { width: 24%; display: flex; flex-direction: column; gap: 3px; padding: 3px; border: 1px solid; border-radius: 2px; }
+.tmPPc > span.tmPPt { flex: 1; }
+.tmPPc i { display: block; height: 2px; border-radius: 1px; opacity: 0.45; }
+.tmSalvo { display: none; flex-shrink: 0; font-size:12px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+.tmCardP.tmEhSalvo { border-color: var(--accent); }
+.tmCardP.tmEhSalvo .tmSalvo { display: inline; }
+.tmCard { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 0; padding: 8px; font: inherit; text-align: left; color: var(--text-main); background: var(--bg-app); border: 1px solid var(--border); border-radius: 12px; cursor: pointer; transition: var(--transition-fast); }
+.tmCard:hover { border-color: var(--text-muted); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.tmCard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tmCard[aria-checked="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--accent-bg); }
+.tmFoot { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 2px; }
+.tmName { min-width: 0; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tmCheck { flex-shrink: 0; width: 14px; height: 14px; color: var(--accent); opacity: 0; transform: scale(0.6); transition: opacity 0.15s var(--easing), transform 0.15s var(--easing); }
+.tmCard[aria-checked="true"] .tmCheck { opacity: 1; transform: scale(1); }
+/* Prévia: miniatura da tela pintada com as variáveis do PRÓPRIO tema (atributo data-theme no elemento). */
+.tmPrev { display: flex; height: 64px; overflow: hidden; border-radius: 8px; background: var(--bg-app); border: 1px solid var(--border-focus); color: var(--text-main); }
+.tmPSide { display: flex; flex-direction: column; justify-content: center; gap: 5px; width: 36%; padding: 6px 7px; background: var(--bg-panel); border-right: 1px solid var(--border); }
+.tmPAa { font-size: 15px; font-weight: 800; line-height: 1; color: var(--text-main); }
+.tmPMuted { display: block; width: 72%; height: 3px; border-radius: 2px; background: var(--text-muted); }
+.tmPPill { display: block; width: 58%; height: 7px; border-radius: 4px; background: var(--accent); }
+.tmPMain { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; padding: 6px; }
+.tmPRow { display: flex; align-items: center; gap: 4px; padding: 3px 4px; border-radius: 4px; }
+.tmPHov { background: var(--bg-hover); }
+.tmPDot { flex-shrink: 0; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.tmPLn { display: block; flex: 1; height: 3px; border-radius: 2px; background: var(--text-muted); }
+.tmPVal { display: block; flex-shrink: 0; width: 14px; height: 3px; border-radius: 2px; background: var(--text-main); }
+.tmPerf { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.tmPerfOps { display: flex; gap: 6px; flex-wrap: wrap; }
+.tmPerfOp { flex: 1 1 0; min-width: 90px; height: 34px; font: inherit; font-size: 12px; font-weight: 600; color: var(--text-main); background: var(--bg-app); border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer; }
+.tmPerfOp:hover { border-color: var(--border-focus); }
+.tmPerfOp[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.tmZoom { display: none; }
+/* Tamanho do texto no computador (v3.21.0): mesmo controle do celular. A página ocupa a
+   tela inteira com altura fixa, então a altura é compensada pelo zoom (senão sobraria
+   faixa vazia ao diminuir, ou cortaria ao aumentar). */
+@media (min-width: 681px) {
+  .app { zoom: var(--zoom-pc, 1); height: calc(100vh / var(--zoom-pc, 1)); max-height: calc(100vh / var(--zoom-pc, 1)); }
+  .ov .modal { zoom: var(--zoom-pc, 1); max-height: calc(90vh / var(--zoom-pc, 1)); }
+  .tmMenu .tmZoom { display: block; }
+}
+/* Voltar ao topo (v3.21.1): só no celular, onde a página inteira rola. Fica preso à barra
+   de baixo (acima dela, no canto direito), então acompanha a barra em qualquer tamanho de
+   texto e na área do gesto do iPhone; aparece só depois de descer bastante. */
+.btnTopo { display: none; }
+@media (max-width: 680px) {
+  .mobileBar .btnTopo { display: flex; align-items: center; justify-content: center; position: absolute; right: 12px; bottom: calc(100% + 10px); width: 36px; height: 36px; padding: 0; border-radius: 50%; background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); cursor: pointer; -webkit-tap-highlight-color: transparent; opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(12px) scale(0.85); transition: opacity 0.22s var(--easing), transform 0.22s var(--easing), visibility 0s linear 0.22s; }
+  .mobileBar .btnTopo.vis { opacity: 0.88; visibility: visible; pointer-events: auto; transform: none; transition: opacity 0.22s var(--easing), transform 0.22s var(--easing), visibility 0s; }
+  .mobileBar .btnTopo:active { opacity: 1; transform: scale(0.92); }
+  html[data-perf="leve"] .mobileBar .btnTopo { transition: none; }
+}
+/* QR code (v3.21.0): botão só no computador — no celular o relatório já está aberto. */
+@media (max-width: 680px) { #btnCelular { display: none !important; } }
+.qrCaixa { background: #fff; border-radius: 14px; padding: 10px; width: 260px; height: 260px; margin: 4px auto 0; box-shadow: var(--shadow-md); }
+.qrCaixa img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.qrUrl { font: 600 15px 'JetBrains Mono', Consolas, monospace; color: var(--text-main); background: var(--bg-app); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; text-align: center; word-break: break-all; }
+.qrDica { font-size: 12.5px; color: var(--text-muted); text-align: center; line-height: 1.5; }
+.tmZoomOps .tmPerfOp { flex: 1 1 0; }
+/* Configurações (v3.24.0): layout alinhado. Cabeçalho com "Fechar" sempre à direita;
+   campos simples em duas colunas (rótulo | campo); seções grandes (Nesta tela, ícone,
+   proibidos, teclas, aparelhos) em uma coluna na largura toda. No celular tudo empilha. */
+#ovConfig .cfgModal, #ovQr .modal { max-width: 640px; }
+#ovConfig .mhead, #ovQr .mhead { flex-wrap: nowrap; align-items: flex-start; }
+#ovConfig .mhead > div:first-child, #ovQr .mhead > div:first-child { flex: 1 1 auto; min-width: 0; }
+#ovConfig .mhead > .btn, #ovQr .mhead > .btn { flex: none; }
+/* Duas colunas só no computador — no celular (≤680px) o .kv empilha (rótulo em cima,
+   campo embaixo). v3.24.1: antes esta regra valia também no celular e espremia o campo
+   "Duração das mensagens de aviso" (vazio) com o botão "Padrão" passando da borda. */
+@media (min-width: 681px) {
+  #ovConfig .kv { grid-template-columns: 200px minmax(0, 1fr); align-items: center; gap: 8px 16px; }
+}
+#ovConfig .kv[style*="flex-direction:column"] { grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 8px; }
+#ovConfig .kv > div[style*="display:flex"] > .input { flex: 1 1 auto; min-width: 0; }
+#ovConfig .kv > div[style*="display:flex"] > .btn { flex: none; }
+#ovConfig .kv > div[style*="display:flex"] { min-width: 0; }
+#ovConfig .kv .k { line-height: 1.35; }
+#ovConfig #cfgApSel { min-width: 0; flex: 1 1 220px; }
+/* Teclas de atalho: cada atalho é um bloco alinhado — tecla | gravar | comando | × e, embaixo, a ação.
+   No celular: tecla + gravar + × em cima, comando e ação embaixo, na largura toda. */
+.cfgTeclaLin { display: grid; grid-template-columns: 130px auto minmax(0, 1fr) 36px; gap: 6px; align-items: center; padding-bottom: 10px; border-bottom: 1px dashed var(--border); }
+.cfgTeclaLin .cfgTeclaAcao { grid-column: 1 / 4; grid-row: 2; }
+.cfgTeclaLin .input { width: 100%; min-width: 0; box-sizing: border-box; height: 36px; font-size: 12px; }
+.cfgTeclaLin .cfgTecla, .cfgTeclaLin .cfgTeclaCmd { font-family: ui-monospace, Consolas, monospace; }
+.cfgTeclaLin .cfgTecla { cursor: pointer; }
+.cfgTeclaLin .cfgTeclaAcao { cursor: pointer; }
+.cfgTeclaLin .btn { height: 36px; white-space: nowrap; font-size: 12px; justify-content: center; }
+.cfgTeclaLin .cfgTeclaRem { width: 36px; padding: 0; }
+@media (max-width: 680px) {
+  .cfgTeclaLin { grid-template-columns: minmax(0, 1fr) auto 40px; padding-bottom: 10px; border-bottom: 1px dashed var(--border); }
+  .cfgTeclaLin .cfgTecla { grid-column: 1; grid-row: 1; }
+  .cfgTeclaLin .cfgTeclaGravar { grid-column: 2; grid-row: 1; }
+  .cfgTeclaLin .cfgTeclaRem { grid-column: 3; grid-row: 1; width: 40px; }
+  .cfgTeclaLin .cfgTeclaCmd { grid-column: 1 / -1; grid-row: 2; }
+  .cfgTeclaLin .cfgTeclaAcao { grid-column: 1 / -1; grid-row: 3; }
+  .cfgTeclaLin .input, .cfgTeclaLin .btn { height: 40px; }
+}
+/* Importar / Juntar (v3.26.2): sempre lado a lado, dividindo a largura — no celular o
+   texto quebra em duas linhas dentro do botão em vez de um botão cair para baixo do outro. */
+.prImpBtns { flex-wrap: nowrap !important; }
+.prImpBtns > .btn, #ovConfig .kv > div.prImpBtns > .btn { flex: 1 1 0 !important; min-width: 0; justify-content: center; text-align: center; white-space: normal; line-height: 1.25; height: auto; min-height: 40px; padding-top: 8px; padding-bottom: 8px; }
+.prImpBtns .btn svg { flex: none; }
+@media (max-width: 400px) { .prImpExtra { display: none; } }
+#cfgTela { display: block; }
+#cfgTela > .k { margin-bottom: 2px; }
+#cfgTela .tmZoom { display: block; }
+#cfgTela > .k + .tmPerf { margin-top: 8px; border-top: 0; padding-top: 0; }
+/* v3.31.0: "Nesta tela" começa recolhida; o título vira botão de expandir/recolher. */
+#cfgTela > .cfgTelaTgl { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0; padding: 2px 0; background: none; border: 0; color: inherit; font-family: inherit; text-align: left; cursor: pointer; border-radius: 6px; }
+#cfgTela > .cfgTelaTgl:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+#cfgTela > .cfgTelaTgl .cfgTelaSeta { flex: none; transition: transform .18s ease; }
+#cfgTela > .cfgTelaTgl[aria-expanded="true"] .cfgTelaSeta { transform: rotate(90deg); }
+#cfgTela > .cfgTelaTgl .cfgTelaTxt { flex: 1 1 auto; min-width: 0; }
+#cfgTelaCorpo[hidden] { display: none !important; }
+#cfgTelaCorpo > .tmPerf:first-child { margin-top: 8px; border-top: 0; padding-top: 0; }
+.tmRecLbl { display: flex; align-items: flex-start; gap: 10px; padding: 8px 2px 2px; font-size: 13px; font-weight: 600; line-height: 1.35; cursor: pointer; color: var(--text-main); }
+.tmRecLbl input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--accent); cursor: pointer; }
+.qrAbas { display: flex; gap: 6px; } .qrAbas .qrAba { flex: 1 1 0; }
+/* v3.31.0: "Fora da loja" com dois campos — domínio do Tailscale e IP — cada um com copiar. */
+.qrCampos { display: flex; flex-direction: column; gap: 8px; }
+/* Cartão de endereço: rótulo + endereço à esquerda, copiar à direita. O selecionado
+   (destacado) é o endereço do QR code; clicar no cartão troca o QR. */
+.qrCampo { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-app); cursor: pointer; text-align: left; width: 100%; color: inherit; font: inherit; transition: border-color .15s, box-shadow .15s; }
+.qrCampo:hover { border-color: var(--text-muted); }
+.qrCampo:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.qrCampo[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.qrCampoTxt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.qrRot { font-size:12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
+.qrCampo[aria-pressed="true"] .qrRot { color: var(--accent); }
+.qrEnd { font: 600 14px 'JetBrains Mono', Consolas, monospace; color: var(--text-main); word-break: break-all; line-height: 1.35; }
+.qrCampo .qrCop { flex: none; width: 38px; height: 38px; padding: 0; justify-content: center; }
+.tmZoomOps .tmZoomOp[disabled] { opacity: 0.4; cursor: default; }
+.tmPerfDica { margin-top: 8px; font-size:12px; color: var(--text-muted); line-height: 1.4; }
+/* Menu auto-ajustável (v3.14.0): se não couber na altura da janela, o JS (_tmAjustar) aplica
+   níveis de compactação — mais colunas, prévias mais baixas, sem as dicas, espaçamentos menores —
+   até caber sem rolagem. A rolagem interna fica só como último recurso. */
+.tmMenu[data-compacto] .tmGrid { grid-template-columns: repeat(var(--tm-cols, 4), minmax(0, 1fr)); gap: 8px; }
+.tmMenu[data-compacto] .tmPrev { height: 50px; }
+.tmMenu[data-compacto="2"] .tmPrev { height: 40px; }
+.tmMenu[data-compacto="2"] .tmPerfDica, .tmMenu[data-compacto="3"] .tmPerfDica, .tmMenu[data-compacto="4"] .tmPerfDica { display: none; }
+.tmMenu[data-compacto="3"], .tmMenu[data-compacto="4"] { padding: 10px 12px 12px; }
+.tmMenu[data-compacto="3"] .tmPrev, .tmMenu[data-compacto="4"] .tmPrev { height: 30px; }
+.tmMenu[data-compacto="3"] .tmPAa, .tmMenu[data-compacto="4"] .tmPAa { font-size:12px; }
+.tmMenu[data-compacto="3"] .tmHead, .tmMenu[data-compacto="4"] .tmHead { margin-bottom: 8px; }
+.tmMenu[data-compacto="3"] .tmPerf, .tmMenu[data-compacto="4"] .tmPerf { margin-top: 8px; padding-top: 8px; }
+.tmMenu[data-compacto="3"] .tmPerfOp, .tmMenu[data-compacto="4"] .tmPerfOp { height: 28px; }
+.tmMenu[data-compacto="3"] .tmCard, .tmMenu[data-compacto="4"] .tmCard { padding: 6px; gap: 5px; }
+@media (max-width: 640px) { .tmGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 440px) { .tmGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tmMenu { padding: 12px 12px 14px; } }

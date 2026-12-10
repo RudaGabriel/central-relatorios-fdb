@@ -1,6 +1,6 @@
 /* relatorio/script/92-configuracoes.js — Central de Relatórios FDB · script do relatório clássico: janela de configurações.
-   @version 1.0.0
-     1.0.0 - 2026-12-10 - Trecho tirado do script único (divisão do gerador, fase 2, parte 2); o conteúdo é o mesmo de antes.
+   @version 1.1.0
+     1.1.0 - 2026-12-10 - Lista de grupos vinda do banco: o editor mostra o motivo e as colunas e tabelas parecidas quando a lista fica vazia.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── Modal de configurações (acionado via botão Editar configurações ou tray → SSE navigate-hash:config) ───
@@ -158,7 +158,7 @@ var __abrirModalConfig = function(opcoes) {
         // Limites de desconto por grupo (v3.43.0): só no computador do servidor (vale para todos os aparelhos).
         var _dgEd = null;
         if (!_soPrefs) {
-            try { _dgEd = _dgEditor(document.getElementById("cfgDgRaiz"), cfg.limitesDesconto, { classeInput: "input", classeBotao: "btn", grupos: DADOS.gruposProduto }); }
+            try { _dgEd = _dgEditor(document.getElementById("cfgDgRaiz"), cfg.limitesDesconto, { classeInput: "input", classeBotao: "btn", grupos: DADOS.gruposProduto, diagnostico: DADOS.gruposDiag }); }
             catch (_eDg) { _dgEd = null; }
         }
 

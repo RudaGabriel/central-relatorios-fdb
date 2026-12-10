@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- paineis/operacional.html — Central de Relatórios FDB · painel de tela única "Cockpit operacional (visual sóbrio, navegação em dock ou painel lateral e alertas)".
-     @version 1.0.4
-       1.0.4 - 2026-12-10 - Menos espaços vazios: ritmo das vendas ao lado do total, rodapé de detalhes nos indicadores, coluna Cliente oculta quando vazia, colunas curtas centralizadas, coluna Tipo mais larga e situação real das gerenciais em Conversões.
+     @version 1.0.5
+       1.0.5 - 2026-12-10 - Painel lateral com período rápido, resumo do dia, três vendedores no menu e botão para recolher em coluna de ícones; corrige a coluna Cliente, que não era ocultada quando vazia.
      Histórico completo das versões: CHANGELOG.md no repositório.
      Montado pelo servidor em /painel/operacional/: o marcador COMUM recebe comum.css + base.css, o
      CORPO recebe corpo.html e o MOTOR recebe painel.js + motor.js. -->
@@ -11,7 +11,7 @@
 // Modo claro ou escuro, decidido antes do primeiro desenho (sem piscar): a escolha salva
 // ("fdb_oper_modo") ou, sem escolha, o modo do sistema.
 (function(){var h=document.documentElement,m="";try{m=localStorage.getItem("fdb_oper_modo")||"";}catch(e){}
-if(m!=="claro"&&m!=="escuro"){try{m=matchMedia("(prefers-color-scheme: dark)").matches?"escuro":"claro";}catch(e){m="claro";}}h.setAttribute("data-modo",m);var n="";try{n=localStorage.getItem("fdb_oper_nav")||"";}catch(e){}h.setAttribute("data-nav",n==="lateral"?"lateral":"dock");
+if(m!=="claro"&&m!=="escuro"){try{m=matchMedia("(prefers-color-scheme: dark)").matches?"escuro":"claro";}catch(e){m="claro";}}h.setAttribute("data-modo",m);var n="";try{n=localStorage.getItem("fdb_oper_nav")||"";}catch(e){}h.setAttribute("data-nav",n==="lateral"?"lateral":"dock");var l="";try{l=localStorage.getItem("fdb_oper_lat")||"";}catch(e){}h.setAttribute("data-lat",l==="min"?"min":"");
 })();
 </script>
 <!--COMUM-->
@@ -99,12 +99,12 @@ html[data-modo="escuro"] .alertas .dg{background:#3a1a22;color:#ffb0b0;border-co
 @media (max-width:820px){.kx,.kp1 .rt{display:none!important}}
 .cvz{display:grid;gap:4px;margin-top:4px;min-width:0}.cvz .mix2{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--trk);gap:2px}.cvz .mix2 i{display:block;height:100%;min-width:3px}
 .cvz ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}.cvz li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:baseline;font-size:12px;color:var(--mu)}
-.cvz li em{font-style:normal;display:flex;align-items:center;gap:6px;min-width:0}.cvz li em i{width:8px;height:8px;border-radius:50%;flex:none}
+.cvz li em{font-style:normal;display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cvz li em i{width:8px;height:8px;border-radius:50%;flex:none}
 .cvz li strong{color:var(--tx);font-weight:650;font-size:13px;text-align:right}.cvz li u{text-decoration:none;min-width:44px;text-align:right}
 .cvz .cvt{margin:2px 0 0;font:600 12px/1.2 Inter,"Segoe UI",sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--mu)}
 .cvz .tp{display:grid;grid-template-columns:52px 1fr auto;gap:8px;align-items:baseline;font-size:12px;color:var(--mu);padding:1px 0;border-bottom:1px solid var(--ln2)}.cvz .tp:last-child{border-bottom:0}.cvz .tp i{font-style:normal;text-align:center}.cvz .tp em{font-style:normal;text-align:center}.cvz .tp strong{color:var(--tx);font-weight:650;font-size:13px;text-align:right}
 /* Tabela de vendas: coluna Tipo mais larga (a etiqueta cabe inteira), colunas curtas centralizadas e coluna Cliente oculta quando está toda vazia. */
-@container (min-width:981px){#cab,.lv{--cols:86px 84px 66px 44px minmax(100px,1fr) minmax(90px,.9fr) minmax(170px,2.6fr) 56px 108px 86px}
+@container (min-width:981px){#cab,.lv{--cols:86px 84px 66px 44px minmax(100px,1fr) minmax(112px,.9fr) minmax(170px,2.6fr) 56px 108px 86px}
  .sem-cli #cab,.sem-cli .lv{--cols:86px 84px 66px 44px minmax(100px,1fr) minmax(170px,3fr) 56px 108px 86px}.sem-cli .c-cliente{display:none!important}}
 @container (max-width:980px) and (min-width:701px){#cab,.lv{--cols:80px 74px 64px minmax(112px,1fr) minmax(120px,2.4fr) 56px 104px 86px}}
 @container (max-width:700px) and (min-width:521px){#cab,.lv{--cols:80px 74px minmax(104px,1fr) minmax(110px,1.6fr) 54px 86px}}
@@ -187,6 +187,28 @@ html[data-modo="escuro"] .dock :focus-visible{outline-color:var(--ac)}
  html[data-nav="lateral"] .dk:hover{background:var(--dkhv)}html[data-nav="lateral"] .dk.on:hover{background:var(--dkon)}
  html[data-nav="lateral"] .dock :focus-visible{outline-color:var(--dkfo)}html[data-nav="lateral"] .dock .dk.on:focus-visible{outline-color:#ffffff}
  html[data-nav="lateral"] .grade{padding-bottom:16px}}
+/* Painel lateral expandido: período rápido, resumo do dia e vendedores no menu (só onde há largura para eles). */
+.dkX,.dkLat{display:none}
+@media (min-width:1360px){
+ html[data-nav="lateral"]:not([data-lat="min"]) .dkX{display:block;padding:12px 4px 4px}
+ html[data-nav="lateral"] .dkLat{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;margin-left:auto;border:1px solid var(--dkln);border-radius:9px;background:none;color:var(--dkmu);cursor:pointer;flex:none}
+ html[data-nav="lateral"] .dkLat:hover{background:var(--dkhv);color:var(--dktx)}html[data-nav="lateral"] .dkLat svg{width:16px;height:16px;transition:transform .2s}
+ html[data-nav="lateral"][data-lat="min"] .dkLat svg{transform:rotate(180deg)}
+ html[data-nav="lateral"] .dkLat:focus-visible{outline:2px solid var(--dkfo);outline-offset:2px}}
+.dkX h3{margin:0 0 6px;padding:0 8px;font:600 12px/1.2 Inter,"Segoe UI",sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--dkmu)}
+.dkPr{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:10px;background:var(--dkhv)}
+.dkPr button{height:32px;border:0;border-radius:7px;background:none;color:var(--dkmu);font:600 12px Inter,"Segoe UI",sans-serif;cursor:pointer;white-space:nowrap}
+.dkPr button:hover{color:var(--dktx)}.dkPr button[aria-pressed="true"]{background:var(--dkon);color:var(--dkontx)}.dkPr button:focus-visible{outline:2px solid var(--dkfo);outline-offset:1px}
+.dkRes{padding:10px 12px;border:1px solid var(--dkln);border-radius:12px;background:var(--dkhv);font-variant-numeric:tabular-nums}
+.dkRes strong{display:block;font:700 22px/1.2 Inter,"Segoe UI",sans-serif;color:var(--dktx)}.dkRes em{display:block;font:500 12px/1.3 Inter,"Segoe UI",sans-serif;font-style:normal;color:var(--dkmu);margin-top:2px}
+@media (max-height:900px){.dkRes .sp{display:none}}
+html[data-nav="lateral"] .dkBr b,html[data-nav="lateral"] .dkBr small{max-width:104px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dkRes .sp{display:flex;align-items:flex-end;gap:3px;height:28px;margin-top:8px}.dkRes .sp i{flex:1;min-width:3px;border-radius:2px 2px 0 0;background:var(--dkon);opacity:.55}.dkRes .sp i.on{opacity:1}
+.dkVd{display:grid;gap:2px}
+.dkVd button{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:2px 8px;align-items:center;width:100%;padding:6px 8px;border:0;border-radius:9px;background:none;color:var(--dktx);cursor:pointer;text-align:left;font:500 13px/1.25 Inter,"Segoe UI",sans-serif}
+.dkVd button:hover{background:var(--dkhv)}.dkVd button[aria-pressed="true"]{background:var(--dkon);color:var(--dkontx)}.dkVd button:focus-visible{outline:2px solid var(--dkfo);outline-offset:1px}
+.dkVd i{font-style:normal;text-align:center;color:var(--dkmu);font-size:12px}.dkVd button[aria-pressed="true"] i{color:var(--dkontx)}
+.dkVd strong{font-weight:650;font-variant-numeric:tabular-nums}.dkVd u{grid-column:2/4;display:block;height:4px;border-radius:9px;background:var(--dkln);overflow:hidden;text-decoration:none}.dkVd u b{display:block;height:100%;border-radius:9px;background:var(--dkon)}.dkVd button[aria-pressed="true"] u b{background:var(--dkontx)}
 /* Painel lateral em tela menor: vira uma trilha de ícones (o nome continua disponível ao leitor de tela e ao passar o mouse). */
 @media (min-width:821px) and (max-width:1359px){
  html[data-nav="lateral"] .cockpit{padding-left:68px}
@@ -233,6 +255,18 @@ html[data-modo="escuro"] .kp:not(.kp1):before{filter:brightness(1.15)}
 @media (min-width:821px) and (max-width:1359px){
  html[data-nav="lateral"] .dkBr{justify-content:center;padding:0 0 12px}html[data-nav="lateral"] .dkBr>div{display:none}
  html[data-nav="lateral"] .dkPe{justify-content:center;padding:12px 0 2px}html[data-nav="lateral"] .dkPe>div{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
+@media (min-width:1360px){
+ html[data-nav="lateral"][data-lat="min"] .cockpit{padding-left:68px}
+ html[data-nav="lateral"][data-lat="min"] .dock{width:68px;padding:12px 8px;align-items:center}
+ html[data-nav="lateral"][data-lat="min"] .dkT{display:none}html[data-nav="lateral"][data-lat="min"] .dkG{align-items:center;padding:8px 0;border-bottom:1px solid var(--dkln)}html[data-nav="lateral"][data-lat="min"] .dkG:last-child{border-bottom:0}
+ html[data-nav="lateral"][data-lat="min"] .dk{width:44px;justify-content:center;padding:0}
+ html[data-nav="lateral"][data-lat="min"] .dk span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ html[data-nav="lateral"][data-lat="min"] .dk em{position:absolute;top:1px;right:1px;margin:0;min-width:16px;padding:0 4px;font-size:12px;line-height:16px;border-radius:99px}
+ html[data-nav="lateral"][data-lat="min"] .dk em[data-sbq]{display:none}}
+@media (min-width:1360px){html[data-nav="lateral"][data-lat="min"] .dkG.fe .dk:not(.on){display:flex}html[data-nav="lateral"][data-lat="min"] .dkBr{flex-direction:column;gap:8px}html[data-nav="lateral"][data-lat="min"] .dkLat{margin:0}}
+@media (min-width:1360px){
+ html[data-nav="lateral"][data-lat="min"] .dkBr{justify-content:center;padding:0 0 12px}html[data-nav="lateral"][data-lat="min"] .dkBr>div{display:none}
+ html[data-nav="lateral"][data-lat="min"] .dkPe{justify-content:center;padding:12px 0 2px}html[data-nav="lateral"][data-lat="min"] .dkPe>div{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
 /* Rosca das formas de pagamento (ideia da referência): só onde o cartão é largo o bastante */
 .don{display:none}
 .don{width:92px;height:92px;border-radius:50%;place-items:center;position:relative;flex:none}
@@ -390,11 +424,62 @@ window.PAINEL_CFG={cores:{"Gerencial":"var(--t1)","NFC-e":"var(--t2)","NF-e":"va
     const ge=l.filter(x=>x.t==="Gerencial"),gv=ge.reduce((a,x)=>a+pos(x),0),fv=l.filter(x=>x.t==="NFC-e"||x.t==="NF-e").reduce((a,x)=>a+pos(x),0),bs=gv+fv||1;
     const top=ge.slice().sort((a,b)=>pos(b)-pos(a)).slice(0,2);
     const h='<div class="mix2" role="img" aria-label="Parte do total com e sem nota fiscal">'+(gv>0?'<i style="width:'+(gv/bs*100).toFixed(2)+'%;background:'+cor("Gerencial")+'"></i>':"")+(fv>0?'<i style="width:'+(fv/bs*100).toFixed(2)+'%;background:'+cor("NFC-e")+'"></i>':"")+'</div>'
-     +'<ul><li><em><i style="background:'+cor("Gerencial")+'"></i>Sem nota fiscal (gerencial)</em><strong>'+esc(fmt(gv))+'</strong><u>'+pc(gv/bs)+'</u></li><li><em><i style="background:'+cor("NFC-e")+'"></i>Com nota fiscal</em><strong>'+esc(fmt(fv))+'</strong><u>'+pc(fv/bs)+'</u></li></ul>'
+     +'<ul><li><em><i style="background:'+cor("Gerencial")+'"></i>Sem nota fiscal</em><strong>'+esc(fmt(gv))+'</strong><u>'+pc(gv/bs)+'</u></li><li><em><i style="background:'+cor("NFC-e")+'"></i>Com nota fiscal</em><strong>'+esc(fmt(fv))+'</strong><u>'+pc(fv/bs)+'</u></li></ul>'
      +(top.length?'<p class="cvt">Maiores gerenciais sem nota</p>'+top.map(x=>'<div class="tp"><i>'+esc(String(x.seg||x.h||"").slice(0,5))+'</i><em>Nº '+esc(x.n)+'</em><strong>'+esc(fmt(pos(x)))+'</strong></div>').join(""):"");
     if(!bl){bl=document.createElement("div");bl.className="cvz";cv.appendChild(bl);}par(bl,h);}}
   // Coluna Cliente / natureza: oculta quando todas as linhas visíveis estão vazias.
-  const tb=document.querySelector(".cx-tab");if(tb)tb.classList.toggle("sem-cli",!!document.querySelector("#vends .lv")&&!document.querySelector("#vends .c-cliente:not(.vz)"));
+  const tb=document.querySelector(".cx-tab");if(tb)tb.classList.toggle("sem-cli",!!document.querySelector("#feed .lv")&&!document.querySelector("#feed .c-cliente:not(.vz)"));
+ }
+
+ // Painel lateral: período rápido, resumo do dia, vendedores no menu e botão de recolher (tudo derivado do que o painel já leu).
+ function lateralExtras(){
+  const dk=document.getElementById("dock"),E=window.ENG;if(!dk||!E)return;
+  const ico=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+  const p2=n=>String(n).padStart(2,"0"),iso=d=>d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());
+  const hoje=new Date(),base=location.pathname;
+  const per=(()=>{const q=new URLSearchParams(location.search),i=q.get("i")||"",f=q.get("f")||"",ok=v=>/^\d{4}-\d{2}-\d{2}$/.test(v);return ok(i)&&ok(f)?{i:i,f:f}:null;})();
+  const dia=n=>{const d=new Date(hoje.getFullYear(),hoje.getMonth(),hoje.getDate()-n);return iso(d);};
+  const opcoes=[["Hoje",null],["Ontem",{i:dia(1),f:dia(1)}],["7 dias",{i:dia(6),f:dia(0)}],["Mês",{i:iso(new Date(hoje.getFullYear(),hoje.getMonth(),1)),f:dia(0)}]];
+  const igual=(a,b)=>(!a&&!b)||(a&&b&&a.i===b.i&&a.f===b.f);
+  const hojeUnico=iso(hoje);
+  const atual=per&&per.i===hojeUnico&&per.f===hojeUnico?null:per;
+  // Botão de recolher/expandir (fica no cabeçalho do painel).
+  const br=dk.querySelector(".dkBr");
+  if(br&&!br.querySelector(".dkLat")){const b=document.createElement("button");b.type="button";b.className="dkLat";b.innerHTML=ico('<path d="m15 6-6 6 6 6"/>');br.appendChild(b);
+   const aplicar=min=>{h.setAttribute("data-lat",min?"min":"");b.setAttribute("aria-expanded",String(!min));const t=min?"Expandir o painel lateral":"Recolher o painel lateral";b.setAttribute("aria-label",t);b.setAttribute("data-dica",t);if(window.OPER)setTimeout(()=>window.OPER.atualizar(),0);};
+   b.addEventListener("click",()=>{const min=h.getAttribute("data-lat")!=="min";aplicar(min);salvar("fdb_oper_lat",min?"min":"");});
+   aplicar(h.getAttribute("data-lat")==="min");}
+  if(dk.querySelector(".dkX"))return;
+  // Período rápido e resumo, logo abaixo da marca.
+  const topo=document.createElement("div");topo.className="dkX";topo.setAttribute("data-bloco","topo");
+  topo.innerHTML='<h3>Período rápido</h3><div class="dkPr" role="group" aria-label="Período rápido">'+opcoes.map((o,k)=>'<button type="button" data-pq="'+k+'" aria-pressed="'+(igual(atual,o[1])?"true":"false")+'">'+o[0]+'</button>').join("")+'</div>'
+   +'<div style="height:12px"></div><h3 id="dkResT">Resumo do dia</h3><div class="dkRes" id="dkRes" role="group" aria-labelledby="dkResT"></div>';
+  topo.addEventListener("click",ev=>{const b=ev.target.closest("[data-pq]");if(!b)return;const o=opcoes[+b.dataset.pq][1];
+   if(!o||(o.i===hojeUnico&&o.f===hojeUnico)){location.assign(base);return;}location.assign(base+"?i="+o.i+"&f="+o.f);});
+  if(br)br.insertAdjacentElement("afterend",topo);else dk.insertBefore(topo,dk.firstChild);
+  // Vendedores no menu, depois das conferências.
+  const vd=document.createElement("div");vd.className="dkX";vd.setAttribute("data-bloco","vendedores");
+  vd.innerHTML='<h3>Vendedores</h3><div class="dkVd" id="dkVd" role="group" aria-label="Vendedores: clique para filtrar a lista"></div>';
+  const gs=Array.from(dk.querySelectorAll(".dkG")),conf=gs.find(g=>/Confer/.test(g.getAttribute("aria-label")||(g.querySelector(".dkTn")||{}).textContent||""));
+  vd.addEventListener("click",()=>setTimeout(lateralAtualizar,0));
+  if(conf)conf.insertAdjacentElement("afterend",vd);else if(gs.length)gs[gs.length-1].insertAdjacentElement("afterend",vd);else dk.appendChild(vd);
+ }
+ function lateralAtualizar(){
+  const E=window.ENG;if(!E||!document.getElementById("dkRes"))return;
+  let l=[];try{l=E.filtradas()||[];}catch(e){l=[];}
+  const esc=E.esc,fmt=E.fmt,pos=x=>Math.max(0,Number(x.tot)||0),par=(el,h)=>{if(el&&el.innerHTML!==h)el.innerHTML=h;};
+  const ehPer=!!new URLSearchParams(location.search).get("i");
+  const t=document.getElementById("dkResT");if(t){const x=ehPer?"Resumo do período":"Resumo do dia";if(t.textContent!==x)t.textContent=x;}
+  const tot=l.reduce((a,x)=>a+pos(x),0);
+  if(!l.length||!(tot>0)){par(document.getElementById("dkRes"),"<em>Sem vendas no período.</em>");}
+  else{const r=E.resumo(l),max=Math.max.apply(null,r.horas.map(h=>r.hora[h]||0).concat([1])),pi=r.horas.reduce((a,b)=>(r.hora[b]||0)>(r.hora[a]||0)?b:a,r.horas[0]);
+   par(document.getElementById("dkRes"),"<strong>"+esc(fmt(tot))+"</strong><em>"+l.length+(l.length===1?" venda":" vendas")+" · ticket "+esc(fmt(tot/l.length))+"</em>"
+    +'<div class="sp" aria-hidden="true">'+r.horas.map(h=>'<i'+(h===pi?' class="on"':'')+' style="height:'+Math.max(6,Math.round((r.hora[h]||0)/max*100))+'%" title="'+esc(h)+'h · '+esc(fmt(r.hora[h]||0))+'"></i>').join("")+"</div>");}
+  // Vendedores: os três primeiros (o clique filtra a lista, como no cartão Vendedores).
+  const vl=E.vendas?E.resumo(E.vendas.filter(x=>!E.st||E.st.tipo==="todos"||x.t===E.st.tipo)):null,sel=E.st&&E.st.vend;
+  if(vl&&vl.tot>0){const top=vl.vendL.slice(0,3),mx=top.length?top[0].tot:1;
+   par(document.getElementById("dkVd"),top.map((v,k)=>'<button type="button" data-vend="'+esc(v.v)+'" aria-pressed="'+(sel===v.v?"true":"false")+'" title="'+esc(v.v)+'"><i>'+(k+1)+'</i><span>'+esc(v.v)+'</span><strong>'+esc(String(fmt(v.tot)).replace(/^R\$\s*/,""))+'</strong><u><b style="width:'+Math.max(4,Math.round(v.tot/(mx||1)*100))+'%"></b></u></button>').join(""));}
+  else par(document.getElementById("dkVd"),"");
  }
  window.OPER={atualizar(){
   const $=s=>document.querySelector(s),txt=e=>e?(e.textContent||"").replace(/[^0-9]/g,""):"";
@@ -406,6 +491,7 @@ window.PAINEL_CFG={cores:{"Gerencial":"var(--t1)","NFC-e":"var(--t2)","NF-e":"va
    if(al.innerHTML!==t)al.innerHTML=t;al.hidden=!t;}
   try{extras();}catch(e){/* os detalhes são opcionais: o total continua visível */}
   try{extras2();}catch(e){/* os detalhes são opcionais: o total continua visível */}
+  try{lateralExtras();lateralAtualizar();}catch(e){/* o painel lateral é opcional: o painel continua funcionando */}
   const k1=$("#kpis .kp1 b");if(k1)k1.style.setProperty("--ch",String(Math.max(8,(k1.textContent||"").length)));
   // Situação do PDV, hora da última atualização e rosca das formas de pagamento.
   const es=$("#estado"),fora=!!(es&&es.style.display!=="none"&&(es.textContent||"").trim());

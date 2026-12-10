@@ -35,7 +35,7 @@ Versões em uso hoje:
 | [`paineis/vidro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
 | [`paineis/nitido.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
 | [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.2 |
-| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.0.4 |
+| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.0.5 |
 
 ---
 
@@ -1628,6 +1628,17 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.23.5 — 2026-12-10
+
+**Painel lateral mais completo e recolhível.** (1.23.5 é a versão da pasta; `operacional.html` 1.0.5, `scripts/capturas.js` e o teste. Os demais arquivos não mudam.)
+
+- **Período rápido** (*Hoje*, *Ontem*, *7 dias*, *Mês*): troca o período com um clique, usando o mesmo intervalo (`?i=&f=`) do botão do calendário; o período atual aparece marcado.
+- **Resumo do dia** (ou do período): total, número de vendas, ticket médio e minigráfico por hora, sempre visíveis no painel lateral.
+- **Vendedores no menu:** os três primeiros, com barra de participação; o clique filtra a lista de vendas e o item fica marcado.
+- **Painel recolhível:** um botão ao lado da marca recolhe o painel lateral para uma coluna só de ícones (com selos e etiqueta ao passar o mouse) e o expande de novo; a escolha fica guardada (`fdb_oper_lat`) e vale antes do primeiro desenho, sem piscar.
+- Correção: a coluna *Cliente / natureza* procurava as linhas no lugar errado e nunca era ocultada quando vazia; agora é.
+- Novas capturas: painel lateral recolhido e painel lateral no modo escuro.
 
 ### 1.23.4 — 2026-12-10
 

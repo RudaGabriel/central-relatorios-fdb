@@ -12,8 +12,8 @@
 </p>
 
 <p align="center">
-  <img alt="servidor: v2.41.1" src="https://img.shields.io/badge/servidor-v2.41.1-2563EB?style=flat">
-  <img alt="gerador: v3.46.0" src="https://img.shields.io/badge/gerador-v3.46.0-2563EB?style=flat">
+  <img alt="servidor: v2.41.2" src="https://img.shields.io/badge/servidor-v2.41.2-2563EB?style=flat">
+  <img alt="gerador: v3.47.0" src="https://img.shields.io/badge/gerador-v3.47.0-2563EB?style=flat">
   <img alt="bandeja: v1.9.3" src="https://img.shields.io/badge/bandeja-v1.9.3-2563EB?style=flat">
   <img alt="testes: 67 passando" src="https://img.shields.io/badge/testes-67%20passando-22C55E?style=flat">
   <img alt="plataforma: Windows 10 | 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4?style=flat">
@@ -77,6 +77,10 @@ Ela roda em segundo plano no Windows, com ícone na bandeja: inicia com o comput
 | Descontos acima do permitido (clássico) | Descontos no painel (celular) |
 |---|---|
 | ![Janela com as vendas que passaram do desconto máximo do grupo, com o percentual aplicado, o limite e o valor excedido](docs/capturas/descontos-classico.png) | <img src="docs/capturas/descontos-painel.png" alt="Painel Relevo no celular, com a janela de descontos acima do permitido aberta" width="260"> |
+
+| Descontos por grupo: o grupo é escolhido na lista do banco |
+|---|
+| <img src="docs/capturas/descontos-grupos.png" alt="Janela Editar configurações com o campo Grupo de produtos como lista de escolha e o desconto máximo de cada grupo" width="520"> |
 
 As capturas usam dados fictícios e são geradas pelo próprio projeto (`npm run capturas`).
 
@@ -170,7 +174,7 @@ Para saber quando um vendedor deu mais desconto do que o permitido, você define
 
 Como o desconto de cada item é calculado: o PDV guarda o desconto numa linha própria. A linha logo abaixo de um item vale para **esse** item; a linha no fim da venda (com 2 ou mais itens) vale para **todos**, na mesma proporção. O percentual é o desconto dividido pelo valor do item sem desconto; **exatamente no limite é permitido**.
 
-> Os grupos de produto são lidos do banco só com consulta de leitura: o sistema procura na tabela de produtos a coluna do grupo (pelo nome, também variações como categoria, departamento, seção, setor ou família) e, se ela guardar só códigos, procura a tabela com os nomes (grupos, categorias etc.). Se o seu banco não informar os grupos, a lista fica vazia, a janela explica o motivo e mostra as colunas e tabelas parecidas que encontrou, e o campo passa a ser de texto: você informa as palavras que aparecem na descrição dos itens do grupo (por exemplo, `racao, petisco`). Quando há limites configurados e algum item fica sem grupo (banco sem a coluna do grupo, produto não cadastrado ou falha de leitura), o sistema avisa no auto-teste e no `relatorio.log`; esses itens só são alcançados pelas palavras da descrição do grupo. Veja também [Solução de problemas](#problemas).
+> Os grupos de produto são lidos do banco só com consulta de leitura: o sistema procura na tabela de produtos a coluna do grupo (pelo nome, também variações como categoria, departamento, seção, setor ou família) e, se ela guardar só códigos, procura a tabela com os nomes (grupos, categorias etc.); sem essa tabela, a lista oferece "Grupo 12", "Grupo 15" e assim por diante. O grupo é sempre escolhido na lista do banco, nunca digitado. Se o banco não informar nenhum grupo, o botão **Adicionar grupo** fica desativado e a janela explica o motivo e mostra as colunas e tabelas parecidas que encontrou; os grupos já salvos continuam editáveis. Quando há limites configurados e algum item fica sem grupo (banco sem a coluna do grupo, produto não cadastrado ou falha de leitura), o sistema avisa no auto-teste e no `relatorio.log`; esses itens só são alcançados pelas palavras da descrição do grupo. Veja também [Solução de problemas](#problemas).
 
 <a id="busca"></a>
 ## Busca e filtros
@@ -440,7 +444,7 @@ Tudo vai para o **`relatorio.log`**, na pasta do sistema, no formato `[DD-MM-AAA
 | `[DEBUG]` · `[SISTEMA]` | Detalhes (com `"logDebug": true`) · demais mensagens |
 
 ```
-[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.41.1 | Gerador v3.46.0
+[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.41.2 | Gerador v3.47.0
 [07-10-2026] [08:00:06] [BANCO] Índices: NFCE.DATA, PAGAMENT.DATA — ok (consultas rápidas).
 [07-10-2026] [12:43:31] [VENDAS] FastPoll: Gerencial: vendas 30 → 31 (↑ +1) ... → regerando.
 ```
@@ -547,7 +551,7 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 | "Erro ao gerar relatório — Falha ao iniciar node … ENOENT" | O Node.js foi atualizado com o servidor ligado. O servidor localiza o Node novamente e tenta outra vez; se ainda aparecer, use *Reiniciar servidor* na bandeja ou execute o instalador |
 | O sistema não inicia com o Windows | Abra o sistema uma vez e, depois de 30 segundos, procure no `relatorio.log` as linhas `[TRAY] Inicializacao automatica:`. Elas mostram a tarefa encontrada e o motivo (tarefa de outro usuário, de outra pasta, desabilitada ou nenhuma). Em todos os casos, execute `instalar-na-inicializacao.bat` novamente **nesta pasta** e veja a linha `[INSTALL] Usuario da tarefa:` |
 | O servidor reinicia a todo momento | Veja no `relatorio.log` as linhas `[TRAY]`: "demorou a responder" (máquina sobrecarregada; o servidor só é reiniciado após cerca de 60 s sem resposta) ou "o processo do servidor terminou (código de saída …)" (as linhas `[SERVIDOR]` logo antes mostram o motivo) |
-| Em Descontos por grupo a lista de grupos está vazia (o campo pede o nome e as palavras) | O banco não informou os grupos de produto: confira no `relatorio.log` a linha `AVISO GRUPOS`. O sistema procura a coluna do grupo na tabela de produtos (`GRUPO`, `GRUPOPRODUTO`, `GRUPO_PRODUTO`, `NOMEGRUPO`, `CATEGORIA`, `DEPARTAMENTO`, `SECAO`, `SETOR`, `FAMILIA`, `SUBGRUPO` ou qualquer coluna de nome parecido) e, quando ela guarda só números, a tabela com os nomes. A própria janela mostra o motivo e as colunas e tabelas parecidas que o sistema viu; se a sua tabela de grupos tiver outro nome, envie essa informação para o ajuste. Enquanto isso, informe o nome do grupo e as palavras da descrição dos itens |
+| Em Descontos por grupo a lista de grupos está vazia e o botão Adicionar grupo está desativado | O banco não informou os grupos de produto: confira no `relatorio.log` a linha `AVISO GRUPOS`. O sistema procura a coluna do grupo na tabela de produtos (`GRUPO`, `GRUPOPRODUTO`, `GRUPO_PRODUTO`, `NOMEGRUPO`, `CATEGORIA`, `DEPARTAMENTO`, `SECAO`, `SETOR`, `FAMILIA`, `SUBGRUPO` ou qualquer coluna de nome parecido) e, quando ela guarda só números, a tabela com os nomes. A própria janela mostra o motivo e as colunas e tabelas parecidas que o sistema viu; se a sua tabela de grupos tiver outro nome, envie essa informação para o ajuste. Os grupos já salvos continuam valendo. |
 | O botão Descontos não aparece | Ele só aparece quando há venda com item acima do limite. Confira se há limites salvos em Configurações e se os itens da venda têm desconto (a linha de desconto do PDV) |
 | Relatório de período longo não termina | Aumente `spawnTimeoutMs` (até 600000) |
 | Qualquer outro problema | O `relatorio.log` registra erros, avisos e a versão em uso |

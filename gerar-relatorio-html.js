@@ -1,11 +1,11 @@
 /**
  * gerar-relatorio-html.js
- * @version 3.46.0
+ * @version 3.47.0
  * @author Ruda Gabriel
  * @description Gerador de relatório HTML (subprocesso spawnado pelo servidor). SOMENTE LEITURA.
  * @changelog (único, exclusivo desta versão — sem acumular histórico de versões anteriores)
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   3.46.0 - 2026-12-10 - Grupos de produto do banco: reconhece outras colunas de grupo (família, subgrupo etc.), traduz código em nome pela tabela de grupos e, com a lista vazia, informa o motivo e as colunas e tabelas parecidas.
+ *   3.47.0 - 2026-12-10 - Descontos por grupo: código de grupo sem tabela de nomes vira "Grupo <código>" na lista; colunas fiscais (ICMS, tributação, NCM, CST) nunca servem de grupo.
  */
 
 (function() {
@@ -13,7 +13,7 @@
     // Embutida no HTML gerado (comentário + atributo data-*) para rastreabilidade:
     // suporte técnico consegue identificar qual versão do script gerou um relatório
     // específico sem precisar abrir o gerar-relatorio-html.js.
-    const SCRIPT_VERSION = "3.46.0";
+    const SCRIPT_VERSION = "3.47.0";
     // Lista-mestra dos temas. id = valor de data-theme no HTML e de "fdb_theme" salvo no navegador;
     // ordem = ordem no menu e no "próximo tema". O CSS de cada id é o bloco [data-theme="id"] do relatorio/estilo.css
     // (variáveis) mais, nos temas de estilo, as regras html[data-theme="id"] (forma: cantos, bordas,
@@ -1844,10 +1844,11 @@
 			const gruposDiag = { coluna: "", motivo: "", colunas: [], tabelas: [] };
 			try {
 				const _camEst = await camposTabela("ESTOQUE");
-				const _RE_GRUPO = /GRUP|CATEG|DEPART|SECAO|SETOR|FAMIL/;
+				const _RE_GRUPO = /GRUP|CATEG|DEPART|SECAO|SECO|SETOR|FAMIL/;
+				const _RE_FISCAL = /ICMS|TRIB|FISC|NCM|CST|CFOP/;   // colunas fiscais com nome parecido com grupo (ex.: GRUPO_ICMS) nunca servem de grupo de produto
 				gruposDiag.colunas = [..._camEst].filter(c => _RE_GRUPO.test(c)).slice(0, 12);
 				// Nomes conhecidos primeiro; depois, a primeira coluna cujo nome lembra grupo, categoria, departamento, seção, setor ou família.
-				const _campoGrp = ["GRUPO", "GRUPOPRODUTO", "GRUPO_PRODUTO", "NOMEGRUPO", "NOME_GRUPO", "CATEGORIA", "DEPARTAMENTO", "SECAO", "SETOR", "FAMILIA", "SUBGRUPO"].find(c => _camEst.has(c)) || gruposDiag.colunas[0];
+				const _campoGrp = ["GRUPO", "GRUPOPRODUTO", "GRUPO_PRODUTO", "NOMEGRUPO", "NOME_GRUPO", "CATEGORIA", "DEPARTAMENTO", "SECAO", "SETOR", "FAMILIA", "SUBGRUPO"].find(c => _camEst.has(c)) || gruposDiag.colunas.find(c => !_RE_FISCAL.test(c));
 				if (!_camEst.size) _motivoSemGrupo = "a tabela ESTOQUE não foi encontrada ou não tem colunas legíveis";
 				else if (!_campoGrp) _motivoSemGrupo = "a tabela ESTOQUE não tem coluna de grupo de produto";
 				else if (!_camEst.has("CODIGO")) _motivoSemGrupo = "a tabela ESTOQUE não tem a coluna CODIGO para ligar o item ao grupo";
@@ -1879,12 +1880,12 @@
 									if (_brutos.some(g => m.has(_normCod(g)))) { _mapaGrp = m; break; }
 								}
 							} catch (eTab) { console.log("AVISO GRUPOS: não foi possível procurar a tabela com os nomes dos grupos (" + String((eTab && eTab.message) || eTab).slice(0, 120) + ")."); }
-							if (!_mapaGrp) _motivoSemGrupo = "a coluna " + _campoGrp + " guarda só códigos numéricos e a tabela com os nomes dos grupos não foi encontrada";
+							if (!_mapaGrp) console.log("AVISO GRUPOS: a coluna " + _campoGrp + " guarda só códigos numéricos e a tabela com os nomes dos grupos não foi encontrada; a lista mostra \"Grupo <código>\".");
 						}
-						const _nomeGrp = g => _mapaGrp ? (_mapaGrp.get(_normCod(g)) || "") : g;
-						const _numSemNome = _brutos.length > 0 && !_mapaGrp && _brutos.every(g => /^\d+$/.test(g));
-						const _vistosGrp = new Set();
-						if (!_numSemNome) for (const b of _brutos) {
+						// Sem a tabela de nomes, o código vira "Grupo 12": o usuário escolhe na lista em vez de digitar.
+						const _nomeGrp = g => _mapaGrp ? (_mapaGrp.get(_normCod(g)) || "") : (/^\d+$/.test(g) ? "Grupo " + _normCod(g) : g);
+												const _vistosGrp = new Set();
+						for (const b of _brutos) {
 							const g = _nomeGrp(b);
 							if (g && !_vistosGrp.has(g.toUpperCase())) { _vistosGrp.add(g.toUpperCase()); gruposProduto.push(g); }
 						}
@@ -1900,7 +1901,7 @@
 							const parte = _lista.slice(k, k + 80);
 							const _rc = await query(db, `select cast(CODIGO as varchar(40)) as COD, ${_selGrp} as GRP from ESTOQUE where CODIGO in (${parte.map(() => "?").join(",")})`, parte);
 							if (_rc.e) { console.log("AVISO GRUPOS: não foi possível ler o grupo de parte dos produtos (" + String(_rc.e.message || _rc.e).slice(0, 160) + ")."); continue; }
-							for (const r of _rc.rows || []) { let g = String(r.GRP ?? "").replace(/\s+/g, " ").trim(); if (g && _mapaGrp) g = _mapaGrp.get(_normCod(g)) || g; if (g) _porCodigo.set(_normCod(r.COD), g); }
+							for (const r of _rc.rows || []) { let g = String(r.GRP ?? "").replace(/\s+/g, " ").trim(); if (g && _mapaGrp) g = _mapaGrp.get(_normCod(g)) || g; else if (g && /^\d+$/.test(g)) g = "Grupo " + _normCod(g); if (g) _porCodigo.set(_normCod(r.COD), g); }
 						}
 						for (const lista of altItensMap.values()) for (const it of lista) { const g = it.cod ? _porCodigo.get(_normCod(it.cod)) : null; if (g) it.grupo = g; }
 					}

@@ -1,5 +1,6 @@
 /* relatorio/script/20-descontos-analise.js — Central de Relatórios FDB · script do relatório clássico: análise de descontos acima do permitido por grupo (trecho comum com os painéis).
-   @version 1.1.0
+   @version 1.2.0
+     1.2.0 - 2026-12-10 - Sem a lista do banco, o editor não deixa mais digitar um grupo novo (botão Adicionar desativado); os grupos já salvos continuam editáveis.
      1.1.0 - 2026-12-10 - Lista de grupos vinda do banco: o editor mostra o motivo e as colunas e tabelas parecidas quando a lista fica vazia.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
@@ -134,8 +135,8 @@ const _dgSvg = tam => '<svg class="dgIco" width="' + tam + '" height="' + tam + 
 // Editor da política (usado nas janelas de configurações do clássico e dos painéis). Monta os campos em
 // "raiz" e devolve { coletar() }: { ok: true, valor } ou { ok: false, erro, foco } (campo com problema).
 // op.grupos = nomes dos grupos de produto que o banco devolveu: o nome do grupo vira uma lista para escolher e as
-// palavras da descrição só aparecem em grupo que já as tinha. Sem essa lista (banco que não informa o grupo), o
-// nome é digitado e as palavras identificam os itens do grupo.
+// palavras da descrição só aparecem em grupo que já as tinha. Sem essa lista (banco que não informa o grupo), não
+// é possível adicionar grupo novo: só os já salvos continuam editáveis (nome e palavras da descrição).
 // As classes dgEd, dgIntro, dgLista, dgGrupo, dgLinha, dgCampo, dgRot, dgPad e dgAdd são estilizadas por
 // quem usa; classeInput e classeBotao deixam o editor com a mesma aparência dos demais campos.
 const _DG_MAX_GRUPOS = 40, _DG_MAX_TERMO = 60;
@@ -175,13 +176,14 @@ const _dgEditor = (raiz, lim, op) => {
     raiz.classList.add("dgEd");
     raiz.appendChild(el("div", "dgIntro", (comLista
         ? "Escolha os grupos de produtos do sistema e defina o desconto máximo permitido de cada um. "
-        : "O sistema não encontrou os grupos de produtos no banco" + _dgTextoDiag(op.diagnostico) + ". Informe o nome do grupo e as palavras que aparecem na descrição dos itens dele (separadas por vírgula). ")
+        : "O sistema não encontrou os grupos de produtos no banco" + _dgTextoDiag(op.diagnostico) + ". Por isso não é possível adicionar grupos: o nome do grupo só pode ser escolhido na lista do banco. Os grupos já salvos continuam editáveis. ")
         + "Se um item de uma venda tiver desconto maior que o limite do grupo dele, a venda aparece na área Descontos e ganha um alerta. O desconto lançado logo abaixo de um item vale para esse item; o lançado no fim da venda (com 2 ou mais itens) vale para todos, na mesma proporção."));
     const lista = el("div", "dgLista");
     raiz.appendChild(lista);
     const linhas = [];
     const add = el("button", cBtn + " dgAdd", "Adicionar grupo"); add.type = "button";
-    const renumerar = () => { linhas.forEach((l, i) => { l.titulo.textContent = "Grupo " + (i + 1); }); add.disabled = linhas.length >= _DG_MAX_GRUPOS; };
+    if (!comLista) add.title = "Indisponível: o banco não informou os grupos de produto.";
+    const renumerar = () => { linhas.forEach((l, i) => { l.titulo.textContent = "Grupo " + (i + 1); }); add.disabled = !comLista || linhas.length >= _DG_MAX_GRUPOS; };
     const novaLinha = g => {
         g = g || {};
         const card = el("div", "dgGrupo");

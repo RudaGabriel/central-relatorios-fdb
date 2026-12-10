@@ -123,13 +123,13 @@ html[data-modo="escuro"] .dock :focus-visible{outline-color:var(--ac)}
 @media (max-width:1359px){
  #kpis{grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));grid-template-rows:auto}.kp1{grid-row:1}.kp5,.kp6,.kp7{display:none}
  .top{flex-wrap:wrap}.busca{max-width:none}
- .grade{overflow-y:auto;overflow-x:hidden;align-content:start;grid-template-columns:minmax(0,1fr) 280px;grid-template-rows:minmax(220px,auto) repeat(4,auto);grid-template-areas:"hr vend" "tab tipos" "tab pag" "tab cx" "tab conv"}
+ .grade{overflow-y:auto;overflow-x:hidden;align-content:start;grid-template-columns:minmax(0,1fr) 250px;grid-template-rows:minmax(220px,auto) repeat(4,auto);grid-template-areas:"hr vend" "tab tipos" "tab pag" "tab cx" "tab conv"}
  .cx-prod{display:none}.grade .pn{min-height:0}
 }
 @media (min-width:1360px) and (max-width:1591px){
  html[data-nav="lateral"] #kpis{grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));grid-template-rows:auto}html[data-nav="lateral"] .kp1{grid-row:1}html[data-nav="lateral"] .kp5,html[data-nav="lateral"] .kp6,html[data-nav="lateral"] .kp7{display:none}
  html[data-nav="lateral"] .top{flex-wrap:wrap}html[data-nav="lateral"] .busca{max-width:none}
- html[data-nav="lateral"] .grade{overflow-y:auto;overflow-x:hidden;align-content:start;grid-template-columns:minmax(0,1fr) 280px;grid-template-rows:minmax(220px,auto) repeat(4,auto);grid-template-areas:"hr vend" "tab tipos" "tab pag" "tab cx" "tab conv"}
+ html[data-nav="lateral"] .grade{overflow-y:auto;overflow-x:hidden;align-content:start;grid-template-columns:minmax(0,1fr) 250px;grid-template-rows:minmax(220px,auto) repeat(4,auto);grid-template-areas:"hr vend" "tab tipos" "tab pag" "tab cx" "tab conv"}
  html[data-nav="lateral"] .cx-prod{display:none}html[data-nav="lateral"] .grade .pn{min-height:0}
 }
 /* Painel lateral: o mesmo bloco de ações vira uma coluna à esquerda (computador e tablet). */
@@ -203,7 +203,7 @@ window.PAINEL_CFG={cores:{"Gerencial":"var(--t1)","NFC-e":"var(--t2)","NF-e":"va
    if(al.innerHTML!==t)al.innerHTML=t;al.hidden=!t;}
   const k1=$("#kpis .kp1 b");if(k1)k1.style.setProperty("--ch",String(Math.max(8,(k1.textContent||"").length)));
   // Regiões que rolam: alcançáveis pelo teclado e com o fim desvanecido até o último item.
-  document.querySelectorAll("#dock,.lst,#vends").forEach(nv=>{const r=nv.scrollWidth>nv.clientWidth+1||nv.scrollHeight>nv.clientHeight+1;
+  document.querySelectorAll("#dock,.lst,#vends").forEach(nv=>{const r=nv.scrollWidth>nv.clientWidth||nv.scrollHeight>nv.clientHeight;
    if(r){if(!nv.hasAttribute("tabindex"))nv.setAttribute("tabindex","0");}else if(nv.getAttribute("tabindex")==="0")nv.removeAttribute("tabindex");
    const v=nv.scrollHeight>nv.clientHeight+1;nv.classList.toggle("rola",v);
    const fim=()=>nv.classList.toggle("fim",nv.scrollTop+nv.clientHeight>=nv.scrollHeight-2);fim();

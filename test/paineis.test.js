@@ -148,7 +148,8 @@ test("paineis: catálogo completo e prévias dos temas clássicos iguais às cor
     }
     for (const a of ["motor.js", "painel.js"]) assert.doesNotMatch(fs.readFileSync(path.join(pasta, a), "utf8"), /<\/script/i, a + " não fecha a tag");
     for (const a of ["comum.css", "base.css"]) assert.doesNotMatch(fs.readFileSync(path.join(pasta, a), "utf8"), /<\/style/i, a + " não fecha a tag");
-    const ger = fs.readFileSync(path.join(RAIZ_PROJETO, "gerar-relatorio-html.js"), "utf8");
+    // O CSS do relatório clássico (temas e cores) fica em relatorio/estilo.css.
+    const ger = fs.readFileSync(path.join(RAIZ_PROJETO, "relatorio", "estilo.css"), "utf8");
     const mapa = { bg: "--bg-app", pn: "--bg-panel", ac: "--accent", tx: "--text-main" };
     for (const id of ["ultra-dark", "light", "hud", "indigo", "executivo", "ambar", "brasa"]) {
         const prev = cat.previasClassicos[id];

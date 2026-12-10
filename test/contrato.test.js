@@ -12,7 +12,7 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const { RAIZ_PROJETO, montarPasta, gerar, iniciarServidor } = require("./apoio");
+const { RAIZ_PROJETO, hojeISO, ambiente, montarPasta, gerar, iniciarServidor } = require("./apoio");
 
 // Todos os blocos <script> sem "src" de um HTML (os com src não têm código embutido).
 function scriptsDoHtml(html) {
@@ -82,4 +82,18 @@ test("contrato: o servidor encontra os temas e a busca comum e todo script servi
                 "o painel " + p.id + " ficou sem a busca comum (o servidor não achou os trechos ==BUSCA-COMUM== do gerador)");
         }
     } finally { srv.parar(); }
+});
+
+test("contrato: sem a pasta relatorio/ a geração falha com mensagem clara (não entrega página incompleta)", () => {
+    const { spawnSync } = require("node:child_process");
+    const dir = montarPasta({}, { nfce: [], pag: [], ger: [] });
+    const arquivo = path.join(dir, "relatorio", "pagina.html");
+    assert.ok(fs.existsSync(arquivo), "relatorio/pagina.html deveria ter sido copiado para a pasta de teste");
+    fs.rmSync(arquivo);
+    const saida = path.join(dir, "saida.html");
+    const r = spawnSync(process.execPath, ["gerar-relatorio-html.js", "--fdb", "127.0.0.1:/tmp/teste.fdb", "--data", hojeISO(), "--saida", saida],
+        { cwd: dir, env: ambiente(dir), encoding: "utf8", timeout: 60000 });
+    const texto = String(r.stdout) + String(r.stderr);
+    assert.ok(/relatorio\/pagina\.html/.test(texto), "a mensagem não cita o arquivo que falta:\n" + texto.slice(0, 600));
+    assert.ok(!fs.existsSync(saida), "não deveria gravar um relatório quando falta parte da página");
 });

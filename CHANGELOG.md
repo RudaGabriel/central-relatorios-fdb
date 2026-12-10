@@ -8,7 +8,7 @@ Versões em uso hoje:
 | Arquivo | Versão |
 |---|---|
 | [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.41.0 |
-| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.43.7 |
+| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.44.0 |
 | [`api.ps1`](#apips1) | 1.8.2 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.3 |
 | [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.2 |
@@ -23,6 +23,8 @@ Versões em uso hoje:
 | [`gerar_relatorio_por_data.bat`](#gerar_relatorio_por_databat) | 1.5.1 |
 | [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.1 |
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
+| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.0.0 |
+| [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.0.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.1 |
 | [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.4 |
@@ -509,6 +511,13 @@ Antes o servidor gravava o número cru do banco ("061449") e o gerador "61449" �
 ## `gerar-relatorio-html.js`
 
 Gerador do relatório.
+
+### 3.44.0 — 2026-12-10
+
+**Divisão do gerador, fase 1.** O CSS e o HTML fixo do relatório saem de dentro do código e passam a ficar na pasta `relatorio/` (`estilo.css` e `pagina.html`), ao lado do gerador; o `gerar-relatorio-html.js` as lê a cada geração e troca os marcadores `{{NOME}}` pelos valores do dia (nome da loja, data, versão, dados e listas de temas).
+
+- A página gerada é idêntica à de antes, byte a byte (conferido com `npm run comparar`, que compara o relatório e as páginas servidas, inclusive os sete painéis).
+- Se um arquivo da pasta `relatorio/` faltar, a geração informa qual é e orienta a manter a pasta ao lado do gerador, em vez de entregar uma página incompleta.
 
 ### 3.43.7 — 2026-12-10
 
@@ -1689,6 +1698,17 @@ Os testes foram divididos em vários arquivos (`test/*.test.js`, com os auxiliar
 **Primeira versão.** Substitui o antigo `bateria-de-testes.bat`, que só funcionava de dentro da pasta `test`, não conferia o Node.js e não mostrava o resumo de aprovados e reprovados nem devolvia código de saída. Agora usa o executor de testes do Node (`node --test`). Mantém CRLF.
 
 ---
+
+## `relatorio/` (pasta do relatório clássico)
+
+Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cada geração. O cabeçalho de versão de cada arquivo não vai para a página.
+
+- `estilo.css`: todo o CSS do relatório (temas, tabelas, janelas, impressão e celular).
+- `pagina.html`: o HTML fixo (cabeçalho, barras, tabelas e janelas), com marcadores `{{NOME}}` que o gerador preenche.
+
+### 1.0.0 — 2026-12-10
+
+**Criação.** O conteúdo vem do `gerar-relatorio-html.js` 3.43.7, sem nenhuma alteração (divisão do gerador, fase 1).
 
 ## `paineis/` (pasta dos painéis de tela única)
 

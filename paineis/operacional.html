@@ -342,7 +342,9 @@ html[data-modo="escuro"] .dkTip{background:#1d3a6b}
 /* Telas deitadas e baixas: a lista de vendas sobe para o alto, para que o botão Descontos fique à vista */
 @media (min-width:821px) and (max-width:1359px) and (max-height:520px){
  #kpis .kp:not(.kp1){display:none}#kpis{grid-template-columns:minmax(0,1fr)}.kp1{padding:8px 20px}.kp1 b{font-size:30px;margin-top:0}.cx-hr{display:none}
- .grade{grid-template-areas:"tab vend" "tab tipos" "tab pag" "tab cx" "tab conv";grid-template-rows:repeat(5,max-content)}.cx-tab{height:clamp(300px,calc(100dvh - 170px),860px)}
+ /* Celular deitado (altura de até 520 px): não há altura para tudo; a grade rola, com a lista de vendas à esquerda e os painéis empilhados à direita. */
+ .grade{overflow-y:auto;overflow-x:hidden;align-content:start;grid-template-columns:minmax(0,1fr) 250px;grid-template-areas:"tab vend" "tab tipos" "tab pag" "tab cx" "tab conv";grid-template-rows:repeat(5,max-content)}.cx-tab{height:clamp(300px,calc(100dvh - 170px),860px);align-self:start}
+ .cx-prod{display:none}.grade .pn:not(.cx-hr):not(.cx-tab)>:not(h3){flex:none;overflow:visible;max-height:none}.grade .cx-vend{min-height:230px}
 }
 @media (max-width:820px){
  .top{order:-3;flex-wrap:wrap;gap:8px;padding:12px 12px 0}.marca{flex:1}.marca b{max-width:44vw;font-size:16px}.logo{display:none}.busca{order:5;flex:1 1 100%;max-width:none;margin:0;height:44px}.lk button{height:44px;min-width:44px}.lk{margin-left:auto}.lkTxt,.navSeg{display:none}

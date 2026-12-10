@@ -3,12 +3,11 @@
 # Instancia unica via mutex global.
 # Abrir Relatorio: se ja tem aba aberta (SSE), foca ela. Se nao, abre browser.
 #
-# @version 1.9.2
+# @version 1.9.3
 # @author Ruda Gabriel
 # @changelog
 #   (Historico completo das versoes: CHANGELOG.md no repositorio.)
-#   1.9.2 - 2026-11-17 - Status do cabecalho do menu sem o simbolo de bolinha (a cor do texto indica
-#     o estado).
+#   1.9.3 - 2026-12-10 - Mensagens do log em linguagem formal ("novamente" no lugar de "de novo").
 
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -1649,7 +1648,7 @@ $watchTimer.Add_Tick({
                 if ($script:quedasRapidas -ge 3) {
                     $script:esperarAte = [DateTime]::Now.AddSeconds(60)
                     $script:quedasRapidas = 0
-                    Write-TrayLog "O servidor caiu 3 vezes logo depois de iniciar - aguardando 1 min antes de tentar de novo (evita reinicios em sequencia)." "ERRO"
+                    Write-TrayLog "O servidor caiu 3 vezes logo depois de iniciar - aguardando 1 min antes de tentar novamente (evita reinicios em sequencia)." "ERRO"
                     if (-not $script:avisouQuedas) {
                         $script:avisouQuedas = $true
                         $tray.BalloonTipTitle = "$APP_NAME - " + (L "Aten\u00e7\u00e3o")
@@ -1671,7 +1670,7 @@ $watchTimer.Add_Tick({
                 $estado = "livre"
             }
             if ($estado -eq "livre") {
-                Write-TrayLog "Servidor fora do ar e porta $PORT livre - iniciando de novo." "AVISO"
+                Write-TrayLog "Servidor fora do ar e porta $PORT livre - iniciando novamente." "AVISO"
                 $script:nodeProc = [System.Diagnostics.Process]::Start($psi)
                 $tray.BalloonTipTitle = $APP_NAME
                 $tray.BalloonTipText  = "Servidor reiniciado automaticamente."
@@ -1737,7 +1736,7 @@ $dbTimer.Start()
 # grava o resultado no relatorio.log - nao cria, altera nem apaga nada. Mostra
 # se o sistema realmente inicia com o Windows para quem esta usando o
 # computador: tarefa de outro usuario (UAC respondido com outra conta), tarefa
-# apontando para outra pasta (sistema movido ou baixado de novo em outro lugar),
+# apontando para outra pasta (sistema movido ou baixado novamente em outro lugar),
 # launcher.vbs inexistente, tarefa desabilitada ou nenhuma inicializacao.
 # ---------------------------------------------------------------------------
 function Write-DiagnosticoInicio {

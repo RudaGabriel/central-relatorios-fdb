@@ -9,11 +9,11 @@ Interface PowerShell para interacao com API do servidor de relatorios.
 - Contem APENAS endpoints implementados no backend atual
 .REQUIREMENTS
 PowerShell 5.1+ ou 7+ | Salvar como UTF-8 sem BOM
-@version 1.8.1
+@version 1.8.2
 @author Ruda Gabriel
 @changelog
   (Historico completo das versoes: CHANGELOG.md no repositorio.)
-  1.8.1 - 2026-12-04 - Funciona sem config.json (porta padrao 7734); opcao 8 cita o banco como xxx.FDB.
+  1.8.2 - 2026-12-10 - Mensagens em linguagem formal ("novamente" no lugar de "de novo").
 #>
 [CmdletBinding()]
 param(
@@ -287,7 +287,7 @@ function Executar-Endpoint {
                 $pend = @("g","nfc","nf") | Where-Object { $st.$_ -and $st.$_.qt -eq -1 }
                 if ($st.qt -eq -1 -or @($pend).Count -gt 0) {
                     $st | Add-Member -NotePropertyName obs -NotePropertyValue ("-1 = ainda nao lido do banco (servidor recem-ligado " +
-                        "ou banco fora do ar). Consulte de novo em alguns segundos; se continuar, veja a opcao 2 (db-status).") -Force
+                        "ou banco fora do ar). Consulte novamente em alguns segundos; se continuar, veja a opcao 2 (db-status).") -Force
                 }
             } catch {}
             return $st
@@ -513,7 +513,7 @@ function Executar-Endpoint {
             }
             if ($codigo -ne 302 -and ($codigo -lt 200 -or $codigo -ge 300)) { throw "Servidor respondeu HTTP $codigo." }
             try { Invoke-WebRequest -Uri "${BaseUri}/" -UseBasicParsing -TimeoutSec 10 -ErrorAction Stop | Out-Null } catch {}
-            return @{ ok = $true; msg = "Relatorio de hoje sendo gerado de novo; as abas abertas atualizam sozinhas ao terminar." }
+            return @{ ok = $true; msg = "Relatorio de hoje sendo gerado novamente; as abas abertas atualizam sozinhas ao terminar." }
         }
         "itens-venda" {
             if ($Data -isnot [array] -or $Data.Count -ne 2) { throw "Informe @('AAAA-MM-DD','numero da venda')" }
@@ -666,7 +666,7 @@ if ($Endpoint -eq "menu") {
         $escolha = ([string](Read-Host "Selecione a operacao (H = listar comandos)")).Trim()
         if ($escolha -eq "0") { exit }
         if ($escolha -eq "") { continue }
-        # Ajuda: mostra a lista completa de comandos de novo (Clear-Host nao: o
+        # Ajuda: mostra a lista completa de comandos novamente (Clear-Host nao: o
         # resultado da operacao anterior continua visivel subindo a tela).
         if ($escolha -match '^(h|help|ajuda|\?|menu|lista)$') { Mostrar-Menu; continue }
 
@@ -733,7 +733,7 @@ if ($Endpoint -eq "menu") {
                 "21" {
                     Write-Host "O servidor sera DESLIGADO de forma ordenada (as telas mostram o aviso)." -ForegroundColor Yellow
                     Write-Host "Se o icone da bandeja estiver ativo, ele religa o servidor em ate ~10 s." -ForegroundColor Yellow
-                    Write-Host "Sem o icone, para ligar de novo: opcao 15 (restart) ou o atalho." -ForegroundColor Yellow
+                    Write-Host "Sem o icone, para ligar novamente: opcao 15 (restart) ou o atalho." -ForegroundColor Yellow
                     $conf = Read-Host "Digite SIM para confirmar"
                     if ($conf -cne "SIM") { Write-Host "[AVISO] Cancelado." -ForegroundColor Yellow; continue menu }
                     $dados = "SIM"

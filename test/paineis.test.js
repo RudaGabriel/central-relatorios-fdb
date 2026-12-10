@@ -279,6 +279,7 @@ test("painel Cockpit operacional: navegação em dock ou painel lateral, ações
     assert.ok(op.includes(".cx-tipos") && op.includes("#tipos"), "rosca também no cartão Por tipo");
     assert.ok(op.includes("function extras2()") && op.includes("sem-cli") && op.includes("Maiores gerenciais sem nota"), "ritmo, rodapés dos indicadores, coluna Cliente oculta e conversões com dados reais");
     assert.ok(op.includes("fdb_oper_lat") && op.includes("function lateralExtras()") && op.includes("dkPr") && op.includes("#feed .lv"), "painel lateral com período rápido, resumo, vendedores e recolhimento; coluna Cliente lê o #feed");
+    assert.ok(op.includes("fdb_oper_dens") && op.includes("function abrirComandos()") && op.includes("function anelAtualizar()") && op.includes("function alternarTelaCheia()") && op.includes("dkPal"), "painel lateral com anel de atualização, linhas compactas, tela cheia e paleta de comandos (Ctrl+K)");
     assert.ok(op.includes("data-dica") && !op.includes('setAttribute("data-tip"'), "não reutiliza o atributo data-tip do painel.js");
     // Catálogo: o painel consta com cores de miniatura completas.
     const cat = JSON.parse(ler("temas.json")), p = cat.paineis.find((x) => x.id === "operacional");

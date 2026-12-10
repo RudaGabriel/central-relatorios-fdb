@@ -16,7 +16,7 @@
 //     avisa quando alguma imagem passa de 600 KB (1 KB = 1024 bytes);
 //  5. encerra os servidores e apaga as pastas temporárias, mesmo que algo falhe.
 //
-// Imagens geradas (docs/capturas/): classico-pc, classico-celular, painel-pc, painel-celular, painel-operacional, painel-operacional-lateral, painel-operacional-grupos, painel-operacional-escuro, painel-operacional-recolhido, painel-operacional-lateral-escuro,
+// Imagens geradas (docs/capturas/): classico-pc, classico-celular, painel-pc, painel-celular, painel-operacional, painel-operacional-lateral, painel-operacional-grupos, painel-operacional-escuro, painel-operacional-recolhido, painel-operacional-lateral-escuro, painel-operacional-comandos,
 // busca-coringas, descontos-classico, descontos-painel, pin e banner. O ícone do banner é lido de docs/marca/icone.svg.
 // Os dados são fictícios (Loja Exemplo, VENDEDOR A a C, PRODUTO A...); nada vem de um banco real.
 // Os únicos arquivos gravados no projeto ficam em docs/capturas/. A captura do PIN só é feita
@@ -535,6 +535,21 @@ async function principal() {
                 await pagina.waitForSelector("#alertas button");
                 await aguardarAnimacoes(pagina);
                 return await capturaEstavel(pagina, "painel-operacional-lateral-escuro.png", avisos);
+            } finally { await contexto.close(); }
+        });
+        await capturar("painel-operacional-comandos.png", "Painel \"Cockpit operacional\" com a paleta de comandos aberta por Ctrl+K (painel lateral expandido, modo claro)", async () => {
+            const contexto = await navegador.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1.5, locale: "pt-BR" });
+            try {
+                await contexto.addInitScript(() => { try { localStorage.setItem("fdb_oper_nav", "lateral"); localStorage.setItem("fdb_oper_modo", "claro"); } catch (e) { /* sem armazenamento: o painel usa o padrão */ } });
+                const pagina = await novaPagina(contexto);
+                await pagina.goto(srv.base + "/painel/operacional/", { waitUntil: "load" });
+                await pagina.waitForSelector("#feed [data-id]");
+                await pagina.waitForSelector("#alertas button");
+                await pagina.keyboard.press("Control+k");
+                await pagina.waitForSelector("#dkPal.on #dkPalL li");
+                await pagina.keyboard.type("vend");
+                await aguardarAnimacoes(pagina);
+                return await capturaEstavel(pagina, "painel-operacional-comandos.png", avisos);
             } finally { await contexto.close(); }
         });
         await capturar("busca-coringas.png", "Janela de ajuda \"Coringas\" da busca (recorte central da tela)", async () => {

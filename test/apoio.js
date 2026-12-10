@@ -47,7 +47,7 @@ function montarPasta(config, estado) {
 // fast-poll lê o estado a cada ~15 ms e, com writeFileSync direto, podia pegar
 // o arquivo no meio da escrita (vazio) e ver uma venda "sumir" e voltar.
 // No Windows o rename falha com EPERM/EBUSY/EACCES enquanto o servidor está lendo o
-// arquivo naquele instante: tenta de novo por até ~2 s antes de desistir.
+// arquivo naquele instante: tenta novamente por até ~2 s antes de desistir.
 const gravarEstado = (dir, st) => {
     const tmp = path.join(dir, "estado.json.tmp");
     fs.writeFileSync(tmp, JSON.stringify(st));

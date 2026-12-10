@@ -642,7 +642,7 @@ test("servidor: gerador ilegível por alguns segundos (pasta de rede) — a tela
             if (dd) assert.strictEqual(dd.totais.qtd, 1, "últimos dados bons");
             await esperar(300);
         }
-        // A pasta volta: a nova tentativa gera de novo, com a venda nova.
+        // A pasta volta: a nova tentativa gera novamente, com a venda nova.
         fs.renameSync(fora, gerador);
         let d2 = null;
         for (let i = 0; i < 200; i++) { const dd = dadosDe((await pagina()).html); if (dd && dd.totais.qtd === 2) { d2 = dd; break; } await esperar(250); }

@@ -27,7 +27,9 @@ const ARQUIVOS_ASCII = ["api.ps1", "iniciar-tray.ps1", "_criar-tarefa.ps1", "_in
 // Extensões dos arquivos de texto conferidos quanto a emojis.
 const EXTENSOES_TEXTO = [".js", ".md", ".html", ".css", ".json", ".ps1", ".bat", ".vbs"];
 // Faixas de emoji escritas como \u{...}: assim este arquivo não contém nenhum e não acusa a si mesmo.
-const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{2705}\u{274C}]/u;
+// Mesma lista do teste "sem emojis nem símbolos de texto como ícone" (test/outros.test.js): emojis, símbolos diversos, formas
+// geométricas, seletor de variação e somatório.
+const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{25A0}-\u{25FF}\u{2300}-\u{23FF}\u{FE0F}\u{2211}]/u;
 // Quantos locais de cada arquivo aparecem na mensagem (o restante vira "e mais N").
 const MAX_LOCAIS = 5;
 
@@ -126,9 +128,12 @@ function verificarEmoji(arquivos) {
         if (txt === null || !EMOJI.test(txt)) continue;
         const achados = [];
         txt.split("\n").forEach((l, i) => {
+            // Mesma exceção do teste: expressão regular que reconhece marcadores de lista em texto colado (não aparece na tela).
+            if (/semMarc=/.test(l)) return;
             const m = l.match(EMOJI);
             if (m) achados.push({ linha: i + 1, cod: "U+" + hex(m[0].codePointAt(0)), texto: trecho(l, 60) });
         });
+        if (!achados.length) continue;
         problema("emoji", f + ": emoji ou símbolo de texto como ícone em " + achados.length + " linha(s); use ícone SVG ou texto. Em " +
             locais(achados.map(a => "linha " + a.linha + " (" + a.cod + ")")) + ". Primeira ocorrência: " + achados[0].texto);
     }

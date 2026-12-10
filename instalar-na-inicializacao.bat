@@ -142,14 +142,12 @@ timeout /t 5 >nul
 :ja_elevado
 
 :: =========================================================
-:: instalar-na-inicializacao.bat                       v1.16.1
+:: instalar-na-inicializacao.bat                       v1.16.2
 ::  Autor: Ruda Gabriel
 :: Configura o servidor para iniciar automaticamente no logon.
 ::
 :: (Historico completo das versoes: CHANGELOG.md no repositorio.)
-:: CHANGELOG 1.16.1 - 2026-12-04 - node-firebird fixado na versao 2.21.0 (a
-::   mesma do package.json), instalado com --no-save para nao alterar arquivos
-::   da pasta. Instalacao continua pulada se o modulo ja existe.
+:: CHANGELOG 1.16.2 - 2026-12-10 - Comentario em linguagem formal ("novamente" no lugar de "de novo").
 ::
 :: =========================================================
 
@@ -181,7 +179,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -NonInteractive ^
 :: acabou de entrar no PATH do sistema, mas esta janela ainda tem o antigo:
 :: antes so' o PATH "Machine" era relido, sem expandir %%SystemRoot%% e sem o
 :: PATH do usuario (winget pode instalar so' para o usuario) - e o instalador
-:: parava em "Node.js nao foi instalado corretamente" ate ser aberto de novo.
+:: parava em "Node.js nao foi instalado corretamente" ate ser aberto novamente.
 :: Agora: pastas conhecidas do Node primeiro, depois Machine + User
 :: expandidos, e ate 30 s de espera (o instalador do Node termina de gravar
 :: os arquivos alguns segundos depois de devolver o controle).

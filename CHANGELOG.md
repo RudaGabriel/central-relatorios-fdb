@@ -7,16 +7,16 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.40.0 |
-| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.43.6 |
-| [`api.ps1`](#apips1) | 1.8.1 |
-| [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.2 |
-| [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.1 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.40.1 |
+| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.43.7 |
+| [`api.ps1`](#apips1) | 1.8.2 |
+| [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.3 |
+| [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.2 |
 | [`_criar-tarefa.ps1`](#_criar-tarefaps1) | 1.3.0 |
 | [`bootstrap.vbs`](#bootstrapvbs) | removido |
 | [`launcher.vbs`](#launchervbs) | 1.0.2 |
 | [`remover-inicializacao.bat`](#remover-inicializacaobat) | 1.0.1 |
-| [`_remover-inicializacao.ps1`](#_remover-inicializacaops1) | 1.2.0 |
+| [`_remover-inicializacao.ps1`](#_remover-inicializacaops1) | 1.2.1 |
 | [`_instalar-node.ps1`](#_instalar-nodeps1) | 1.3.0 |
 | [`node-firebird.bat`](#node-firebirdbat) | 1.2.0 |
 | [`gerar_relatorio_do_dia.bat`](#gerar_relatorio_do_diabat) | 1.4.3 |
@@ -25,7 +25,7 @@ Versões em uso hoje:
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.1 |
-| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.3 |
+| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.4 |
 | [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.3 |
 | [`paineis/comum.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
 | [`paineis/corpo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.1 |
@@ -42,6 +42,12 @@ Versões em uso hoje:
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.40.1 — 2026-12-10
+
+- **Teto de telas:** no máximo 200 telas conectadas ao mesmo tempo no fluxo em tempo real (`/api/events`); acima disso, resposta 503 com `Retry-After`, e o navegador tenta de novo no intervalo informado.
+- Os botões de fechar dos avisos injetados nas páginas passam a usar ícone SVG (antes, o símbolo de texto), e o multiplicador das linhas do log usa "x".
+- Mensagens e comentários em linguagem formal ("novamente" no lugar de "de novo").
 
 ### 2.40.0 — 2026-12-10
 
@@ -104,7 +110,7 @@ Servidor.
 
 **Correções de segurança e compatibilidade (revisão do PR anterior).**
 
-- O cookie do PIN de acesso era assinado com uma chave previsível (o caminho da pasta). Com um PIN de 4 dígitos, dava para calcular os cookies de todos os PINs e testá-los direto nas rotas, sem passar pelo limite de tentativas da página `/entrar`. Agora a chave são 32 bytes aleatórios guardados em `pin-segredo.key` (criado na primeira vez, fora do git). Os aparelhos continuam reconhecidos depois de reiniciar; apagar o arquivo pede o PIN de novo em todos. Quem já tinha digitado o PIN precisa digitá-lo mais uma vez.
+- O cookie do PIN de acesso era assinado com uma chave previsível (o caminho da pasta). Com um PIN de 4 dígitos, dava para calcular os cookies de todos os PINs e testá-los direto nas rotas, sem passar pelo limite de tentativas da página `/entrar`. Agora a chave são 32 bytes aleatórios guardados em `pin-segredo.key` (criado na primeira vez, fora do git). Os aparelhos continuam reconhecidos depois de reiniciar; apagar o arquivo pede o PIN novamente em todos. Quem já tinha digitado o PIN precisa digitá-lo mais uma vez.
 - A compressão passa a respeitar os pesos do `Accept-Encoding`: `gzip;q=0` recusa o gzip, e o curinga `*` vale quando não há `gzip` na lista.
 
 ### 2.35.0 — 2026-12-04
@@ -146,7 +152,7 @@ Servidor.
 
 - **Problema (visto numa instalação em pasta de rede):** por cerca de 30 segundos, o Node não conseguiu ler o `gerar-relatorio-html.js` na pasta de rede ("Cannot find module"). Cada falha trocava o relatório guardado pela mensagem de erro, então as telas que recarregavam mostravam "Erro ao gerar o relatório". A mensagem ainda dizia "Verifique se o Firebird está rodando", embora o banco estivesse normal. O log recebeu 24 cópias do mesmo erro.
 - **Agora:**
-  - no relatório de hoje, a tela continua com os **últimos dados bons** e o servidor tenta de novo após 2, 5, 10, 20 e depois a cada 30 segundos, além das gerações pedidas pelas vendas novas;
+  - no relatório de hoje, a tela continua com os **últimos dados bons** e o servidor tenta novamente após 2, 5, 10, 20 e depois a cada 30 segundos, além das gerações pedidas pelas vendas novas;
   - quando o problema é a pasta do sistema, o log diz exatamente isso ("Não foi possível ler o gerador… a pasta pode estar momentaneamente inacessível"), sem culpar o banco;
   - o erro completo do Node aparece só na primeira falha da sequência; depois, uma linha a cada 10 falhas;
   - quando volta a funcionar, o log registra "Geração do relatório voltou a funcionar depois de N falhas".
@@ -244,7 +250,7 @@ A página de configurações (`/config`) estava inteira sem acentos ("Configurac
 **Estabilidade do gerador e comandos da bandeja.**
 
 - **"Erro ao gerar relatório — Falha ao iniciar node: spawn ...\\node.exe ENOENT".** O gerador era sempre aberto pelo mesmo caminho do `node.exe` que iniciou o servidor. Se o Node.js fosse atualizado ou reinstalado com o servidor ligado, esse caminho deixava de existir e todo relatório falhava até reiniciar.
-  - Agora o servidor confere o caminho e, se ele sumiu, procura o Node nas pastas de instalação e no PATH (só no disco do sistema). Depois **tenta de novo sozinho**, e a tela continua em "gerando...".
+  - Agora o servidor confere o caminho e, se ele sumiu, procura o Node nas pastas de instalação e no PATH (só no disco do sistema). Depois **tenta novamente sozinho**, e a tela continua em "gerando...".
   - Se mesmo assim não achar, a mensagem diz o que fazer: reiniciar pela bandeja ou rodar o instalador.
 - **Comandos da bandeja em telas sem o modal.** Em telas como a página de período antiga ou a de carregamento, "Editar configurações" e "Gerar por período" eram ignorados em silêncio. Agora levam para `/config` ou para `/#periodo`, e o relatório abre a janela sozinho ao chegar com `#periodo` ou `#config`. A tela de carregamento também obedece a "navegar" e "configurações".
 - **`/config` volta para a tela de origem** (`?voltar=`), com o botão "Voltar para a tela anterior". Só aceita caminhos deste servidor: nunca outro site (`//`, `\\`, esquema), espaços, aspas ou a própria `/config`.
@@ -264,7 +270,7 @@ A página de configurações (`/config`) estava inteira sem acentos ("Configurac
 **Fora da loja pelo nome do Tailscale (MagicDNS).**
 
 - O endereço "fora da loja" (QR code, `/qr`, `/api/qr`) passa a usar o **nome** desta máquina no Tailscale, ex.: `http://pc-loja.tailxxxx.ts.net:7734/`, no lugar do IP `100.x.y.z`.
-  - **O nome é fixo.** Ele é formado pelo nome da máquina mais o nome da rede (tailnet) e só muda se alguém renomear um dos dois no painel do Tailscale, ou se a máquina for removida e adicionada de novo.
+  - **O nome é fixo.** Ele é formado pelo nome da máquina mais o nome da rede (tailnet) e só muda se alguém renomear um dos dois no painel do Tailscale, ou se a máquina for removida e adicionada novamente.
   - O IP continua aceito e aparece como alternativa.
 - **Como o nome é descoberto:**
   - `tailscale status --json` (campo `Self.DNSName`), procurando o programa no PATH e na pasta padrão de instalação;
@@ -390,7 +396,7 @@ A página de configurações (`/config`) estava inteira sem acentos ("Configurac
 
 **Um refresh por venda (não dois).**
 
-- O caixa grava a venda (NFCE) e o pagamento (PAGAMENT) em transações separadas. A parte rápida via a venda e gerava; a complementar via o pagamento ~1 s depois e gerava de novo: DOIS refresh por venda (log da loja: "Gerencial: vendas 36 → 37" e, 1 s depois, "Pagamentos: 38 → 39", cada um com "→ regerando"). Agora a mudança da parte rápida fica pendente: a complementar roda na hora e, se é venda nova, é relida até o pagamento aparecer (no máximo 1,5 s); então UMA geração com tudo, e uma linha só no log. Outras mudanças esperam uma leitura.
+- O caixa grava a venda (NFCE) e o pagamento (PAGAMENT) em transações separadas. A parte rápida via a venda e gerava; a complementar via o pagamento ~1 s depois e gerava novamente: DOIS refresh por venda (log da loja: "Gerencial: vendas 36 → 37" e, 1 s depois, "Pagamentos: 38 → 39", cada um com "→ regerando"). Agora a mudança da parte rápida fica pendente: a complementar roda na hora e, se é venda nova, é relida até o pagamento aparecer (no máximo 1,5 s); então UMA geração com tudo, e uma linha só no log. Outras mudanças esperam uma leitura.
 
 ### 2.15.1 — 2026-10-07 19:00
 
@@ -425,7 +431,7 @@ Medido num Firebird 3 local (COMMIT no banco → aviso SSE no navegador): ~314 m
 - Conclusão antecipada: o gerador avisa "@@RELATORIO_PRONTO@@" assim que grava o HTML; o servidor avisa o navegador nesse instante, sem esperar o fechamento das conexões do filho com o Firebird (~100 ms).
 - Gerador pré-aquecido: um processo reserva fica com o Node e o node-firebird carregados (~45 ms) e recebe a ordem pela entrada padrão; só então carrega o gerador, que lê config/data/hora na hora. Reposto a cada uso, descartado ao encerrar; qualquer problema → spawn normal.
 - Fast-poll ADAPTATIVO: a partir de 15 ms, mas o próximo ciclo só começa após 3× o tempo médio da consulta — nunca ocupa mais de ~1/3 do tempo do Firebird (o mesmo banco do caixa). Medido com 300 mil vendas: ~45 ms com índice em DATA; sem índice a consulta leva ~1 s e o ciclo vai a 3 s, com aviso no log (antes, a 50 ms fixos, consultava sem parar).
-- pollStatus: 2 s → 1 s, com a mesma folga de 1/3; não regera de novo o que o fast-poll completo já regerou (antes: geração e recarga de tela em dobro a cada venda).
+- pollStatus: 2 s → 1 s, com a mesma folga de 1/3; não regera novamente o que o fast-poll completo já regerou (antes: geração e recarga de tela em dobro a cada venda).
 - Polling de reserva do navegador: padrão 200 → 100 ms (mínimo 100).
 
 ### 2.12.0 — 2026-10-07 11:00
@@ -460,7 +466,7 @@ Padrão passa de 1 h para 3 h (180 min); aceita 5 a 720 min e vale sem reiniciar
 
 **Chave do hora-fixada-cache.json no mesmo formato do gerador ("YYYY-MM-DD|numero" sem zeros à esquerda).**
 
-Antes o servidor gravava o número cru do banco ("061449") e o gerador "61449" — a mesma venda podia ter duas entradas. A busca confere os dois formatos, então entradas antigas continuam valendo (nenhuma gerencial é corrigida de novo na atualização). Testes automáticos em test/ (npm test).
+Antes o servidor gravava o número cru do banco ("061449") e o gerador "61449" — a mesma venda podia ter duas entradas. A busca confere os dois formatos, então entradas antigas continuam valendo (nenhuma gerencial é corrigida novamente na atualização). Testes automáticos em test/ (npm test).
 
 ### 2.9.0 — 2026-10-05 16:24
 
@@ -496,6 +502,10 @@ Antes o servidor gravava o número cru do banco ("061449") e o gerador "61449" �
 ## `gerar-relatorio-html.js`
 
 Gerador do relatório.
+
+### 3.43.7 — 2026-12-10
+
+- Comentários em linguagem formal ("novamente" no lugar de "de novo"); nenhuma mudança de comportamento.
 
 ### 3.43.6 — 2026-12-10
 
@@ -701,7 +711,7 @@ A barrinha que mostra quando o aviso vai sumir ficava escondida no modo Leve (at
 
 **Textos mais formais.**
 
-Avisos (toasts), dicas do menu Tema, ajuda de coringas (sem os selos "NOVO"; "OR/AND" virou "OU/E"), janela do QR code, configurações e proibidos foram revisados, com expressões como "volta sozinho", "dá para" e "de novo" substituídas por linguagem formal. Nenhuma mudança de comportamento.
+Avisos (toasts), dicas do menu Tema, ajuda de coringas (sem os selos "NOVO"; "OR/AND" virou "OU/E"), janela do QR code, configurações e proibidos foram revisados, com expressões como "volta sozinho", "dá para" e "novamente" substituídas por linguagem formal. Nenhuma mudança de comportamento.
 
 
 ### 3.29.0 — 2026-11-04
@@ -761,7 +771,7 @@ Antes saía `067427	356,50	CREDITO | DEBITO` (só o total). Agora sai `067427	17
 - Com "Recarregar relatório ao detectar mudanças" desligado, cada venda nova aparece sozinha, como sempre; só a página não recarrega.
   - O relatório novo é buscado em segundo plano, e só os dados são trocados: vendas, duplicatas (com as escolhas salvas), quantidades, totais, vendedores, painel detalhado e "Gerado em".
   - Filtros, busca, rolagem, janelas abertas (inclusive a de detalhes de uma venda) e o painel ficam exatamente como estão.
-  - Se o relatório novo ainda estiver sendo gerado, espera e tenta de novo. Várias vendas seguidas são agrupadas numa atualização.
+  - Se o relatório novo ainda estiver sendo gerado, espera e tenta novamente. Várias vendas seguidas são agrupadas numa atualização.
 - A preparação dos dados virou funções reutilizáveis, que rodam na carga e a cada atualização: `_prepararDados`, `_indexarVendas`, `_dupLerListas`/`_dupAplicarSalvas`/`_dupAtualizarBotao` e `_atualizarCabecalho`.
 - Textos da opção atualizados: "Desligado: as vendas novas continuam entrando sozinhas, mas a página não recarrega".
 
@@ -825,7 +835,7 @@ Antes saía `067427	356,50	CREDITO | DEBITO` (só o total). Agora sai `067427	17
 
 - Modo detalhado: com o painel de gráficos minimizado, a lista ocupa exatamente o espaço até o rodapé (antes sobrava uma faixa vazia embaixo, principalmente com o texto reduzido — o zoom também encolhia a altura de 78% da tela). Com o painel aberto, a lista continua com 78% da tela e cresce se sobrar espaço.
 - Celular: botão redondo pequeno "voltar ao topo" (36 px, levemente translúcido) acima da barra de baixo, no canto direito; aparece só depois de descer cerca de 1,2 tela e volta suave ao topo (instantâneo no modo leve). No computador não aparece.
-- Testes: `config.json` de fábrica conferido pela versão do git (o da pasta de uma loja instalada tem o nome e o banco dela); gravação do estado simulado tenta de novo quando o Windows recusa o rename (EPERM) por o arquivo estar em leitura.
+- Testes: `config.json` de fábrica conferido pela versão do git (o da pasta de uma loja instalada tem o nome e o banco dela); gravação do estado simulado tenta novamente quando o Windows recusa o rename (EPERM) por o arquivo estar em leitura.
 
 ### 3.21.0 — 2026-10-23 22:00
 
@@ -847,7 +857,7 @@ Antes saía `067427	356,50	CREDITO | DEBITO` (só o total). Agora sai `067427	17
 
 **Recarregamento automático sem piscar.**
 
-- Quando entra, muda ou sai uma venda, a tela recarrega sozinha. Antes, todas as animações de entrada rodavam de novo (a tela inteira "piscava"), os valores contavam desde zero, a rolagem voltava ao topo e os filtros se perdiam. Agora a página guarda antes de recarregar a posição na lista, a busca, o tipo e o vendedor; a nova aparece direto — sem animações de entrada nem contagem — no mesmo ponto da lista (rolagem da página no celular, da tabela ou do painel no PC) e com os mesmos filtros. Se a pessoa tocar ou rolar enquanto a posição é reaplicada, o ajuste para na hora.
+- Quando entra, muda ou sai uma venda, a tela recarrega sozinha. Antes, todas as animações de entrada rodavam novamente (a tela inteira "piscava"), os valores contavam desde zero, a rolagem voltava ao topo e os filtros se perdiam. Agora a página guarda antes de recarregar a posição na lista, a busca, o tipo e o vendedor; a nova aparece direto — sem animações de entrada nem contagem — no mesmo ponto da lista (rolagem da página no celular, da tabela ou do painel no PC) e com os mesmos filtros. Se a pessoa tocar ou rolar enquanto a posição é reaplicada, o ajuste para na hora.
 - As animações continuam normais ao abrir a página, filtrar, abrir janelas etc. Precisa do servidor 2.17.0+.
 
 ### 3.18.0 — 2026-10-23 15:30
@@ -1099,6 +1109,10 @@ gerenciais do filtro [proibidos] são convertidas manualmente por fora do fluxo 
 
 Cliente de linha de comando.
 
+### 1.8.2 — 2026-12-10
+
+- Mensagens em linguagem formal ("novamente" no lugar de "de novo").
+
 ### 1.8.1 — 2026-12-04
 
 **Funciona sem `config.json`.**
@@ -1116,7 +1130,7 @@ Cliente de linha de comando.
 
 **Ajuda e "cancelar e voltar".**
 
-- Menu: `H` (ou `help`, `ajuda`, `?`) lista todos os comandos novamente; Enter vazio só pede a opção de novo. Modo direto: `.\api.ps1 -Endpoint help`.
+- Menu: `H` (ou `help`, `ajuda`, `?`) lista todos os comandos novamente; Enter vazio só pede a opção novamente. Modo direto: `.\api.ps1 -Endpoint help`.
 - Opções 30 (tema) e 36 (abrir-programa): item "0. Cancelar e voltar ao menu" (0 ou Enter voltam ao menu).
 - Na 36, confirmação S/N antes de abrir o programa na máquina do servidor; qualquer outra resposta cancela.
 
@@ -1162,6 +1176,10 @@ Cliente de linha de comando.
 ## `iniciar-tray.ps1`
 
 Ícone da bandeja.
+
+### 1.9.3 — 2026-12-10
+
+- Mensagens do log em linguagem formal ("novamente" no lugar de "de novo").
 
 ### 1.9.2 — 2026-11-17
 
@@ -1242,7 +1260,7 @@ O vigia (watchdog) da bandeja reiniciava o servidor sem necessidade, a cada minu
   - o motivo de cada falha da checagem ("porta sem resposta", "sem resposta HTTP em N ms");
   - quando o servidor volta a responder;
   - quando o Node termina, o **código de saída** e quanto tempo ficou no ar.
-- **Freio contra quedas em sequência:** se o servidor cair 3 vezes logo depois de iniciar (menos de 30 s no ar), a bandeja espera 1 minuto antes de tentar de novo e avisa uma vez, em vez de reiniciar sem parar.
+- **Freio contra quedas em sequência:** se o servidor cair 3 vezes logo depois de iniciar (menos de 30 s no ar), a bandeja espera 1 minuto antes de tentar novamente e avisa uma vez, em vez de reiniciar sem parar.
 
 ### 1.6.1 — 2026-10-28 21:00
 
@@ -1298,7 +1316,7 @@ O vigia (watchdog) da bandeja reiniciava o servidor sem necessidade, a cada minu
 
 **Encerramento com mensagem clara.**
 
-"Sair" e "Reiniciar servidor" matavam o processo direto (taskkill /F): o servidor nao tinha chance de registrar nada no log nem avisar as telas abertas, e o icone simplesmente sumia. Agora o tray pede o encerramento ordenado (/api/encerrar - servidor registra no relatorio.log e mostra o aviso "Servidor encerrado" nos relatorios abertos), espera ate 5 s e so' entao usa taskkill como ultimo recurso. Ao sair, mostra uma janela confirmando que o servidor foi encerrado e como inicia-lo de novo.
+"Sair" e "Reiniciar servidor" matavam o processo direto (taskkill /F): o servidor nao tinha chance de registrar nada no log nem avisar as telas abertas, e o icone simplesmente sumia. Agora o tray pede o encerramento ordenado (/api/encerrar - servidor registra no relatorio.log e mostra o aviso "Servidor encerrado" nos relatorios abertos), espera ate 5 s e so' entao usa taskkill como ultimo recurso. Ao sair, mostra uma janela confirmando que o servidor foi encerrado e como inicia-lo novamente.
 
 ### 1.3.0 — 2026-10-05 16:24
 
@@ -1318,6 +1336,10 @@ a linha de comando de qualquer processo e' visivel a todos os usuarios da maquin
 ## `instalar-na-inicializacao.bat`
 
 Instalador da inicialização automática.
+
+### 1.16.2 — 2026-12-10
+
+- Comentário em linguagem formal ("novamente" no lugar de "de novo"); nenhuma mudança de comportamento.
 
 ### 1.16.1 — 2026-12-04
 
@@ -1366,7 +1388,7 @@ O `bootstrap.vbs` saiu do projeto: nada mais é copiado para `%LOCALAPPDATA%`; a
 **Microsoft Defender e o bootstrap.**
 
 - `launcher.path` gravado em UTF-16 (por variável de ambiente, sem escape): o `bootstrap.vbs` 1.2.0 lê direto, sem `ADODB.Stream` (o Defender acusava a versão anterior como `Trojan:Script/ObfusScript.A!ml`).
-- Confere o bootstrap de novo 2 s depois da cópia (o antivírus apaga em seguida) e, se ele sumiu, explica a causa e como restaurar.
+- Confere o bootstrap novamente 2 s depois da cópia (o antivírus apaga em seguida) e, se ele sumiu, explica a causa e como restaurar.
 - Alternativa sem tarefa agendada: atalho `.lnk` na pasta Inicializar (em vez de um `.vbs` gerado, outro padrão que antivírus costuma bloquear).
 
 ### 1.13.1 — 2026-10-07 22:30
@@ -1514,6 +1536,10 @@ Mantem CRLF e somente ASCII - edite com editor que preserve CRLF.
 ## `_remover-inicializacao.ps1`
 
 Auxiliar do removedor.
+
+### 1.2.1 — 2026-12-10
+
+- Mensagem em linguagem formal ("novamente" no lugar de "de novo").
 
 ### 1.2.0 — 2026-11-05
 
@@ -1668,6 +1694,10 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
 
+### 1.23.9 — 2026-12-10
+
+**Manutenção.** (1.23.9 é a versão da pasta; `painel.js` 1.11.4, só um comentário em linguagem formal. Os demais arquivos não mudam.)
+
 ### 1.23.8 — 2026-12-10
 
 **Acessibilidade do Administrativo.** (1.23.8 é a versão da pasta; `administrativo.html` 1.7.3 e `painel.js` 1.11.3. Os demais arquivos não mudam.)
@@ -1701,7 +1731,7 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - **Período rápido** (*Hoje*, *Ontem*, *7 dias*, *Mês*): troca o período com um clique, usando o mesmo intervalo (`?i=&f=`) do botão do calendário; o período atual aparece marcado.
 - **Resumo do dia** (ou do período): total, número de vendas, ticket médio e minigráfico por hora, sempre visíveis no painel lateral.
 - **Vendedores no menu:** os três primeiros, com barra de participação; o clique filtra a lista de vendas e o item fica marcado.
-- **Painel recolhível:** um botão ao lado da marca recolhe o painel lateral para uma coluna só de ícones (com selos e etiqueta ao passar o mouse) e o expande de novo; a escolha fica guardada (`fdb_oper_lat`) e vale antes do primeiro desenho, sem piscar.
+- **Painel recolhível:** um botão ao lado da marca recolhe o painel lateral para uma coluna só de ícones (com selos e etiqueta ao passar o mouse) e o expande novamente; a escolha fica guardada (`fdb_oper_lat`) e vale antes do primeiro desenho, sem piscar.
 - Correção: a coluna *Cliente / natureza* procurava as linhas no lugar errado e nunca era ocultada quando vazia; agora é.
 - Novas capturas: painel lateral recolhido e painel lateral no modo escuro.
 

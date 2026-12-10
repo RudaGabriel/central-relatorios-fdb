@@ -1,11 +1,11 @@
 /**
  * gerar-relatorio-html.js
- * @version 3.43.6
+ * @version 3.43.7
  * @author Ruda Gabriel
  * @description Gerador de relatório HTML (subprocesso spawnado pelo servidor). SOMENTE LEITURA.
  * @changelog (único, exclusivo desta versão — sem acumular histórico de versões anteriores)
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   3.43.6 - 2026-12-10 - Acessibilidade do relatório clássico: nenhuma fonte abaixo de 12 px (antes havia de 9 a 11 px), botão de fechar do aviso com nome e avisos anunciados por leitores de tela; cabeçalho da tabela com espaçamento menor entre letras.
+ *   3.43.7 - 2026-12-10 - Comentários em linguagem formal ("novamente" no lugar de "de novo").
  */
 
 (function() {
@@ -13,7 +13,7 @@
     // Embutida no HTML gerado (comentário + atributo data-*) para rastreabilidade:
     // suporte técnico consegue identificar qual versão do script gerou um relatório
     // específico sem precisar abrir o gerar-relatorio-html.js.
-    const SCRIPT_VERSION = "3.43.6";
+    const SCRIPT_VERSION = "3.43.7";
     // Lista-mestra dos temas. id = valor de data-theme no HTML e de "fdb_theme" salvo no navegador;
     // ordem = ordem no menu e no "próximo tema". O CSS de cada id é o bloco [data-theme="id"] do <style>
     // (variáveis) mais, nos temas de estilo, as regras html[data-theme="id"] (forma: cantos, bordas,
@@ -1446,7 +1446,7 @@
 			// documento fiscal não tiver um vendedor conhecido.
 			const _vendConhecido = (v) => { const t = String(v || "").trim(); return t !== "" && t !== "?" && !t.startsWith("("); };
 			// Documentos (chave do mapVendas) que já absorveram 1 gerencial nesta
-			// reconciliação — a passada final (v3.8.3) não os usa de novo.
+			// reconciliação — a passada final (v3.8.3) não os usa novamente.
 			const _docsQueAbsorveram = new Set();
 			if (_novasNfeParaReconciliar.length > 0) {
 				const _nfeJaAbsorveu = new Set(); // key da NF-e -> já usada, não pode absorver 2ª gerencial
@@ -4034,7 +4034,7 @@ if (dadosEl) {
 } else {
   DADOS = {};
 }
-// Preparação dos dados (v3.26.0: função — roda na carga e de novo a cada atualização
+// Preparação dos dados (v3.26.0: função — roda na carga e novamente a cada atualização
 // sem recarregar a página, ver __atualizarSemRecarregar).
 const _prepararDados = (D) => {
     if(!Array.isArray(D.vendas))D.vendas=[];
@@ -4216,7 +4216,7 @@ const _perfMedir = () => {
     }
 };
 const _perfEscolher = (v) => {
-    // "Automático" escolhido de novo: descarta a medição guardada e mede agora.
+    // "Automático" escolhido novamente: descarta a medição guardada e mede agora.
     try { if (v === "auto") { localStorage.removeItem("fdb_perf"); localStorage.removeItem("fdb_perf_auto"); } else localStorage.setItem("fdb_perf", v); } catch (e) {}
     if (typeof window.__perfDecidir === "function") window.__perfDecidir();
     else document.documentElement.setAttribute("data-perf", v === "leve" ? "leve" : "completo");
@@ -7522,7 +7522,7 @@ const _BTN_IMPORTAR_PR = (id1, id2) =>
         if (pend) return; pend = true;
         (window.requestAnimationFrame || setTimeout)(function () {
             pend = false;
-            if (obs) obs.disconnect();      // as próprias mudanças de largura não disparam de novo
+            if (obs) obs.disconnect();      // as próprias mudanças de largura não disparam novamente
             try { ajustar(); } catch (e) {}
             ligar();
         });

@@ -1,5 +1,5 @@
 # =============================================================================
-# _remover-inicializacao.ps1                                          v1.2.0
+# _remover-inicializacao.ps1                                          v1.2.1
 # Autor: Ruda Gabriel
 # -----------------------------------------------------------------------------
 # Auxiliar do remover-inicializacao.bat (nao precisa ser executado direto).
@@ -35,14 +35,7 @@
 # Codigo de saida: 0 = tudo removido/encerrado, 1 = sobrou algo (listado).
 #
 # (Historico completo das versoes: CHANGELOG.md no repositorio.)
-# CHANGELOG 1.2.0 - 2026-11-05 - Bandeja aberta como Administrador e avisos claros.
-#   - Sem Administrador nao da para ler a linha de comando de um processo
-#     elevado: a bandeja aberta pelo instalador (elevado) passava como
-#     "nenhum processo". Agora, se o servidor ainda responde na porta ou ha
-#     node.exe ilegivel, a parte de processos vai para a etapa com UAC.
-#   - O que depende de Administrador aparece como [ADMIN] (feito em seguida
-#     pelo UAC), nao como [FALHA]; a mesma tarefa nao aparece duas vezes;
-#     mensagens sem a quebra de linha extra do Windows.
+# CHANGELOG 1.2.1 - 2026-12-10 - Mensagem em linguagem formal ("novamente" no lugar de "de novo").
 # =============================================================================
 
 param(
@@ -509,7 +502,7 @@ if ($script:Falhas.Count -eq 0) {
 } else {
     Write-Host "  Concluido com $($script:Falhas.Count) pendencia(s):" -ForegroundColor Yellow
     foreach ($f in $script:Falhas) { Write-Host "    - $f" -ForegroundColor Yellow }
-    Write-Host '  Execute de novo como Administrador (botao direito >'
+    Write-Host '  Execute novamente como Administrador (botao direito >'
     Write-Host '  "Executar como administrador") para concluir.'
 }
 Write-Host '======================================================='

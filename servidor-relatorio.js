@@ -5,13 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.40.0
+ * @version 2.40.1
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.40.0 - 2026-12-10 - Desempenho: a virada de dia é vigiada a cada 30 s (antes, um único temporizador até a meia-noite); /api/itens-detalhe aceita até 4 consultas simultâneas (429 no excedente); foto do vendedor e logo dos painéis com ETag (304 sem corpo).
+ *   2.40.1 - 2026-12-10 - Manutenção: teto de 200 telas conectadas (SSE); botões de fechar dos avisos com ícone SVG (antes, o símbolo de texto); linguagem formal nas mensagens e comentários; multiplicador do log escrito com "x".
  */
 
 
@@ -19,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.40.0";
+const SERVER_VERSION = "2.40.1";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -146,7 +146,7 @@ function logToFile(...args) {
         const _cabCat = (corpo.match(/^\[[^\]]+\] \[[^\]]+\] \[[A-Z]+\] /) || [""])[0];
         String(corpo).split(/\r?\n/).forEach(function(l, i) {
             if (i > 0 && !l.trim()) return;
-            // Continuação que já veio marcada ("    | ...", ex. /api/log-error) não é marcada de novo.
+            // Continuação que já veio marcada ("    | ...", ex. /api/log-error) não é marcada novamente.
             const linha = i === 0 ? l : _cabCat + "    | " + l.replace(/^\s*\|\s?/, "");
             _logBuffer.push(linha);
             _logPendentes.push(linha);
@@ -867,7 +867,7 @@ var _ipTailscaleCache = function() {
 };
 // Nome MagicDNS desta máquina no Tailscale (v2.23.0) — ex.: "pc-loja.tailabc12.ts.net".
 // É FIXO: só muda se alguém renomear a máquina ou a rede (tailnet) no painel do
-// Tailscale, ou se a máquina for removida e adicionada de novo. Descoberto 1) pelo
+// Tailscale, ou se a máquina for removida e adicionada novamente. Descoberto 1) pelo
 // próprio Tailscale ("tailscale status --json" → Self.DNSName) ou 2) por DNS reverso
 // no resolvedor do Tailscale (100.100.100.100). Sem nome (MagicDNS desligado, sem
 // Tailscale), o endereço "fora da loja" continua sendo o IP 100.x (também fixo).
@@ -1051,6 +1051,7 @@ function _enviarImagemComEtag(req, res, buf, tipo) {
     res.writeHead(200, cab);
     res.end(buf);
 }
+var _SSE_MAX_CLIENTES = 200;   // telas (fluxo SSE) conectadas ao mesmo tempo
 var _ITENS_DETALHE_MAX = 4;     // consultas simultâneas de /api/itens-detalhe
 var _itensDetalheAtivas = 0;
 function logProtegido(msg) {
@@ -1461,7 +1462,7 @@ var _salvarHoraFixadaCache = (function() {
             // Antes, este processo gravava só a sua cópia em memória — lida UMA
             // vez no boot — e apagava do disco tudo o que o gerador tivesse
             // registrado desde então; na geração seguinte essas vendas eram
-            // "vistas pela primeira vez" de novo e a hora delas voltava a
+            // "vistas pela primeira vez" novamente e a hora delas voltava a
             // flutuar. Agora relê o disco e mescla: entradas do dia atual vindas
             // do disco + as desta memória (que prevalecem), menos as removidas.
             var _dhHoje = hoje();
@@ -2044,7 +2045,7 @@ var _registrarCorrecoesHora = function(json) {
 // (o Node não consegue ler o gerar-relatorio-html.js e informa "Cannot find module") fazia toda
 // tela que recarregasse mostrar "Erro ao gerar o relatório", e cada nova venda gerava mais uma
 // falha no log. Agora, no relatório de hoje, a tela continua com os últimos dados bons e o
-// servidor tenta de novo após 2, 5, 10, 20 e depois a cada 30 s (mais as gerações das vendas
+// servidor tenta novamente após 2, 5, 10, 20 e depois a cada 30 s (mais as gerações das vendas
 // novas). Sem relatório bom guardado (primeira geração do dia ou período), mostra o erro.
 var _ultimoBom = {};        // só a chave de hoje -> {html, qt, tot, geradoEm}
 var _falhasSeguidas = {};   // chave -> falhas seguidas
@@ -2338,7 +2339,7 @@ var gerarEmBackground=function(inicio,fim,chave,_pollTriggered){
         _liberarKillProprio();
         if (_ehSupersedida()) return; // não sobrescreve a entrada da geração nova
         // v2.24.0: Node.exe sumiu (atualização/reinstalação do Node com o
-        // servidor rodando): procura de novo e tenta outra vez sozinho, sem página de erro.
+        // servidor rodando): procura novamente e tenta outra vez sozinho, sem página de erro.
         if (e && e.code === "ENOENT" && _tentativa < MAX_TENTATIVAS) {
             _nodeExeCache.ts = 0; _descartarReserva();
             logTs("Node.js não encontrado ao gerar o relatório (" + label + ") — nova busca e nova tentativa em 3 s (" + _tentativa + "/" + MAX_TENTATIVAS + ").");
@@ -2363,7 +2364,7 @@ var gerarEmBackground=function(inicio,fim,chave,_pollTriggered){
     var _concluir = function(code){
         if (_procEncerrado) return;
         _concluirInterno(code);
-        // Mudança chegou durante esta geração (_fpRegerar): gera de novo já.
+        // Mudança chegou durante esta geração (_fpRegerar): gera novamente já.
         if (_regerarAoConcluir[chave]) {
             delete _regerarAoConcluir[chave];
             setImmediate(function() {
@@ -2515,7 +2516,7 @@ var gerarEmBackground=function(inicio,fim,chave,_pollTriggered){
             "var b=document.createElement('button');b.type='button';b.textContent='Atualizar';" +
             "b.style.cssText='border:0;border-radius:999px;padding:6px 14px;background:#22c55e;color:#04210f;font:700 13px Inter,Arial,sans-serif;cursor:pointer';" +
             "b.onclick=function(){_recarregar(true);};a.appendChild(b);" +
-            "var x=document.createElement('button');x.type='button';x.textContent='\\u00d7';x.setAttribute('aria-label','Ocultar aviso');" +
+            "var x=document.createElement('button');x.type='button';x.innerHTML='<svg width=\\'12\\' height=\\'12\\' viewBox=\\'0 0 24 24\\' fill=\\'none\\' stroke=\\'currentColor\\' stroke-width=\\'2.4\\' stroke-linecap=\\'round\\' aria-hidden=\\'true\\'><path d=\\'M18 6 6 18M6 6l12 12\\'/></svg>';x.setAttribute('aria-label','Ocultar aviso');" +
             "x.style.cssText='border:0;background:none;color:#94a3b8;font-size:18px;line-height:1;padding:2px 6px;cursor:pointer';" +
             "x.onclick=function(){a.style.display='none';};a.appendChild(x);" +
             "document.body.appendChild(a);}catch(_){}};" +
@@ -2567,7 +2568,7 @@ var gerarEmBackground=function(inicio,fim,chave,_pollTriggered){
             "box-shadow:0 10px 40px rgba(0,0,0,.6);font:600 14px Inter,Arial,sans-serif;line-height:1.45;word-break:break-word;opacity:1;transition:opacity .4s;overflow:hidden';" +
             "var _at=document.createElement('div');_at.style.cssText='font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#38bdf8;margin-bottom:4px';_at.textContent='Aviso';_aw.appendChild(_at);" +
             "var _am=document.createElement('div');_am.textContent=String(d.msg);_aw.appendChild(_am);" +
-            "var _ax=document.createElement('button');_ax.type='button';_ax.textContent='\u00d7';_ax.setAttribute('aria-label','Fechar');" +
+            "var _ax=document.createElement('button');_ax.type='button';_ax.innerHTML='<svg width=\\'12\\' height=\\'12\\' viewBox=\\'0 0 24 24\\' fill=\\'none\\' stroke=\\'currentColor\\' stroke-width=\\'2.4\\' stroke-linecap=\\'round\\' aria-hidden=\\'true\\'><path d=\\'M18 6 6 18M6 6l12 12\\'/></svg>';_ax.setAttribute('aria-label','Fechar');" +
             "_ax.style.cssText='position:absolute;top:8px;right:10px;background:none;border:0;color:#94a3b8;font-size:20px;cursor:pointer';" +
             "_ax.onclick=function(){try{_aw.parentNode.removeChild(_aw);}catch(_){}};_aw.appendChild(_ax);" +
             "document.body.appendChild(_aw);" +
@@ -3143,7 +3144,7 @@ var _FP_MIN_C_MS = 250, _FP_MAX_C_MS = 30000;
 var _fpUltN = null, _fpUltC = null;        // últimos vetores vistos (null = sem baseline)
 var _fpMediaN = 0, _fpMediaC = 0;          // médias móveis do tempo de cada consulta
 var _fpMedidoN = false, _fpMedidoC = false;  // 0 ms é medição válida — não usar a média como "já medido"
-var _fpProxN = 0, _fpProxC = 0;            // quando cada parte pode rodar de novo
+var _fpProxN = 0, _fpProxC = 0;            // quando cada parte pode rodar novamente
 var _fpLogPartesFaixa = "", _fpLogPartesTs = 0;
 var _fpAlvoN = function() { return Math.max(_FP_INTERVAL_MS, Math.min(_FP_INTERVALO_MAX_MS, Math.round(_fpMediaN * (_FP_SQL_C ? _FP_FOLGA_N : _FP_FATOR_FOLGA)))); };
 var _fpAlvoC = function() { return Math.max(_FP_MIN_C_MS, Math.min(_FP_MAX_C_MS, Math.round(_fpMediaC * _FP_FOLGA_C))); };
@@ -3292,7 +3293,7 @@ var _fpSondar = function(db, gen, done) {
         [],
         function(err, rows) {
             if (_fim || gen !== _fpGen) return concluir();
-            // Falha na sondagem: estado continua "a decidir" e tenta de novo na
+            // Falha na sondagem: estado continua "a decidir" e tenta novamente na
             // próxima conexão; enquanto isso roda o básico, que serve em qualquer esquema.
             if (err || !rows) return concluir();
             var esq = { NFCE: {}, PAGAMENT: {}, VENDAS: {} };
@@ -3657,7 +3658,7 @@ var _iniciarFastPoll = function() {
     // Banco novo (ou reconfigurado): esquema e modo voltam a ser sondados.
     _fpUltN = null; _fpUltC = null; _fpDescartarPendente();
     _fpModo = null; _fpEsquema = null; _fpTemVendedor = null;
-    _fpMediaMs = 0; _fpInicioCiclo = 0; // banco novo: tempo de consulta medido de novo
+    _fpMediaMs = 0; _fpInicioCiclo = 0; // banco novo: tempo de consulta medido novamente
     _fpMediaN = 0; _fpMediaC = 0; _fpMedidoN = false; _fpMedidoC = false; _fpProxN = 0; _fpProxC = 0; _fpLogPartesFaixa = "";
     _FP_SQL = _montarFpSql(false); _FP_SQL_N = null; _FP_PARES_N = 0; _FP_SQL_C = null; _FP_PARES_C = 0;
     _FP_RE_C = null; _fpRotN = ""; _fpRotC = ""; _fpUltimoOkTsC = 0;
@@ -4004,7 +4005,7 @@ var pollStatus = function() {
 // validado em produção pelo autor, e a latência percebida de venda na tela
 // vale muito mais que o custo de CPU ocioso.
 // DESEMPENHO (v2.9.0): o laço anterior regenerava o relatório do dia a cada
-// ~500 ms MESMO SEM NENHUMA MUDANÇA — um processo Node novo + 3 conexões
+// ~500 ms MESMO SEM NENHUMA MUDANÇA — um processo Nonovamente + 3 conexões
 // Firebird + consulta do dia inteiro, 24 h por dia, ~2 por segundo. Era a
 // maior carga sobre o banco da loja, o mesmo banco que o próprio log descreve
 // como "instável/sobrecarregado". A v2.6.4 reverteu um cooldown de 5 min
@@ -5069,8 +5070,8 @@ var _dispTela = function(req, delta) {
 };
 var _dispResumoBatimento = function(d) {
     var ks = Object.keys(d.batimento);
-    var s = ks.map(function(k) { return k + " ×" + d.batimento[k]; }).join(", ");
-    if (d.recargas) s += (s ? ", " : "") + "recarregamentos automáticos da tela ×" + d.recargas;
+    var s = ks.map(function(k) { return k + " x" + d.batimento[k]; }).join(", ");
+    if (d.recargas) s += (s ? ", " : "") + "recarregamentos automáticos da tela x" + d.recargas;
     d.batimento = {}; d.recargas = 0;
     return s;
 };
@@ -5082,7 +5083,7 @@ var _dispVarrer = function() {
             var d = _dispositivos[ip];
             if (!d.anunciado) return;
             if (d.telas <= 0 && !d.tmFechou && agora - d.ultimo > _DISP_INATIVO_MS) {
-                var rotas = Object.keys(d.rotas).map(function(k) { return k + " ×" + d.rotas[k]; }).join(", ");
+                var rotas = Object.keys(d.rotas).map(function(k) { return k + " x" + d.rotas[k]; }).join(", ");
                 var bat = _dispResumoBatimento(d);
                 logTs("Dispositivo saiu: " + _dispRotulo(d) + " — " + d.desc.texto + " | conectado das " + _dispHora(d.primeiro) +
                       " às " + _dispHora(d.ultimo) + " (" + _dispDuracao(d.ultimo - d.primeiro) + "), " + d.total + " requisição(ões)" +
@@ -5443,7 +5444,7 @@ var _abrirPrograma = function(prog, cb) {
 };
 
 // ── COMPRESSÃO GZIP (v2.35.0) ────────────────────────────────────────────────
-// O relatório tem centenas de KB e é baixado de novo a cada recarga, em cada aparelho.
+// O relatório tem centenas de KB e é baixado novamente a cada recarga, em cada aparelho.
 // Respostas de texto completas (HTML, JSON, JS, CSS, SVG) com 1 KB ou mais saem com gzip
 // quando o navegador aceita. Síncrono de propósito: o cabeçalho sai no mesmo end(), como
 // antes, e as guardas "res.headersSent" continuam valendo. Resposta em fluxo (res.write,
@@ -5507,7 +5508,7 @@ var _comprimirResposta = function(req, res) {
 // Com PIN, quem acessa pela rede digita o PIN uma vez por aparelho. O próprio computador
 // do servidor (127.0.0.1 / ::1) não precisa, para a bandeja e os scripts continuarem
 // funcionando; acesso por túnel/proxy conta como rede. O aparelho guarda um cookie
-// HttpOnly derivado do PIN: trocar o PIN pede o PIN de novo em todos os aparelhos.
+// HttpOnly derivado do PIN: trocar o PIN pede o PIN novamente em todos os aparelhos.
 // PIN preenchido mas inválido: o acesso pela rede fica bloqueado (quem configurou um PIN
 // espera proteção) e a página de entrada explica o motivo. Lido ao iniciar o servidor.
 var _pinBruto  = String((appCfg && appCfg.pinAcesso != null) ? appCfg.pinAcesso : "").trim();
@@ -5516,13 +5517,13 @@ var _pinValido = /^\d{4,12}$/.test(_pinBruto);
 // Chave do cookie (v2.35.1): 32 bytes aleatórios em "pin-segredo.key", criado na primeira vez e
 // fora do git. Uma chave previsível (antes, o caminho da pasta) deixava calcular os cookies de
 // todos os PINs e testá-los direto nas rotas, sem passar pelo limite de tentativas do /entrar.
-// O arquivo mantém os aparelhos reconhecidos depois de reiniciar; apagá-lo pede o PIN de novo.
+// O arquivo mantém os aparelhos reconhecidos depois de reiniciar; apagá-lo pede o PIN novamente.
 var _pinSegredo = (function() {
     if (!_pinValido) return "";
     var arqS = path.join(__dirname, "pin-segredo.key");
     try { var lido = String(fs.readFileSync(arqS, "utf8")).trim(); if (/^[a-f0-9]{64}$/.test(lido)) return lido; } catch (_) {}
     var novoS = require("crypto").randomBytes(32).toString("hex");
-    if (!_gravarArquivoAtomico(arqS, novoS + "\n")) logTs("AVISO: não foi possível gravar pin-segredo.key; os aparelhos precisarão digitar o PIN de novo quando o servidor reiniciar.");
+    if (!_gravarArquivoAtomico(arqS, novoS + "\n")) logTs("AVISO: não foi possível gravar pin-segredo.key; os aparelhos precisarão digitar o PIN novamente quando o servidor reiniciar.");
     return novoS;
 })();
 var _pinToken  = _pinValido ? require("crypto").createHmac("sha256", _pinSegredo).update(_pinBruto).digest("hex") : "";
@@ -5866,7 +5867,7 @@ var server=http.createServer(function(req,res){
         }
 
         // v2.40.0: teto de consultas simultâneas (cada uma abre uma conexão própria com o banco); o excedente
-        // recebe 429 e pode tentar de novo logo em seguida.
+        // recebe 429 e pode tentar novamente logo em seguida.
         if (_itensDetalheAtivas >= _ITENS_DETALHE_MAX) {
             res.writeHead(429, {"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-cache,no-store","Retry-After":"1"});
             res.end(JSON.stringify({ok:false,erro:"Muitas consultas ao mesmo tempo. Tente novamente em instantes.",itens:[]}));
@@ -5988,7 +5989,7 @@ var server=http.createServer(function(req,res){
                         return;
                     }
                     // O cliente pode ter desconectado ou o timeout de 8s já pode ter
-                    // respondido enquanto esta query rodava — não processa nem responde de novo.
+                    // respondido enquanto esta query rodava — não processa nem responde novamente.
                     if (_idRespondido) { _idFechar(); return; }
 
                     if (errQ || !rows) {
@@ -6601,6 +6602,13 @@ var server=http.createServer(function(req,res){
 
     // /api/events — SSE stream
     if(rota==="/api/events"){
+        // v2.40.1: teto de telas conectadas ao mesmo tempo (cada uma mantém uma conexão aberta); o navegador
+        // tenta de novo sozinho após o intervalo informado.
+        if (sseClients.length >= _SSE_MAX_CLIENTES) {
+            res.writeHead(503, {"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store","Retry-After":"10"});
+            res.end("Muitas telas conectadas ao mesmo tempo. Tente novamente em instantes.");
+            return;
+        }
         var clientId = ++sseIdCounter;
         res.writeHead(200,{
             "Content-Type":"text/event-stream",

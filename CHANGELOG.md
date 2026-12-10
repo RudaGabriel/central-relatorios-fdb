@@ -7,7 +7,7 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.40.1 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.41.0 |
 | [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.43.7 |
 | [`api.ps1`](#apips1) | 1.8.2 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.3 |
@@ -42,6 +42,13 @@ Versões em uso hoje:
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.41.0 — 2026-12-10
+
+- **Níveis de acesso:** a gestão do servidor (`/api/restart`, `/api/encerrar`, `/api/log`, `/api/dispositivos`, `/api/programas` e `/api/programas/abrir`) fica restrita ao computador do servidor e à rede local. Quem chega pelo Tailscale continua vendo o relatório e o status, mas recebe 403 nessas rotas, com a orientação de como liberar. Antes, qualquer aparelho do Tailscale, inclusive os de pessoas com a máquina compartilhada, podia reiniciar ou encerrar o servidor e ler o log.
+- **Nova opção `gestaoViaTailscale`** (`config.json`, padrão `false`): ligada, o Tailscale volta a ter a gestão do servidor, como antes. Lida ao iniciar. A recusa é registrada no log.
+- `/api/programas` (a lista de programas e caminhos) passa a exigir o mesmo nível.
+- Teste novo com os quatro cenários (Tailscale padrão, Tailscale liberado, rede local e internet), usando a variável de ambiente `RELATORIO_TESTE_IP`, exclusiva dos testes.
 
 ### 2.40.1 — 2026-12-10
 

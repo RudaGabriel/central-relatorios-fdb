@@ -12,10 +12,10 @@
 </p>
 
 <p align="center">
-  <img alt="servidor: v2.40.1" src="https://img.shields.io/badge/servidor-v2.40.1-2563EB?style=flat">
+  <img alt="servidor: v2.41.0" src="https://img.shields.io/badge/servidor-v2.41.0-2563EB?style=flat">
   <img alt="gerador: v3.43.7" src="https://img.shields.io/badge/gerador-v3.43.7-2563EB?style=flat">
   <img alt="bandeja: v1.9.3" src="https://img.shields.io/badge/bandeja-v1.9.3-2563EB?style=flat">
-  <img alt="testes: 60 passando" src="https://img.shields.io/badge/testes-60%20passando-22C55E?style=flat">
+  <img alt="testes: 61 passando" src="https://img.shields.io/badge/testes-61%20passando-22C55E?style=flat">
   <img alt="plataforma: Windows 10 | 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4?style=flat">
   <img alt="banco: somente leitura" src="https://img.shields.io/badge/banco-somente%20leitura-DC2626?style=flat">
   <a href="LICENSE"><img alt="licença: proprietária" src="https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-6B7280?style=flat"></a>
@@ -274,7 +274,7 @@ Use o **compartilhamento de máquina** do Tailscale: a pessoa entra com a conta 
 3. **Ela abre o link** já logada na conta dela e toca em **Accept**.
 4. **Ela acessa** pelo mesmo endereço: `http://pc-loja.tailxxxx.ts.net:7734`.
 
-Para retirar o acesso, remova o compartilhamento no mesmo menu. No relatório, ela é um aparelho como os outros: tem preferências e apelido próprios e **não** muda configurações do sistema, banco nem ícone. Não use **Invite users** para isso: o convidado entra na **sua** rede e pode ver todos os seus aparelhos.
+Para retirar o acesso, remova o compartilhamento no mesmo menu. No relatório, ela é um aparelho como os outros: tem preferências e apelido próprios e **não** muda configurações do sistema, banco nem ícone. Pelo Tailscale ela também **não** reinicia nem encerra o servidor, não lê o log, não lista aparelhos nem abre programas (veja `gestaoViaTailscale` na tabela de opções). Não use **Invite users** para isso: o convidado entra na **sua** rede e pode ver todos os seus aparelhos.
 
 </details>
 
@@ -304,6 +304,7 @@ O `config.json` não vem com o sistema: ele é criado automaticamente na pasta d
 | `fdbPath` / `fbHost` | automático | Caminho do `xxx.FDB` e host do Firebird (salvos ao encontrar o banco) |
 | `fbUser` / `fbPass` | `SYSDBA` / `masterkey` | Credenciais do Firebird (passadas por variável de ambiente, nunca pela linha de comando) |
 | `pinAcesso` | `""` | PIN de acesso opcional, de 4 a 12 dígitos. Vazio: sem PIN. Com PIN, cada aparelho da rede digita o PIN uma vez; o computador do servidor não precisa. Vale ao reiniciar o servidor |
+| `gestaoViaTailscale` | `false` | Libera a **gestão do servidor** (reiniciar, encerrar, ler o log, listar aparelhos e abrir programas) para quem acessa pelo Tailscale. Desligado, quem chega pelo Tailscale vê o relatório, mas não gere o servidor (o computador do servidor e a rede local não são afetados). Lido ao iniciar: reinicie o servidor depois de mudar. |
 | `maquinaIP` | automático | IP desta máquina na rede (atualizado a cada início) |
 | `pollInterval` | `100` | Verificação de reserva do navegador (ms, mínimo 100). Com a aba oculta, no máximo uma verificação a cada 5 s |
 | `spawnTimeoutMs` | `120000` | Tempo máximo de geração (30 s a 600 s); aumente para períodos longos |
@@ -339,7 +340,7 @@ Verificado num Firebird 3 em uso: milhares de transações observadas em `MON$TR
 - **Limites de uso:** o PIN tem também um limite global de tentativas erradas (vale para todos os endereços juntos); cada relatório por período aceita no máximo **366 dias**, e até **200 telas** podem ficar conectadas ao mesmo tempo.
 - Proteção contra **XSS**: JSON embutido e textos do usuário são escapados.
 - Validação de todas as entradas da API (listas, datas, tamanhos e caminhos de ícone restritos à pasta) e log sem quebras de linha forjáveis.
-- Reinício remoto, leitura do log, lista de dispositivos e abertura de programas **só da rede local**. Pela rede, só se escolhe **um nome** da lista de programas do `config.json`, nunca um caminho ou comando livre.
+- Reinício remoto, leitura do log, lista de dispositivos e abertura de programas **só do computador do servidor e da rede local**; quem chega pelo **Tailscale** só os usa com `gestaoViaTailscale` ligado no `config.json`. Pela rede, só se escolhe **um nome** da lista de programas do `config.json`, nunca um caminho ou comando livre.
 - Configurações do sistema, troca do banco e do ícone **só no computador do servidor**.
 - Pedido que chega por **túnel ou proxy** (`X-Forwarded-For`, `CF-Connecting-IP` etc.) nunca é tratado como o computador do servidor nem como rede local.
 - Gravação **atômica** de `config.json`, cache de horas e relatórios.
@@ -411,10 +412,10 @@ Tudo responde na porta configurada (padrão `7734`). O **`api.ps1`** (PowerShell
 | `/api/sse-clients` | GET | Número de telas conectadas |
 | `/api/itens-detalhe?data=AAAA-MM-DD&chave=PEDIDO` | GET | Itens de uma venda (descrição, quantidade, total e se foi cancelado), consultados no banco ao abrir o detalhe; no máximo 4 consultas ao mesmo tempo (acima disso, resposta 429 para tentar novamente em instantes) |
 | `/api/info` | GET | Versões, máquina, banco, memória e tempo ligado |
-| `/api/log?linhas=N&filtro=texto` | GET | Últimas linhas do `relatorio.log` (rede local) |
-| `/api/dispositivos` | GET | Aparelhos com o relatório aberto: nome, apelido, IP, tipo e rotas; para o computador do servidor, também a chave e as preferências próprias (rede local) |
-| `/api/programas` · `/api/programas/abrir` | GET/POST | Lista / abre um programa da lista do `config.json` (rede local) |
-| `/api/restart` · `/api/encerrar` | GET | Reinicia / encerra de forma ordenada (rede local) |
+| `/api/log?linhas=N&filtro=texto` | GET | Últimas linhas do `relatorio.log` (rede local; pelo Tailscale, só com `gestaoViaTailscale`) |
+| `/api/dispositivos` | GET | Aparelhos com o relatório aberto: nome, apelido, IP, tipo e rotas; para o computador do servidor, também a chave e as preferências próprias (rede local; pelo Tailscale, só com `gestaoViaTailscale`) |
+| `/api/programas` · `/api/programas/abrir` | GET/POST | Lista / abre um programa da lista do `config.json` (rede local; pelo Tailscale, só com `gestaoViaTailscale`) |
+| `/api/restart` · `/api/encerrar` | GET | Reinicia / encerra de forma ordenada (rede local; pelo Tailscale, só com `gestaoViaTailscale`) |
 | `/api/log-error` · `/api/hora-usuario` | POST | Uso interno do navegador |
 
 No `status`, `-1` significa "ainda não lido do banco", e a resposta traz `obs` explicando. O `api.ps1` repete a chamada automaticamente em falha de rede ou erro 5xx e mostra o motivo enviado pelo servidor.
@@ -439,7 +440,7 @@ Tudo vai para o **`relatorio.log`**, na pasta do sistema, no formato `[DD-MM-AAA
 | `[DEBUG]` · `[SISTEMA]` | Detalhes (com `"logDebug": true`) · demais mensagens |
 
 ```
-[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.40.1 | Gerador v3.43.7
+[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.41.0 | Gerador v3.43.7
 [07-10-2026] [08:00:06] [BANCO] Índices: NFCE.DATA, PAGAMENT.DATA — ok (consultas rápidas).
 [07-10-2026] [12:43:31] [VENDAS] FastPoll: Gerencial: vendas 30 → 31 (↑ +1) ... → regerando.
 ```
@@ -569,13 +570,13 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 Os testes rodam **sem Firebird real**: um banco simulado em `test/mock-firebird` responde às consultas.
 
 ```bash
-npm test          # 60 testes (Node.js 22 ou superior)
+npm test          # 61 testes (Node.js 22 ou superior)
 npm run lint      # verificação estática, sem dependências
 npm run layout    # confere alinhamento e encaixe em 25 tamanhos de tela (celular, tablet e computador)
 npm run capturas  # refaz as imagens deste README com dados fictícios (requer o Playwright: npm install --no-save playwright && npx playwright install chromium)
 ```
 
-- **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 60 testes cobrem a garantia de somente leitura, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip, o PIN de acesso, a recusa de requisições de outros sites, do ícone que não seja imagem de períodos acima de 366 dias e o teto de consultas simultâneas dos itens da venda, os painéis de tela única, o botão Atualizar (hoje e período), o detalhe da venda no celular, o layout do tablet na horizontal e os limites de desconto por grupo (análise, grupos lidos do banco, aviso de itens sem grupo e validação). Alguns testes de horário são pulados de propósito logo depois da meia-noite.
+- **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 61 testes cobrem a garantia de somente leitura, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip, o PIN de acesso, a recusa de requisições de outros sites, do ícone que não seja imagem de períodos acima de 366 dias o teto de consultas simultâneas dos itens da venda e os níveis de acesso pelo Tailscale, os painéis de tela única, o botão Atualizar (hoje e período), o detalhe da venda no celular, o layout do tablet na horizontal e os limites de desconto por grupo (análise, grupos lidos do banco, aviso de itens sem grupo e validação). Alguns testes de horário são pulados de propósito logo depois da meia-noite.
 - **Lint** (`scripts/lint.js`): sintaxe de todo JavaScript, arquivos do Windows 100% ASCII, CRLF nos `.bat` e `.vbs`, ausência de emojis e nenhum arquivo criado automaticamente pelo sistema (`config.json`, logs, caches, ícones, fotos, chave do PIN) dentro do repositório.
 - **Automação:** a cada envio ao GitHub, o lint e os testes rodam no GitHub Actions (`.github/workflows/testes.yml`).
 - **Histórico:** cada arquivo traz no cabeçalho só a versão atual; o histórico completo fica no [`CHANGELOG.md`](CHANGELOG.md).

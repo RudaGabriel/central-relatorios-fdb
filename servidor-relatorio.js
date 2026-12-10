@@ -5,13 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.40.1
+ * @version 2.41.0
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.40.1 - 2026-12-10 - Manutenção: teto de 200 telas conectadas (SSE); botões de fechar dos avisos com ícone SVG (antes, o símbolo de texto); linguagem formal nas mensagens e comentários; multiplicador do log escrito com "x".
+ *   2.41.0 - 2026-12-10 - Segurança: níveis de acesso. A gestão do servidor (reiniciar, encerrar, log, aparelhos e programas) vale para o computador do servidor e a rede local; pelo Tailscale só com "gestaoViaTailscale": true no config.json (padrão: desligado).
  */
 
 
@@ -19,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.40.1";
+const SERVER_VERSION = "2.41.0";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -4543,17 +4543,39 @@ var aplicarNovoFdb = function(caminhoBruto, cb) {
 // Servidor HTTP
 // ---------------------------------------------------------------------------
 // IP de origem da requisição, sem o prefixo IPv4-mapeado-em-IPv6.
+// RELATORIO_TESTE_IP (só para os testes automáticos): faz o servidor tratar todas as requisições como vindas deste
+// endereço, para exercitar os níveis de acesso (rede local, Tailscale, internet) sem uma rede de verdade.
+var _IP_TESTE = String(process.env.RELATORIO_TESTE_IP || "").trim();
 var _ipDaRequisicao = function(req) {
+    if (_IP_TESTE) return _IP_TESTE.replace(/^::ffff:/, "");
     return String((req.socket && req.socket.remoteAddress) || "local").replace(/^::ffff:/, "");
 };
 // Rede local (ou a própria máquina). Endereços de fora da rede local não
 // podem reiniciar nem encerrar o servidor.
 var _requisicaoDaRedeLocal = function(req) {
     if (_viaProxy(req)) return false;   // v2.20.0: túnel/proxy = internet
-    var bruto = (req.socket && req.socket.remoteAddress) || "";
+    var bruto = _IP_TESTE || (req.socket && req.socket.remoteAddress) || "";
     var ip = bruto.replace(/^::ffff:/, "");
     var local = /^(10\.|127\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip) || bruto === "::1" || _ehIPTailscale(ip);
     return local || !_maquinaIP || BIND_ADDR !== "0.0.0.0";
+};
+// v2.41.0: gestão do servidor (reiniciar, encerrar, ler o log, listar aparelhos e abrir programas). Vale para o
+// computador do servidor e para a rede local (cabo/Wi-Fi). Quem chega pelo Tailscale vê os relatórios, mas só gere o
+// servidor se "gestaoViaTailscale": true estiver no config.json (padrão: desligado), pois uma conta compartilhada no
+// Tailscale pode incluir aparelhos de outras pessoas.
+var _ehPeloTailscale = function(req) { return _ehIPTailscale(_ipDaRequisicao(req)); };
+var _requisicaoDeGestao = function(req) {
+    if (_ehComputadorServidor(req)) return true;
+    if (!_requisicaoDaRedeLocal(req)) return false;
+    if (_ehPeloTailscale(req) && !(appCfg && appCfg.gestaoViaTailscale === true)) return false;
+    return true;
+};
+// Texto de recusa: acrescenta a orientação quando o motivo é o Tailscale.
+var _recusaGestao = function(req, base) {
+    var extra = (_ehPeloTailscale(req) && _requisicaoDaRedeLocal(req))
+        ? " Pelo Tailscale, a gestão do servidor só é liberada com \"gestaoViaTailscale\": true no config.json do computador do servidor." : "";
+    try { logTs("AVISO: gestão do servidor recusada para " + _ipDaRequisicao(req) + " (" + String(req.url || "").split("?")[0] + ")."); } catch (_) {}
+    return base + extra;
 };
 
 // ── QR CODE (v2.18.0) ──────────────────────────────────────────────────────
@@ -5791,9 +5813,9 @@ var server=http.createServer(function(req,res){
         // fechado protegia pouco e atrapalhava muito.
         // Endereços FORA da rede local continuam bloqueados: nenhuma máquina
         // de outra rede consegue derrubar o servidor.
-        if (!_requisicaoDaRedeLocal(req)) {
+        if (!_requisicaoDeGestao(req)) {
             res.writeHead(403, {"Content-Type":"application/json; charset=utf-8"});
-            res.end(JSON.stringify({ok:false,erro:"Acesso negado — restart disponível apenas a partir da rede local."}));
+            res.end(JSON.stringify({ok:false,erro:_recusaGestao(req, "Acesso negado — restart disponível apenas a partir da rede local.")}));
             return;
         }
         res.writeHead(200,{"Content-Type":"application/json; charset=utf-8"});
@@ -5810,9 +5832,9 @@ var server=http.createServer(function(req,res){
     // nem avisar as telas abertas — o relatório ficava parado na tela sem
     // nenhuma indicação de que o servidor tinha sido encerrado.
     if(rota==="/api/encerrar"){
-        if (!_requisicaoDaRedeLocal(req)) {
+        if (!_requisicaoDeGestao(req)) {
             res.writeHead(403, {"Content-Type":"application/json; charset=utf-8"});
-            res.end(JSON.stringify({ok:false,erro:"Acesso negado — encerramento disponível apenas a partir da rede local."}));
+            res.end(JSON.stringify({ok:false,erro:_recusaGestao(req, "Acesso negado — encerramento disponível apenas a partir da rede local.")}));
             return;
         }
         var _reiniciar = parsed.searchParams.get("reiniciar") === "1";
@@ -6876,7 +6898,7 @@ var server=http.createServer(function(req,res){
     }
     // /api/dispositivos — aparelhos da rede com o relatório aberto agora (v2.17.0). Só rede local.
     if(rota==="/api/dispositivos" && req.method==="GET"){
-        if (!_requisicaoDaRedeLocal(req)) { sendJson({ok:false, erro:"Disponível apenas a partir da rede local."}, 403); return; }
+        if (!_requisicaoDeGestao(req)) { sendJson({ok:false, erro:_recusaGestao(req, "Disponível apenas a partir da rede local.")}, 403); return; }
         var _lista = _dispListar();
         // v2.19.0: o computador do servidor vê a chave das preferências de cada aparelho
         // (para editá-las) e se ele tem preferências próprias. Os outros não veem a chave.
@@ -6906,7 +6928,7 @@ var server=http.createServer(function(req,res){
         return;
     }
     if(rota==="/api/log" && req.method==="GET"){
-        if (!_requisicaoDaRedeLocal(req)) { sendJson({ok:false, erro:"Disponível apenas a partir da rede local."}, 403); return; }
+        if (!_requisicaoDeGestao(req)) { sendJson({ok:false, erro:_recusaGestao(req, "Disponível apenas a partir da rede local.")}, 403); return; }
         var nLog = parseInt(parsed.searchParams.get("linhas"), 10);
         nLog = (nLog >= 1 && nLog <= 1000) ? nLog : 50;
         var filtroLog = String(parsed.searchParams.get("filtro") || "").trim().slice(0, 60).toLowerCase();
@@ -6923,6 +6945,7 @@ var server=http.createServer(function(req,res){
     // args}]) — pela rede só se escolhe um item dela pelo nome, nunca um
     // caminho/comando livre. Mais 2 fixos: pasta do sistema e o log.
     if(rota==="/api/programas" && req.method==="GET"){
+        if (!_requisicaoDeGestao(req)) { sendJson({ok:false, erro:_recusaGestao(req, "Disponível apenas a partir da rede local.")}, 403); return; }
         sendJson({ok:true, programas:_programasDisponiveis().map(function(p){
             return { nome:p.nome, caminho:p.caminho, existe:p.existe, fixo:!!p.fixo };
         })});
@@ -6931,7 +6954,7 @@ var server=http.createServer(function(req,res){
     // /api/programas/abrir (POST {nome}) — abre na máquina do servidor, na
     // sessão de quem está logado nela. Só da rede local.
     if(rota==="/api/programas/abrir" && req.method==="POST"){
-        if (!_requisicaoDaRedeLocal(req)) { sendJson({ok:false, erro:"Disponível apenas a partir da rede local."}, 403); return; }
+        if (!_requisicaoDeGestao(req)) { sendJson({ok:false, erro:_recusaGestao(req, "Disponível apenas a partir da rede local.")}, 403); return; }
         lerBodySeguro(req, function(errPg, corpoPg){
             if (errPg) { sendJson({ok:false, erro:errPg.message}, 413); return; }
             var pPg = null; try { pPg = JSON.parse(corpoPg); } catch(_) {}

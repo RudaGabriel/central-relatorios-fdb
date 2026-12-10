@@ -35,7 +35,7 @@ Versões em uso hoje:
 | [`paineis/vidro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
 | [`paineis/nitido.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
 | [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.2 |
-| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.0.2 |
+| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.0.3 |
 
 ---
 
@@ -1628,6 +1628,14 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.23.3 — 2026-12-10
+
+**Rosca também em Por tipo; cartões sem espaço sobrando.** (1.23.3 é a versão da pasta; `operacional.html` 1.0.3. Os demais arquivos não mudam.)
+
+- O cartão *Por tipo* ganha a mesma rosca das *Formas de pagamento* (fatias nas cores de cada tipo e o total no centro), nas mesmas telas: largas e celular.
+- Em telas largas, a linha de *Por tipo* e *Formas de pagamento* passa a ter a altura do próprio conteúdo; o espaço que sobrava vai para *Vendedores* e *Produtos mais vendidos*, que mostram mais linhas.
+- A rosca é montada por uma única rotina para os dois cartões.
 
 ### 1.23.2 — 2026-12-10
 

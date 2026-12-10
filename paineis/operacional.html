@@ -1,0 +1,216 @@
+<!doctype html>
+<!-- paineis/operacional.html — Central de Relatórios FDB · painel de tela única "Cockpit operacional (visual sóbrio, navegação em dock ou painel lateral e alertas)".
+     @version 1.0.0
+       1.0.0 - 2026-12-10 - Painel novo, de visual sóbrio: total do dia em destaque, mosaico de cartões, navegação à escolha do usuário (dock flutuante ou painel lateral), contagens ao vivo e faixa de alertas.
+     Histórico completo das versões: CHANGELOG.md no repositório.
+     Montado pelo servidor em /painel/operacional/: o marcador COMUM recebe comum.css + base.css, o
+     CORPO recebe corpo.html e o MOTOR recebe painel.js + motor.js. -->
+<html lang="pt-br"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Painel de vendas do dia: totais, vendas, formas de pagamento, descontos e alertas.">
+<title>Cockpit operacional · __NOME_LOJA__</title>
+<script>
+// Modo claro ou escuro, decidido antes do primeiro desenho (sem piscar): a escolha salva
+// ("fdb_oper_modo") ou, sem escolha, o modo do sistema.
+(function(){var h=document.documentElement,m="";try{m=localStorage.getItem("fdb_oper_modo")||"";}catch(e){}
+if(m!=="claro"&&m!=="escuro"){try{m=matchMedia("(prefers-color-scheme: dark)").matches?"escuro":"claro";}catch(e){m="claro";}}h.setAttribute("data-modo",m);var n="";try{n=localStorage.getItem("fdb_oper_nav")||"";}catch(e){}h.setAttribute("data-nav",n==="lateral"?"lateral":"dock");
+})();
+</script>
+<!--COMUM-->
+<style>
+:root{--ink:#1c1f26;--dsc:#a3213f;--bg:#f2f1ee;--card:#ffffff;--pn:#ffffff;--cab:#f7f6f3;--mbg:#ffffff;--tx:#1c1f26;--tx2:#3d424d;--mu:#5f6672;--ln:#dedcd6;--ln2:#ebe9e4;--ac:#1f4e79;--on-ac:#ffffff;--hv:#f4f3f0;--sel:#e7eef6;--trk:#ebe9e4;--sombra:0 1px 2px rgba(28,31,38,.06);--gap:16px;
+ --h1bg:#1c1f26;--h1bd:#1c1f26;--h1tx:#ffffff;--h1mu:#c3cad5;--h1lb:#aeb7c4;--dkbg:#1c1f26;--dkbd:#1c1f26;--dktx:#eef0f3;--dkmu:#aab3c0;--dkon:#ffffff;--dkontx:#1c1f26;--sdw:0 12px 28px -8px rgba(28,31,38,.35);
+ --t1:#8a5a1f;--t2:#1f4e79;--t3:#5b4b8a;--t4:#2f6f5e;--p1:#1f4e79;--p2:#2f6f5e;--p3:#9a5b2e;--p4:#8a3a5c;--p5:#5b4b8a;--p6:#2a6f7f;--p7:#5f7a2e;--p8:#9b3b3b;--cxc:#5f6672;
+ --d-bg:#ffffff;--d-tx:#1c1f26;--d-mu:#5f6672;--d-ac:#1f4e79;--d-ln:#dedcd6}
+html[data-modo="escuro"]{color-scheme:dark;--ink:#eceef2;--dsc:#fb7185;--bg:#121418;--card:#1a1d23;--pn:#1a1d23;--cab:#20242c;--mbg:#1a1d23;--tx:#eceef2;--tx2:#c9ced8;--mu:#a0a8b5;--ln:#2d323c;--ln2:#252932;--ac:#8dbbe8;--on-ac:#121418;--hv:#20242c;--sel:#22344a;--trk:#2a2f39;--sombra:0 1px 2px rgba(0,0,0,.4);
+ --h1bg:#252a34;--h1bd:#363c48;--h1tx:#ffffff;--h1mu:#c3cad5;--h1lb:#aeb7c4;--dkbg:#252a34;--dkbd:#3a404c;--dktx:#eef0f3;--dkmu:#aab3c0;--dkon:#eceef2;--dkontx:#121418;--sdw:0 12px 28px -8px rgba(0,0,0,.7);
+ --t1:#d9a066;--t2:#8dbbe8;--t3:#b9a8e6;--t4:#6fc4a8;--p1:#8dbbe8;--p2:#6fc4a8;--p3:#d9a066;--p4:#e49bb8;--p5:#b9a8e6;--p6:#6cc3d4;--p7:#b5d27a;--p8:#e58a8a;--cxc:#a0a8b5;
+ --d-bg:#1a1d23;--d-tx:#eceef2;--d-mu:#a0a8b5;--d-ac:#8dbbe8;--d-ln:#2d323c}
+body{font-family:Inter,"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:var(--bg)}
+svg{display:block}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.cockpit{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+/* Cabeçalho: marca, busca e ações rápidas */
+.top{flex:none;display:flex;align-items:center;gap:16px;padding:16px 24px 0}
+.marca{display:flex;align-items:center;gap:12px;min-width:0;flex:none}
+.logo{width:40px;height:40px;border:1px solid var(--ln);border-radius:10px;background:var(--card);display:grid;place-items:center;overflow:hidden;flex:none}
+.logo img{width:100%;height:100%;object-fit:contain}.logo.semImg:before{content:"";width:14px;height:14px;border-radius:4px;background:var(--ink)}
+.marca b{display:block;font:650 17px/1.2 Inter,"Segoe UI",sans-serif;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:30vw}
+.marca small{display:flex;align-items:center;gap:8px;margin-top:4px;font:500 12px/1 Inter,"Segoe UI",sans-serif;color:var(--mu);white-space:nowrap}
+.marca .vivo{position:relative;display:inline-block;padding:3px 9px 3px 19px;border-radius:99px;background:#e6f2ec;color:#1b5e44;font-weight:600}
+html[data-modo="escuro"] .marca .vivo{background:#17302a;color:#8fd8b8}
+.marca .vivo:before{content:"";position:absolute;left:8px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#2f9e6e;animation:pulso 2s ease-in-out infinite}
+.marca .pt{width:3px;height:3px;border-radius:50%;background:var(--mu)}
+@keyframes pulso{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.marca .vivo:before{animation:none}.dk,.lk button{transition:none!important}}
+.busca{flex:1;max-width:480px;margin-left:auto;display:flex;align-items:center;gap:8px;height:40px;border:1px solid var(--ln);border-radius:10px;background:var(--card);padding:0 12px;color:var(--mu);box-shadow:var(--sombra)}
+.busca svg{width:16px;height:16px;flex:none}.busca:focus-within{border-color:var(--ac);box-shadow:0 0 0 3px rgba(31,78,121,.15)}
+.busca input{flex:1;min-width:0;border:0;background:none;outline:0;font:400 14px Inter,"Segoe UI",sans-serif;color:var(--tx)}
+.busca kbd{font:600 12px Inter,sans-serif;border:1px solid var(--ln);border-radius:6px;padding:1px 6px;color:var(--mu);background:var(--hv)}
+.lk{display:flex;align-items:center;gap:8px;flex:none}
+.lk button{height:40px;min-width:40px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;border:1px solid var(--ln);border-radius:10px;background:var(--card);color:var(--tx);font:550 13px Inter,"Segoe UI",sans-serif;cursor:pointer;box-shadow:var(--sombra);transition:background .15s,border-color .15s}
+.lk button:hover{background:var(--hv);border-color:var(--mu)}
+.lk svg{width:17px;height:17px}.lk .ic-lua{display:none}html[data-modo="escuro"] .lk .ic-lua{display:inline-flex}html[data-modo="escuro"] .lk .ic-sol{display:none}
+.navSeg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--ln);border-radius:12px;background:var(--hv)}
+.lk .navSeg button{height:32px;min-width:34px;padding:0 8px;border:0;border-radius:9px;background:none;box-shadow:none;color:var(--mu)}
+.lk .navSeg button:hover{background:var(--card);color:var(--tx);border:0}
+.lk .navSeg button[aria-pressed="true"]{background:var(--ink);color:var(--card)}
+/* Alertas */
+.alertas{flex:none;display:flex;flex-wrap:wrap;gap:8px;padding:12px 24px 0}.alertas[hidden]{display:none}
+.alertas button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border:1px solid;border-radius:10px;font:600 13px Inter,"Segoe UI",sans-serif;cursor:pointer;text-align:left}
+.alertas svg{width:16px;height:16px;flex:none}.alertas button u{margin-left:6px;font-weight:700}
+.alertas .dg{background:#fbecef;color:#8f1d39;border-color:#efc5cf}.alertas .wn{background:#fbf1dc;color:#6b4500;border-color:#e8d3a0}
+html[data-modo="escuro"] .alertas .dg{background:#3a1823;color:#fda4b8;border-color:#6b2a3f}html[data-modo="escuro"] .alertas .wn{background:#372a10;color:#f5cf7a;border-color:#6b4c14}
+/* Indicadores: o total do dia é o destaque */
+#kpis{flex:none;display:grid;grid-template-columns:minmax(0,1.7fr) repeat(3,minmax(0,1fr));grid-template-rows:auto auto;gap:var(--gap);padding:16px 24px 0}
+.kp{position:relative;border:1px solid var(--ln);border-radius:12px;background:var(--card);padding:12px 16px;box-shadow:var(--sombra);overflow:hidden}
+.kp small{font:600 12px/1.2 Inter,"Segoe UI",sans-serif;letter-spacing:.03em;text-transform:uppercase;color:var(--mu)}
+.kp b{font:650 clamp(20px,1.7vw,28px)/1.15 Inter,"Segoe UI",sans-serif;letter-spacing:-.025em;margin-top:6px;font-variant-numeric:tabular-nums;color:var(--tx)}
+.kp span{font-size:12.5px;color:var(--mu);margin-top:1px}
+.kp1{grid-row:1/3;justify-content:center;background:var(--h1bg);border-color:var(--h1bd);padding:16px 24px;container-type:inline-size}
+.kp1 small{color:var(--h1lb);font-size:12.5px}
+.kp1 b{color:var(--h1tx);font-weight:650;font-size:clamp(30px,4.3vw,72px);letter-spacing:-.045em;margin-top:8px}
+@supports (width:1cqw){.kp1 b{font-size:clamp(28px,calc(100cqw/(var(--ch,11)*.6)),72px)}}
+.kp1 span{color:var(--h1mu);font-size:13.5px;font-weight:500;margin-top:4px}
+/* Mosaico de cartões */
+.grade{flex:1;min-height:0;display:grid;gap:var(--gap);padding:16px 24px;grid-template-columns:minmax(0,1.5fr) minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);grid-template-areas:"hr hr vend prod" "tab tab tipos pag" "tab tab cx conv"}
+.col,.dir,.esq{display:contents}
+.cx-hr{grid-area:hr}.cx-vend{grid-area:vend}.cx-prod{grid-area:prod}.cx-tab{grid-area:tab}.cx-tipos{grid-area:tipos}.cx-pag{grid-area:pag}.cx-cx{grid-area:cx}.cx-conv{grid-area:conv}
+.grade .pn{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:16px 16px 12px;box-shadow:var(--sombra)}
+.pn>h3{font:650 13.5px/1.2 Inter,"Segoe UI",sans-serif;letter-spacing:-.005em;text-transform:none;color:var(--tx);padding-bottom:12px}
+.pn>h3 em{font:400 12px Inter,"Segoe UI",sans-serif;letter-spacing:0;color:var(--mu)}
+.br,.vd{border-radius:8px}.br.on,.vd.on{background:var(--sel);box-shadow:inset 3px 0 0 var(--ac)}
+.br-b{height:6px;border-radius:99px;background:var(--trk);margin-top:6px}.br-b i{border-radius:99px}
+.br-t,.vd-t,.pd-t,.c-total{font-family:Inter,"Segoe UI",sans-serif;font-weight:650;font-variant-numeric:tabular-nums}
+.vd-cab{display:none}
+#vends .vd{grid-template-columns:28px minmax(0,1fr) auto;padding:6px;row-gap:0}
+#vends .vd-av{display:none}#vends .vd-r{display:block;grid-row:1/4;font:650 15px/1 Inter,"Segoe UI",sans-serif;color:var(--mu);text-align:left;align-self:center;font-variant-numeric:tabular-nums}
+#vends .vd[data-vend=""] .vd-s,#vends .vd[data-vend=""] .vd-b,#vends .vd:not([data-vend]) .vd-s,#vends .vd:not([data-vend]) .vd-b{display:none}
+#vends .vd-n{font-weight:600;font-size:13.5px}#vends .vd-t{font-size:14px}#vends .vd-s{grid-column:2;font-size:12px}#vends .vd-p{grid-column:3;grid-row:2;justify-self:end;font-size:12px}
+#vends .vd-b{grid-column:2/-1;height:5px;border-radius:99px;background:var(--trk)}#vends .vd-b i{background:var(--ac)}
+.hr-s{border-radius:4px 4px 0 0;background:var(--trk)}.hr-c.pk .hr-s{box-shadow:0 0 0 2px var(--ink)}.hr-c.ag small{color:var(--tx);font-weight:650}
+/* Lista de vendas */
+.cx-tab{padding:16px 0 0!important;min-height:0}.cx-tab>h3{padding:0 16px 12px}
+.cx-tab .tabela{border-top:1px solid var(--ln)}
+#cab{background:var(--cab);border-bottom:1px solid var(--ln)}#cab>*{font:600 12px Inter,"Segoe UI",sans-serif;letter-spacing:.03em;text-transform:uppercase;color:var(--mu)}#cab .on{color:var(--tx)}
+.lv{--lh:36px;border-bottom:1px solid var(--ln2)}.lv:hover{background:var(--hv)}.lv.sel{background:var(--sel);box-shadow:inset 3px 0 0 var(--ac)}
+.mn,.c-hora,.c-numero,.c-caixa{font-variant-numeric:tabular-nums}
+.tg{border-radius:6px;font-weight:650;letter-spacing:.01em;font-size:12px}
+.c-pag i{border-radius:6px;background:var(--hv);border-color:transparent;font-weight:500}
+.c-itens b{border-radius:6px;background:var(--hv)}
+#rod{padding:8px 16px 6px}
+#filtros button{border-color:var(--ln);background:var(--sel);color:var(--tx);border-radius:8px;font-weight:600}
+#ov{background:rgba(12,14,18,.55)}#ov .det{border:1px solid var(--ln);border-radius:14px;box-shadow:0 24px 60px -16px rgba(0,0,0,.45)}#ov .fechar{border-radius:8px}
+.tmMenu,.cfgMenu{border:1px solid var(--ln);border-radius:12px;box-shadow:var(--sdw)}
+.cfgMenu [data-perf-ctl]{background:var(--hv);border:0;border-radius:10px;padding:3px}.cfgMenu [data-perf-ctl] button{border-radius:7px;color:var(--mu)}
+.cfgMenu [data-perf-ctl] button[aria-pressed="true"]{background:var(--card);color:var(--tx);box-shadow:var(--sombra)}
+.tst{border-radius:10px;box-shadow:var(--sdw)}
+/* Navegação: dock flutuante (padrão) ou painel lateral. É o mesmo bloco de ações, escolhido pelo usuário. */
+.dock{flex:none;align-self:center;display:flex;align-items:center;gap:4px;max-width:calc(100% - 24px);margin:0 12px 16px;padding:6px;background:var(--dkbg);border:1px solid var(--dkbd);border-radius:16px;box-shadow:var(--sdw);overflow-x:auto;scrollbar-width:none}
+.dock::-webkit-scrollbar{display:none}
+.dkG{display:flex;gap:2px;flex:none}.dkSep{width:1px;align-self:stretch;margin:8px 6px;background:var(--dkmu);opacity:.4;flex:none}.dkT{display:none}
+.dk{position:relative;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--dktx);font:550 13px Inter,"Segoe UI",sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap;flex:none;transition:background .15s,color .15s}
+.dk svg{width:18px;height:18px;flex:none}.dk .dkI{display:none}
+.dk:hover{background:rgba(255,255,255,.1)}
+.dk.on{background:var(--dkon);color:var(--dkontx)}
+.dk em{font:600 12px Inter,"Segoe UI",sans-serif;font-style:normal;color:var(--dkmu);min-width:14px;text-align:center;font-variant-numeric:tabular-nums}.dk.on em{color:inherit;opacity:.8}
+.dk em.dg,.dk em.wn{padding:1px 7px;border-radius:99px;min-width:20px;opacity:1}.dk em.dg{background:#c62b4d;color:#fff}.dk em.wn{background:#e0a21b;color:#1c1f26}.dk em[hidden]{display:none}
+.dock :focus-visible{outline-color:#ffffff;outline-offset:-2px}
+html[data-modo="escuro"] .dock :focus-visible{outline-color:var(--ac)}
+@media (max-width:1499px){html:not([data-nav="lateral"]) .dkG:not(:first-child) .dk span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}html:not([data-nav="lateral"]) .dkG:not(:first-child) .dk{min-width:44px;justify-content:center;padding:0 11px}}
+/* Telas médias: indicadores numa linha só e a grade rola na vertical (nada fica espremido). */
+@media (max-width:1359px){
+ #kpis{grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));grid-template-rows:auto}.kp1{grid-row:1}.kp5,.kp6,.kp7{display:none}
+ .top{flex-wrap:wrap}.busca{max-width:none}
+ .grade{overflow-y:auto;overflow-x:hidden;align-content:start;grid-template-columns:minmax(0,1fr) 280px;grid-template-rows:minmax(210px,auto) repeat(4,minmax(110px,auto));grid-template-areas:"hr vend" "tab tipos" "tab pag" "tab cx" "tab conv"}
+ .cx-prod{display:none}.grade .pn{min-height:0}
+}
+@media (min-width:1360px) and (max-width:1591px){
+ html[data-nav="lateral"] #kpis{grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));grid-template-rows:auto}html[data-nav="lateral"] .kp1{grid-row:1}html[data-nav="lateral"] .kp5,html[data-nav="lateral"] .kp6,html[data-nav="lateral"] .kp7{display:none}
+ html[data-nav="lateral"] .top{flex-wrap:wrap}html[data-nav="lateral"] .busca{max-width:none}
+ html[data-nav="lateral"] .grade{overflow-y:auto;overflow-x:hidden;align-content:start;grid-template-columns:minmax(0,1fr) 280px;grid-template-rows:minmax(210px,auto) repeat(4,minmax(110px,auto));grid-template-areas:"hr vend" "tab tipos" "tab pag" "tab cx" "tab conv"}
+ html[data-nav="lateral"] .cx-prod{display:none}html[data-nav="lateral"] .grade .pn{min-height:0}
+}
+/* Painel lateral: o mesmo bloco de ações vira uma coluna à esquerda (computador e tablet). */
+@media (min-width:821px){
+ html[data-nav="lateral"] .cockpit{padding-left:232px}
+ html[data-nav="lateral"] .dock{--dkbg:var(--card);--dkbd:var(--ln);--dktx:var(--tx);--dkmu:var(--mu);--dkon:var(--ink);--dkontx:var(--card);position:absolute;left:0;top:0;bottom:0;width:232px;max-width:none;margin:0;padding:16px 12px;flex-direction:column;align-items:stretch;gap:0;border-width:0 1px 0 0;border-radius:0;box-shadow:none;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin}
+ html[data-nav="lateral"] .dkG{flex-direction:column;gap:2px}html[data-nav="lateral"] .dkSep{display:none}
+ html[data-nav="lateral"] .dkT{display:block;font:600 12px Inter,"Segoe UI",sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--mu);padding:16px 12px 6px}
+ html[data-nav="lateral"] .dkG:first-child .dkT{padding-top:0}
+ html[data-nav="lateral"] .dk{width:100%;height:40px;justify-content:flex-start;padding:0 12px}
+ html[data-nav="lateral"] .dk .dkI{display:block}html[data-nav="lateral"] .dk em{margin-left:auto}
+ html[data-nav="lateral"] .dk:hover{background:var(--hv)}html[data-nav="lateral"] .dk.on:hover{background:var(--dkon)}
+ html[data-nav="lateral"] .dock :focus-visible{outline-color:var(--ac)}
+ html[data-nav="lateral"] .grade{padding-bottom:16px}}
+/* Painel lateral em tela menor: vira uma trilha de ícones (o nome continua disponível ao leitor de tela e ao passar o mouse). */
+@media (min-width:821px) and (max-width:1359px){
+ html[data-nav="lateral"] .cockpit{padding-left:68px}
+ html[data-nav="lateral"] .dock{width:68px;padding:12px 8px;align-items:center}
+ html[data-nav="lateral"] .dkT{display:none}html[data-nav="lateral"] .dkG{align-items:center;padding:8px 0;border-bottom:1px solid var(--ln)}html[data-nav="lateral"] .dkG:last-child{border-bottom:0}
+ html[data-nav="lateral"] .dk{width:44px;justify-content:center;padding:0}
+ html[data-nav="lateral"] .dk span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ html[data-nav="lateral"] .dk em{position:absolute;top:1px;right:1px;margin:0;min-width:16px;padding:0 4px;font-size:12px;line-height:16px;border-radius:99px}
+ html[data-nav="lateral"] .dk em[data-sbq]{display:none}}
+@media (min-width:821px) and (max-height:820px){.kp{padding:8px 14px}.kp1{padding:10px 20px}.kp1 b{font-size:clamp(30px,3.6vw,56px);margin-top:2px}.top{padding-top:10px}.dk{height:40px}#kpis{padding-top:12px}.grade{padding-top:12px}}
+/* Celular: o dock vira uma faixa rolável sob o cabeçalho e as abas ficam embaixo. */
+@media (max-width:820px){
+ .top{order:-3;flex-wrap:wrap;gap:8px;padding:12px 12px 0}.marca{flex:1}.marca b{max-width:44vw;font-size:16px}.logo{display:none}.busca{order:5;flex:1 1 100%;max-width:none;margin:0;height:44px}.lk button{height:44px;min-width:44px}.lk{margin-left:auto}.lkTxt,.navSeg{display:none}
+ .alertas{order:-1;padding:8px 12px 0}
+ #kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px 12px 0}.kp1{grid-column:1/-1;grid-row:auto}.kp4,.kp5,.kp6,.kp7{display:none}.kp b{font-size:20px}.kp1 b{font-size:clamp(32px,11vw,48px)}
+ .grade{display:flex;flex-direction:column;overflow:auto;gap:12px;padding:12px}.grade .pn{flex:none}.grade .cx-tab{flex:1 1 0;min-height:0}
+ .cx-prod,.cx-conv{display:flex}.cx-tab>h3 em{display:none}.cx-tab>h3 em+.tbAc{margin-left:auto}
+ .dock{order:-2;align-self:stretch;max-width:none;margin:12px 12px 0;border-radius:12px}.dk{height:44px}
+ .abas{background:var(--card);border-top:1px solid var(--ln)}.abas button.on{color:var(--tx);box-shadow:inset 0 2px 0 var(--ink)}}
+</style></head><body>
+<div class="cockpit">
+<header class="top">
+ <h1 class="sr">Visão geral das vendas do dia</h1>
+ <div class="marca"><span class="logo"><img src="/logo-painel.png" alt="" onerror="this.parentNode.classList.add('semImg');this.remove()"></span><div><b role="heading" aria-level="2">__NOME_LOJA__</b><small><span class="vivo">ao vivo</span><span class="pt" aria-hidden="true"></span><span data-hoje></span></small></div></div>
+ <label class="busca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="q" placeholder="Buscar vendedor, item, número, valor…" autocomplete="off"><kbd>/</kbd></label>
+ <nav class="lk" aria-label="Ações rápidas"><div class="navSeg" role="group" aria-label="Posição da navegação"><button type="button" data-nav="dock" aria-pressed="true" aria-label="Navegação em dock, na parte de baixo" title="Dock (embaixo)"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 15h18"/></svg></button><button type="button" data-nav="lateral" aria-pressed="false" aria-label="Navegação em painel lateral" title="Painel lateral"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg></button></div><button type="button" id="btnModo" aria-label="Alternar entre modo claro e escuro" title="Alternar entre modo claro e escuro"><span class="ic-sol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span><span class="ic-lua"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span></button><button type="button" id="btnTema" aria-haspopup="menu" aria-expanded="false" title="Escolher o tema (painéis de tela única ou temas clássicos)">Tema<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button><button type="button" id="btnCfg" aria-haspopup="dialog" aria-expanded="false" title="Configurações (desempenho desta tela e do sistema)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span class="lkTxt">Configurações</span></button></nav>
+</header>
+<div class="alertas" id="alertas" role="status" aria-label="Alertas do dia" hidden></div>
+<!--CORPO-->
+<nav class="dock" id="dock" aria-label="Ações do painel"><div class="dkG" role="group" aria-label="Tipo de documento"><span class="dkT" aria-hidden="true">Documentos</span><button type="button" class="dk on" data-tipo="todos" title="Todos os documentos"><svg class="dkI" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg><span>Todos</span><em data-sbq="todos">0</em></button><button type="button" class="dk" data-tipo="Gerencial" title="Gerencial"><svg class="dkI" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg><span>Gerencial</span><em data-sbq="Gerencial">0</em></button><button type="button" class="dk" data-tipo="NFC-e" title="NFC-e"><svg class="dkI" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span>NFC-e</span><em data-sbq="NFC-e">0</em></button><button type="button" class="dk" data-tipo="NF-e" title="NF-e"><svg class="dkI" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m9 15 2 2 4-4"/></svg><span>NF-e</span><em data-sbq="NF-e">0</em></button></div><span class="dkSep" aria-hidden="true"></span><div class="dkG" role="group" aria-label="Conferências"><span class="dkT" aria-hidden="true">Conferências</span><button type="button" class="dk" data-fer="desc" title="Descontos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span>Descontos</span><em class="dg" data-sbd hidden></em></button><button type="button" class="dk" data-fer="dup" title="Duplicatas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Duplicatas</span><em class="wn" data-sbc hidden></em></button><button type="button" class="dk" data-sbproib="1" title="Proibidos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg><span>Proibidos</span></button></div><span class="dkSep" aria-hidden="true"></span><div class="dkG" role="group" aria-label="Período e ferramentas"><span class="dkT" aria-hidden="true">Ferramentas</span><button type="button" class="dk" data-fer="periodo" title="Período"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg><span>Período</span></button><button type="button" class="dk" data-fer="qr" title="Celular"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg><span>Celular</span></button><button type="button" class="dk" data-tb="ajuda" title="Coringas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg><span>Coringas</span></button><button type="button" class="dk" data-fer="auto" title="Auto-teste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span>Auto-teste</span></button><a class="dk sbCl" href="/?classico=1" title="Abrir o relatório clássico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg><span>Clássico</span></a></div></nav>
+</div>
+<script>
+window.PAINEL_CFG={cores:{"Gerencial":"var(--t1)","NFC-e":"var(--t2)","NF-e":"var(--t3)","Recebimento":"var(--t4)"},paleta:["var(--p1)","var(--p2)","var(--p3)","var(--p4)","var(--p5)","var(--p6)","var(--p7)","var(--p8)"],corCaixa:"var(--cxc)",
+ // Contagens da navegação e faixa de alertas: tudo derivado do que o painel já desenhou.
+ after(){const v=(window.ENG&&ENG.vendas)||[],n={todos:v.length};v.forEach(x=>{n[x.t]=(n[x.t]||0)+1;});document.querySelectorAll("[data-sbq]").forEach(e=>{e.textContent=String(n[e.dataset.sbq]||0);});
+  if(window.OPER)window.OPER.atualizar();}};
+(function(){
+ const h=document.documentElement,salvar=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+ function ligar(){
+  // Link do dock para o relatório clássico (mantém o período deste painel).
+  const q=location.search,f=(function(){const p=new URLSearchParams(q),i=p.get("i")||"",fi=p.get("f")||"";return /^\d{4}-\d{2}-\d{2}$/.test(i)&&/^\d{4}-\d{2}-\d{2}$/.test(fi)?"/periodo?i="+i+"&f="+fi:"/";})();
+  document.querySelectorAll(".sbCl").forEach(a=>a.setAttribute("href",f+(f.indexOf("?")>=0?"&":"?")+"classico=1"));
+  // Posição da navegação: dock (embaixo) ou painel lateral; a escolha fica salva neste aparelho.
+  const marcar=()=>{const a=h.getAttribute("data-nav")==="lateral"?"lateral":"dock";document.querySelectorAll(".navSeg button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.nav===a)));if(window.OPER)window.OPER.atualizar();};
+  document.querySelectorAll(".navSeg button").forEach(x=>x.addEventListener("click",()=>{h.setAttribute("data-nav",x.dataset.nav==="lateral"?"lateral":"dock");salvar("fdb_oper_nav",x.dataset.nav==="lateral"?"lateral":"dock");marcar();}));marcar();
+  // Modo claro ou escuro (a escolha fica salva neste aparelho).
+  const b=document.getElementById("btnModo");
+  if(b)b.addEventListener("click",()=>{const m=h.getAttribute("data-modo")==="escuro"?"claro":"escuro";h.setAttribute("data-modo",m);salvar("fdb_oper_modo",m);});
+ }
+ window.OPER={atualizar(){
+  const $=s=>document.querySelector(s),txt=e=>e?(e.textContent||"").replace(/[^0-9]/g,""):"";
+  const dn=parseInt(txt($("#btnDesc i")),10)||0,cn=parseInt(txt($("#conv-n")),10)||0;
+  const set=(sel,n)=>{const e=$(sel);if(!e)return;e.textContent=n?String(n):"";e.hidden=!n;};set("[data-sbd]",dn);set("[data-sbc]",cn);
+  const al=$("#alertas");if(al){const ic=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+   let t="";if(dn)t+='<button type="button" class="dg" data-fer="desc">'+ic('<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>')+dn+(dn===1?" venda com desconto acima do limite":" vendas com desconto acima do limite")+'<u>Ver</u></button>';
+   if(cn)t+='<button type="button" class="wn" data-fer="dup">'+ic('<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>')+cn+(cn===1?" conversão em nota fiscal a conferir":" conversões em nota fiscal a conferir")+'<u>Ver</u></button>';
+   if(al.innerHTML!==t)al.innerHTML=t;al.hidden=!t;}
+  const k1=$("#kpis .kp1 b");if(k1)k1.style.setProperty("--ch",String(Math.max(8,(k1.textContent||"").length)));
+  // Regiões que rolam precisam ser alcançáveis pelo teclado.
+  document.querySelectorAll("#dock,.lst,#vends").forEach(nv=>{if(nv.scrollWidth>nv.clientWidth+1||nv.scrollHeight>nv.clientHeight+1){if(!nv.hasAttribute("tabindex"))nv.setAttribute("tabindex","0");}else if(nv.getAttribute("tabindex")==="0")nv.removeAttribute("tabindex");});}};
+ function ligarOper(){
+  // Os números do dock e os alertas seguem o que o painel desenha (a janela Descontos e as duplicatas chegam depois dos dados).
+  let tm=0;const agora=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(window.OPER)window.OPER.atualizar();},150);};
+  const gr=document.querySelector(".grade");if(gr&&window.MutationObserver)new MutationObserver(agora).observe(gr,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["hidden","class"]});
+  addEventListener("resize",agora);agora();
+  document.querySelectorAll("[data-sbproib]").forEach(b=>b.addEventListener("click",()=>{const p=document.getElementById("btnProib");if(p)p.click();}));
+ }
+ if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",ligarOper);document.addEventListener("DOMContentLoaded",ligar);}else{ligarOper();ligar();}
+})();
+</script>
+<!--MOTOR-->
+</body></html>

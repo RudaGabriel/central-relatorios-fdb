@@ -1,6 +1,6 @@
 {
  "_sobre": "Catálogo da categoria \"Painéis de tela única\" (fonte única: servidor e gerador leem este arquivo). Cada id tem o arquivo <id>.html nesta pasta. previasClassicos = cores dos temas clássicos para as miniaturas do menu (conferidas por teste com o CSS do gerador).",
- "versao": "1.1.0",
+ "versao": "1.2.0",
  "padrao": "relevo",
  "paineis": [
   {
@@ -73,6 +73,18 @@
     "ac": "#18181b",
     "tx": "#09090b",
     "ln": "#e4e4e7"
+   }
+  },
+  {
+   "id": "operacional",
+   "nome": "Nítido operacional",
+   "descricao": "Claro e de alta leitura: menu lateral escuro com grupos, contagens ao vivo e faixa de alertas.",
+   "prev": {
+    "bg": "#f4f7fb",
+    "pn": "#ffffff",
+    "ac": "#1769e0",
+    "tx": "#0f172a",
+    "ln": "#dde4ee"
    }
   }
  ],

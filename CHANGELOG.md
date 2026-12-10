@@ -23,7 +23,7 @@ Versões em uso hoje:
 | [`gerar_relatorio_por_data.bat`](#gerar_relatorio_por_databat) | 1.5.1 |
 | [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.1 |
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
-| [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
+| [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.1 |
 | [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.2 |
 | [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.3 |
@@ -35,6 +35,7 @@ Versões em uso hoje:
 | [`paineis/vidro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
 | [`paineis/nitido.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
 | [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.2 |
+| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.0.0 |
 
 ---
 
@@ -1627,6 +1628,16 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.23.0 — 2026-12-10
+
+**Novo painel: Nítido operacional.** (1.23.0 é a versão da pasta; `operacional.html` 1.0.0 e `temas.json` 1.2.0. Os demais arquivos não mudam.)
+
+- Sétimo painel de tela única, claro e de alta leitura, com menu lateral escuro dividido em grupos: *Operação* (painel do dia, descontos acima do limite, duplicatas e termos proibidos), *Tipo de documento*, *Vendedores* (com o total do dia; um clique filtra a lista), *Período* (hoje, ontem e consultar período) e *Ferramentas* (coringas, QR code, auto-teste e relatório clássico).
+- Contagens ao vivo no menu e **faixa de alertas** no alto (descontos acima do limite e conversões em nota fiscal a conferir), cada uma levando à janela já existente.
+- Modo claro ou escuro e menu recolhível com preferências próprias deste painel (`fdb_oper_modo` e `fdb_oper_menu`).
+- Todos os dados, a busca, o botão Atualizar e as janelas vêm do código comum; o painel só mostra o que o banco informa.
+- Auditoria de layout (`scripts/auditar-layout.js`) e capturas (`scripts/capturas.js`) passam a incluir o novo painel.
 
 ### 1.22.0 — 2026-12-10
 

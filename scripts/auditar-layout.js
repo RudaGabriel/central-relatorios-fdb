@@ -3,7 +3,7 @@
 // (relatório clássico e 6 painéis), se a função "Descontos acima do permitido" fica encaixada e alinhada.
 // Uso: npm run layout   (ou: node scripts/auditar-layout.js [--tamanho texto] [--pagina id] [--json arquivo])
 //   --tamanho texto   só os tamanhos cujo nome contém o texto (ex.: cel-, tab-, pc-, 1194x834)
-//   --pagina id       só uma tela (classico, relevo, relevo-escuro, comando, vidro, nitido, administrativo)
+//   --pagina id       só uma tela (classico, relevo, relevo-escuro, comando, vidro, nitido, administrativo, operacional)
 //   --json arquivo    grava a lista de problemas em um arquivo JSON
 // Para cada tamanho e tela, abre a lista, a janela Descontos, o detalhe da venda e o editor da política e confere: rolagem
 // lateral da página, janela dentro da tela, elementos cortados ou fora da área, textos cortados sem reticências, sobreposição
@@ -36,7 +36,8 @@ const VIEWPORTS = [
 ].filter(v => !FV || v[0].includes(FV));
 const PAGINAS = [
   ["classico", "/?classico=1"], ["relevo", "/painel/relevo/"], ["relevo-escuro", "/painel/relevo-escuro/"], ["comando", "/painel/comando/"],
-  ["vidro", "/painel/vidro/"], ["nitido", "/painel/nitido/"], ["administrativo", "/painel/administrativo/"]
+  ["vidro", "/painel/vidro/"], ["nitido", "/painel/nitido/"], ["administrativo", "/painel/administrativo/"],
+  ["operacional", "/painel/operacional/"]
 ].filter(p => !FP || p[0] === FP);
 
 // ── Dados de teste: nomes longos, valores grandes e várias linhas acima do limite ─────────────────────

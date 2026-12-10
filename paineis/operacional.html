@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- paineis/operacional.html — Central de Relatórios FDB · painel de tela única "Cockpit operacional (visual sóbrio, navegação em dock ou painel lateral e alertas)".
-     @version 1.0.2
-       1.0.2 - 2026-12-10 - O cartão do total vendido ganha detalhes extras sem esconder o valor: pico de vendas (hora, valor e quantidade, com minigráfico por hora), composição por tipo de documento e primeira e última venda; os detalhes se recolhem em telas baixas.
+     @version 1.0.3
+       1.0.3 - 2026-12-10 - O cartão Por tipo ganha a mesma rosca das formas de pagamento e, em telas largas, a linha dos dois cartões passa a ter a altura do conteúdo, sem espaço sobrando.
      Histórico completo das versões: CHANGELOG.md no repositório.
      Montado pelo servidor em /painel/operacional/: o marcador COMUM recebe comum.css + base.css, o
      CORPO recebe corpo.html e o MOTOR recebe painel.js + motor.js. -->
@@ -211,9 +211,11 @@ html[data-modo="escuro"] .kp:not(.kp1):before{filter:brightness(1.15)}
 .don{width:92px;height:92px;border-radius:50%;place-items:center;position:relative;flex:none}
 .don:before{content:"";position:absolute;inset:13px;border-radius:50%;background:var(--card)}
 .don span{position:relative;text-align:center;font:650 12px/1.25 Inter,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}.don small{display:block;font:500 12px/1.2 Inter,"Segoe UI",sans-serif;color:var(--mu)}
-@media (min-width:1800px){html:not([data-nav="lateral"]) .cx-pag{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:16px}html:not([data-nav="lateral"]) .cx-pag>h3{grid-column:1/-1}html:not([data-nav="lateral"]) .cx-pag .don{display:grid;grid-row:2;align-self:start}html:not([data-nav="lateral"]) .cx-pag #pagtos{grid-row:2;grid-column:2}html:not([data-nav="lateral"]) .cx-pag .br-b{display:none}}
-@media (min-width:2050px){html[data-nav="lateral"] .cx-pag{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:16px}html[data-nav="lateral"] .cx-pag>h3{grid-column:1/-1}html[data-nav="lateral"] .cx-pag .don{display:grid;grid-row:2;align-self:start}html[data-nav="lateral"] .cx-pag #pagtos{grid-row:2;grid-column:2}html[data-nav="lateral"] .cx-pag .br-b{display:none}}
-@media (max-width:820px){.cx-pag{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:16px}.cx-pag>h3{grid-column:1/-1}.cx-pag .don{display:grid;grid-row:2;align-self:start}.cx-pag #pagtos{grid-row:2;grid-column:2}.cx-pag .br-b{display:none}}
+@media (min-width:1800px){html:not([data-nav="lateral"]) :is(.cx-pag,.cx-tipos){display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:16px}html:not([data-nav="lateral"]) :is(.cx-pag,.cx-tipos)>h3{grid-column:1/-1}html:not([data-nav="lateral"]) :is(.cx-pag,.cx-tipos) .don{display:grid;grid-row:2;align-self:start}html:not([data-nav="lateral"]) :is(.cx-pag,.cx-tipos) :is(#pagtos,#tipos){grid-row:2;grid-column:2}html:not([data-nav="lateral"]) :is(.cx-pag,.cx-tipos) .br-b{display:none}}
+/* Com a rosca, a linha de Por tipo e Formas de pagamento tem a altura do conteúdo; o espaço que sobra vai para as outras listas. */
+@media (min-width:1800px){html:not([data-nav="lateral"]) .grade{grid-template-rows:minmax(0,1fr) auto minmax(0,1fr)}}
+@media (min-width:2050px){html[data-nav="lateral"] :is(.cx-pag,.cx-tipos){display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:16px}html[data-nav="lateral"] :is(.cx-pag,.cx-tipos)>h3{grid-column:1/-1}html[data-nav="lateral"] :is(.cx-pag,.cx-tipos) .don{display:grid;grid-row:2;align-self:start}html[data-nav="lateral"] :is(.cx-pag,.cx-tipos) :is(#pagtos,#tipos){grid-row:2;grid-column:2}html[data-nav="lateral"] :is(.cx-pag,.cx-tipos) .br-b{display:none}}
+@media (max-width:820px){:is(.cx-pag,.cx-tipos){display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:16px}:is(.cx-pag,.cx-tipos)>h3{grid-column:1/-1}:is(.cx-pag,.cx-tipos) .don{display:grid;grid-row:2;align-self:start}:is(.cx-pag,.cx-tipos) :is(#pagtos,#tipos){grid-row:2;grid-column:2}:is(.cx-pag,.cx-tipos) .br-b{display:none}}
 /* Dock somente com ícones: lupa magnética e texto completo ao aproximar o mouse (estilo dock do Windows) */
 .dkTip{position:fixed;z-index:60;left:0;top:0;pointer-events:none;background:#0f1f3d;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:7px 11px;font:600 13px/1.2 Inter,"Segoe UI",sans-serif;white-space:nowrap;box-shadow:0 8px 20px -6px rgba(0,0,0,.5);opacity:0;visibility:hidden;transition:opacity .12s}
 .dkTip.on{opacity:1;visibility:visible}.dkTip b{font-weight:700;color:#9fc4f5;margin-left:6px;font-variant-numeric:tabular-nums}
@@ -332,15 +334,17 @@ window.PAINEL_CFG={cores:{"Gerencial":"var(--t1)","NFC-e":"var(--t2)","NF-e":"va
   const pd=$("#pdTx");if(pd){pd.textContent=fora?"Sem conexão":"PDV conectado";}
   document.querySelectorAll("#dkPe .pdot").forEach(e=>e.classList.toggle("off",fora));
   const rd=$("#rod"),mm=rd&&/Atualizado às\s*([0-9:]+)/.exec(rd.textContent||""),au=$("#atuEm");if(au)au.textContent=mm?"Atualizado às "+mm[1]:"Atualizado agora";
-  const card=$(".cx-pag"),itens=Array.from(document.querySelectorAll("#pagtos .br"));
-  if(card){let dn=card.querySelector(".don");
-   if(!itens.length){if(dn)dn.remove();}else{
-    if(!dn){dn=document.createElement("div");dn.className="don";dn.setAttribute("aria-hidden","true");dn.innerHTML="<span><small>Total</small><b></b></span>";card.insertBefore(dn,$("#pagtos"));}
-    let ac=0;const st=[];itens.forEach(b=>{const p=parseFloat(((b.querySelector(".br-p")||{}).textContent||"0").replace(/[^0-9,]/g,"").replace(",","."))||0,c=getComputedStyle(b).getPropertyValue("--c").trim()||"#888";
-     if(p>0){const f=Math.min(100,ac+p);st.push(c+" "+ac+"% "+f+"%");ac=f;}});
-    if(ac<100)st.push("var(--trk) "+ac+"% 100%");
-    const tt=$("#kpis .kp1 b"),tx=tt?(tt.textContent||"").replace(/^R\$\s*/,""):"";
-    const chave=st.join(",")+"|"+tx;if(dn.dataset.k!==chave){dn.dataset.k=chave;dn.style.background="conic-gradient("+st.join(",")+")";dn.querySelector("b").textContent=tx;}}}
+  // Rosca (formas de pagamento e tipos de documento): cada fatia usa a cor (--c) e o percentual da própria linha.
+  const tt=$("#kpis .kp1 b"),tx=tt?(tt.textContent||"").replace(/^R\$\s*/,""):"";
+  [[".cx-pag","#pagtos"],[".cx-tipos","#tipos"]].forEach(par=>{
+   const card=$(par[0]),lista=$(par[1]);if(!card||!lista)return;
+   const itens=Array.from(lista.querySelectorAll(".br"));let dn=card.querySelector(".don");
+   if(!itens.length){if(dn)dn.remove();return;}
+   if(!dn){dn=document.createElement("div");dn.className="don";dn.setAttribute("aria-hidden","true");dn.innerHTML="<span><small>Total</small><b></b></span>";card.insertBefore(dn,lista);}
+   let ac=0;const st=[];itens.forEach(b=>{const p=parseFloat(((b.querySelector(".br-p")||{}).textContent||"0").replace(/[^0-9,]/g,"").replace(",","."))||0,c=getComputedStyle(b).getPropertyValue("--c").trim()||"#888";
+    if(p>0){const f=Math.min(100,ac+p);st.push(c+" "+ac+"% "+f+"%");ac=f;}});
+   if(ac<100)st.push("var(--trk) "+ac+"% 100%");
+   const chave=st.join(",")+"|"+tx;if(dn.dataset.k!==chave){dn.dataset.k=chave;dn.style.background="conic-gradient("+st.join(",")+")";dn.querySelector("b").textContent=tx;}});
   // Regiões que rolam: alcançáveis pelo teclado e com o fim desvanecido até o último item.
   document.querySelectorAll("#dock,.lst,#vends").forEach(nv=>{const r=nv.scrollWidth>nv.clientWidth||nv.scrollHeight>nv.clientHeight;
    if(r){if(!nv.hasAttribute("tabindex"))nv.setAttribute("tabindex","0");}else if(nv.getAttribute("tabindex")==="0")nv.removeAttribute("tabindex");

@@ -7,7 +7,7 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.41.4 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.41.5 |
 | [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.48.0 |
 | [`api.ps1`](#apips1) | 1.8.2 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.3 |
@@ -45,6 +45,10 @@ Versões em uso hoje:
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.41.5 — 2026-12-11
+
+- **Segurança: User-Agent hostil não trava mais o servidor.** A expressão regular que descobre o modelo do aparelho Android tinha tempo cúbico: um User-Agent de 6,4 KB (um único pedido de qualquer aparelho da rede, antes mesmo da checagem do PIN) travava o servidor por 82 segundos, e um de 12 KB por mais de 10 minutos. O texto passa a ser limitado a 300 caracteres antes de qualquer expressão regular (também no que fica guardado do aparelho) e a expressão deixou de ter trechos sobrepostos. Teste novo em `test/acesso.test.js`, com quatro User-Agents hostis (limite de 100 ms) e um legítimo.
 
 ### 2.41.4 — 2026-12-11
 

@@ -5,13 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.41.4
+ * @version 2.41.5
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.41.4 - 2026-12-11 - Descontos por grupo: a configuração não aceita mais palavras da descrição (campo antigo é descartado ao salvar).
+ *   2.41.5 - 2026-12-11 - Segurança: o User-Agent é limitado a 300 caracteres e a expressão do modelo do Android deixou de ter tempo cúbico (um pedido hostil travava o servidor).
  */
 
 
@@ -19,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.41.4";
+const SERVER_VERSION = "2.41.5";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -4810,15 +4810,19 @@ var _dispEhEstaMaquina = function(ip) {
 };
 
 // User-Agent → tipo, modelo, sistema e navegador (só para exibição).
+// v2.41.5: o texto é limitado a _UA_MAX_CHARS antes de qualquer expressão regular. A do modelo do Android
+// tinha tempo cúbico: um User-Agent hostil de poucos KB (rede local, antes mesmo do PIN) travava o servidor
+// por minutos. Um User-Agent legítimo tem de 100 a 250 caracteres.
+var _UA_MAX_CHARS = 300;
 var _dispDescrever = function(uaBruto) {
-    var ua = String(uaBruto || "");
+    var ua = String(uaBruto || "").slice(0, _UA_MAX_CHARS);
     var tipo = "Computador", modelo = "", so = "", nav = "";
     var m;
     if (/iPhone/.test(ua))      { tipo = "Celular"; modelo = "iPhone"; }
     else if (/iPad/.test(ua))   { tipo = "Tablet";  modelo = "iPad"; }
     else if (/Android/.test(ua)) {
         tipo = /Mobile/.test(ua) ? "Celular" : "Tablet";
-        m = ua.match(/Android[^;)]*;\s*(?:[a-z]{2}[-_][A-Za-z]{2};\s*)?([^;)]+?)(?:\s+Build\/|\))/);
+        m = ua.match(/Android[^;)]*;\s*(?:[a-z]{2}[-_][A-Za-z]{2};\s*)?([^;)\s][^;)]{0,80}?)(?:\s+Build\/|\))/);
         if (m && m[1] && !/^(K|wv|Linux|U)$/.test(m[1].trim())) modelo = m[1].trim();
     }
     if ((m = ua.match(/(?:iPhone|CPU) OS (\d+)[_.](\d+)/))) so = "iOS " + m[1] + "." + m[2];
@@ -4997,7 +5001,7 @@ var _dispRegistrar = function(req, res, rota, parsed) {
     try {
         var ip = _ipDaRequisicao(req);
         if (_dispEhEstaMaquina(ip)) return;
-        var agora = Date.now(), ua = String(req.headers["user-agent"] || "");
+        var agora = Date.now(), ua = String(req.headers["user-agent"] || "").slice(0, _UA_MAX_CHARS);
         var d = _dispositivos[ip];
         if (!d) {
             var ips = Object.keys(_dispositivos);

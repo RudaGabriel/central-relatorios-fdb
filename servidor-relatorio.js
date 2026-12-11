@@ -5,13 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.41.5
+ * @version 2.41.6
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.41.5 - 2026-12-11 - Segurança: o User-Agent é limitado a 300 caracteres e a expressão do modelo do Android deixou de ter tempo cúbico (um pedido hostil travava o servidor).
+ *   2.41.6 - 2026-12-11 - O fluxo de eventos (SSE) volta a funcionar nos navegadores (saía sem Content-Type quando o navegador aceitava gzip) e a consulta periódica do relatório clássico não empilha pedidos.
  */
 
 
@@ -19,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.41.5";
+const SERVER_VERSION = "2.41.6";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -2597,7 +2597,10 @@ var gerarEmBackground=function(inicio,fim,chave,_pollTriggered){
             // correções diferentes podem compartilhar o mesmo milissegundo, mas nunca
             // o mesmo seq.
             "var _ultimaCorrecaoSeq=0;" +
-            "var _poll=function(){" +
+            "var _pollVoo=0;var _poll=function(){" +
+            // v2.41.6: com um pedido ainda em andamento (rede lenta, servidor ocupado), não abre outro;
+            // passados 8 s, considera o pedido perdido e tenta de novo.
+            "if(_pollVoo&&Date.now()-_pollVoo<8000)return;_pollVoo=Date.now();" +
             "fetch('/api/status',{cache:'no-store'})" +
             ".then(function(r){return r.ok?r.json():Promise.reject(r.status);})" +
             ".then(function(d){" +
@@ -2655,7 +2658,7 @@ var gerarEmBackground=function(inicio,fim,chave,_pollTriggered){
             "if(!_srvErroDesde)_srvErroDesde=Date.now();" +
             "if(!_srvFora&&Date.now()-_srvErroDesde>4000)_srvAviso('Sem conexão com o servidor de relatórios'," +
             "'O servidor pode ter sido encerrado ou a conexão de rede foi interrompida. Os dados desta tela deixaram de ser atualizados; a página será recarregada automaticamente quando a conexão for restabelecida.','#b91c1c');" +
-            "});};" +
+            "}).then(function(){_pollVoo=0;});};" +
             // v2.35.0: com a aba oculta (celular com a tela apagada, outra aba aberta), no máximo
             // uma consulta a cada 5 s; visível, o ritmo de sempre (pollInterval).
             "var _pollUlt=0;setInterval(function(){var _pa=Date.now();if(document.hidden&&_pa-_pollUlt<5000)return;_pollUlt=_pa;_poll();},"+pollMs+");"
@@ -5497,12 +5500,17 @@ var _aceitaGzip = function(ae) {
 var _comprimirResposta = function(req, res) {
     var ae = String((req.headers && req.headers["accept-encoding"]) || "");
     if (req.method !== "GET" || !_aceitaGzip(ae)) return;
-    var origWriteHead = res.writeHead, origWrite = res.write, origEnd = res.end;
+    // v2.41.6: o fluxo de eventos (SSE) nunca é comprimido nem retido: o EventSource do navegador manda
+    // "Accept: text/event-stream" e precisa receber os cabeçalhos logo, com o tipo correto.
+    if (/text\/event-stream/i.test(String((req.headers && req.headers.accept) || ""))) return;
+    var origWriteHead = res.writeHead, origWrite = res.write, origEnd = res.end, origFlush = res.flushHeaders;
     var pendente = null, desligado = false;
-    var restaurar = function() { desligado = true; res.writeHead = origWriteHead; res.write = origWrite; res.end = origEnd; };
+    var restaurar = function() { desligado = true; res.writeHead = origWriteHead; res.write = origWrite; res.end = origEnd; res.flushHeaders = origFlush; };
     var liberar = function() { if (pendente) { var p = pendente; pendente = null; origWriteHead.apply(res, p); } };
     res.writeHead = function() { pendente = Array.prototype.slice.call(arguments); return res; };
     res.write = function() { restaurar(); liberar(); return origWrite.apply(res, arguments); };
+    // v2.41.6: sem isto, flushHeaders() enviava a resposta sem os cabeçalhos retidos (o SSE saía sem Content-Type).
+    res.flushHeaders = function() { restaurar(); liberar(); return origFlush.apply(res, arguments); };
     res.end = function(corpo, codif, cb) {
         restaurar();
         var p = pendente; pendente = null;

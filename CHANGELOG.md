@@ -7,7 +7,7 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.41.5 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.41.6 |
 | [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.48.0 |
 | [`api.ps1`](#apips1) | 1.8.2 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.3 |
@@ -45,6 +45,12 @@ Versões em uso hoje:
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.41.6 — 2026-12-11
+
+- **O tempo real (SSE) volta a funcionar nos navegadores.** Quando o navegador aceitava gzip (todos aceitam), o invólucro de compressão retinha os cabeçalhos e o `flushHeaders()` soltava a resposta de `/api/events` sem `Content-Type`; com `nosniff`, o `EventSource` recusava o fluxo ("MIME type text/plain") e as telas dependiam só da consulta periódica. Agora o fluxo de eventos nunca é comprimido nem retido e o `flushHeaders()` libera os cabeçalhos pendentes. Medido no Chromium: o erro de console sumiu e as mensagens do fluxo chegam em todas as telas.
+- **A consulta periódica do relatório clássico não empilha pedidos.** Com rede lenta ou servidor ocupado, `/api/status` (padrão: a cada 100 ms) abria um pedido novo sem esperar o anterior. Agora só abre outro quando o anterior termina ou passam 8 s. O intervalo configurado (`pollInterval`) não mudou.
+- Testes novos em `test/acesso.test.js`: cabeçalhos do fluxo de eventos com `Accept-Encoding: gzip` e trava da consulta periódica.
 
 ### 2.41.5 — 2026-12-11
 

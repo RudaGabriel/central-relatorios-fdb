@@ -302,3 +302,38 @@ test("User-Agent hostil não trava o servidor (descrição do aparelho com tempo
     assert.strictEqual(ok.so, "Android 13");
     assert.strictEqual(ok.navegador, "Chrome 120");
 });
+
+test("servidor: o fluxo de eventos (/api/events) chega com os cabeçalhos corretos mesmo quando o navegador aceita gzip", async () => {
+    // Regressão (v2.41.6): o invólucro de compressão retinha o writeHead e o flushHeaders() soltava a resposta
+    // sem Content-Type. Com X-Content-Type-Options: nosniff, o EventSource do navegador recusava o fluxo.
+    const srv = await iniciarServidor(montarPasta());
+    try {
+        const p = portaDe(srv.base);
+        for (const cab of [{ "Accept-Encoding": "gzip, deflate, br" }, { "Accept-Encoding": "gzip", Accept: "text/event-stream" }]) {
+            const h = await new Promise((ok, erro) => {
+                const r = http.get({ host: "127.0.0.1", port: p, path: "/api/events", headers: cab }, res => {
+                    const base = { st: res.statusCode, h: res.headers, txt: "" };
+                    res.setEncoding("utf8");
+                    res.once("data", c => { base.txt = c; res.destroy(); ok(base); });
+                });
+                r.on("error", erro);
+                r.setTimeout(5000, () => { r.destroy(new Error("sem resposta do fluxo de eventos")); });
+            });
+            assert.strictEqual(h.st, 200);
+            assert.match(h.h["content-type"] || "", /^text\/event-stream/, "Content-Type do fluxo de eventos: " + JSON.stringify(cab));
+            assert.match(h.h["cache-control"] || "", /no-cache/);
+            assert.ok(!h.h["content-encoding"], "o fluxo de eventos não deve ser comprimido");
+            assert.match(h.txt, /connected/);
+        }
+    } finally { srv.parar(); }
+});
+
+test("relatório clássico: a consulta periódica de /api/status não empilha pedidos em andamento", async () => {
+    const srv = await iniciarServidor(montarPasta());
+    try {
+        const r = await pedir("127.0.0.1", portaDe(srv.base), "/");
+        assert.strictEqual(r.st, 200);
+        assert.ok(r.txt.includes("var _pollVoo=0;var _poll=function(){"), "trava do pedido em andamento ausente");
+        assert.ok(r.txt.includes("_pollVoo=0;});};"), "a trava precisa ser liberada ao fim de cada consulta");
+    } finally { srv.parar(); }
+});

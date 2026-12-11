@@ -274,3 +274,31 @@ test("servidor: pelo Tailscale só se vê o relatório; a gestão do servidor ex
         } finally { srv.parar(); }
     }
 });
+
+test("User-Agent hostil não trava o servidor (descrição do aparelho com tempo limitado)", () => {
+    // O servidor descreve o aparelho pelo User-Agent antes mesmo do PIN. Uma expressão regular de
+    // tempo cúbico deixava um único pedido de poucos KB travar o processo por minutos (v2.41.5).
+    const fonte = fs.readFileSync(path.join(__dirname, "..", "servidor-relatorio.js"), "utf8");
+    const ini = fonte.indexOf("var _UA_MAX_CHARS"), fim = fonte.indexOf("var _dispLimparNome");
+    assert.ok(ini > 0 && fim > ini, "trecho de _dispDescrever não encontrado");
+    const descrever = new Function(fonte.slice(ini, fim) + "; return _dispDescrever;")();
+    const hostis = [
+        "Android;" + " ".repeat(15000) + "x",
+        "Android;" + " ;".repeat(7000),
+        "Android; " + "a".repeat(15000),
+        "Mozilla/5.0 (Linux; Android 13; " + " ".repeat(15000) + "Build/X"
+    ];
+    for (const ua of hostis) {
+        const t0 = process.hrtime.bigint();
+        const r = descrever(ua);
+        const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+        assert.ok(ms < 100, "User-Agent de " + ua.length + " caracteres levou " + ms.toFixed(0) + " ms");
+        assert.ok(r && typeof r.texto === "string", "a descrição deve continuar sendo devolvida");
+    }
+    // Um User-Agent legítimo continua sendo reconhecido.
+    const ok = descrever("Mozilla/5.0 (Linux; Android 13; Aparelho X Build/TP1A) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36");
+    assert.strictEqual(ok.tipo, "Celular");
+    assert.strictEqual(ok.modelo, "Aparelho X");
+    assert.strictEqual(ok.so, "Android 13");
+    assert.strictEqual(ok.navegador, "Chrome 120");
+});

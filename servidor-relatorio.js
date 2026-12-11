@@ -5,13 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.41.3
+ * @version 2.41.4
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.41.3 - 2026-12-10 - Textos das páginas próprias do servidor (aviso, status e rodapé) com 12 px no mínimo.
+ *   2.41.4 - 2026-12-11 - Descontos por grupo: a configuração não aceita mais palavras da descrição (campo antigo é descartado ao salvar).
  */
 
 
@@ -19,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.41.3";
+const SERVER_VERSION = "2.41.4";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -465,11 +465,11 @@ var _sanitizarTeclas = function(lista) {
     return saida;
 };
 
-// Limites de desconto por grupo de itens (v2.37.0): { padraoPct: número ou null, grupos: [{ nome, maxPct, termos? }] }.
-// "nome" é um grupo de produto do banco do PDV; "termos" (opcional) são palavras da descrição, para banco que não informa o grupo.
-// Devolve { ok: true, valor } com tudo normalizado (nomes e termos sem caracteres de controle nem repetição, limites de
+// Limites de desconto por grupo de itens (v2.37.0): { padraoPct: número ou null, grupos: [{ nome, maxPct }] }.
+// "nome" é um grupo de produto do banco do PDV.
+// Devolve { ok: true, valor } com tudo normalizado (nomes sem caracteres de controle nem repetição, limites de
 // 0 a 100 com até 2 casas) ou { ok: false, erro } com o motivo, sem gravar nada. null limpa a política.
-var MAX_GRUPOS_DESCONTO = 40, MAX_TERMOS_GRUPO = 60, MAX_TAM_TERMO_DESCONTO = 60, MAX_TAM_NOME_GRUPO = 80;
+var MAX_GRUPOS_DESCONTO = 40, MAX_TAM_NOME_GRUPO = 80;
 var _numPctDesconto = function(v) {
     if (typeof v !== "number" && typeof v !== "string") return null;
     var t = String(v).trim().replace(",", ".");
@@ -502,22 +502,8 @@ var _sanitizarLimitesDesconto = function(v) {
         nomes[kn] = true;
         var max = _numPctDesconto(g.maxPct);
         if (max === null) return falha(rot + " (" + nome + "): o desconto máximo deve ser um número de 0 a 100.");
-        // As palavras da descrição são opcionais: o grupo normalmente é o grupo de produto do banco, escolhido pelo nome.
-        var brutos = g.termos === undefined || g.termos === null ? [] : (Array.isArray(g.termos) ? g.termos : (typeof g.termos === "string" ? g.termos.split(/[,;\n]+/) : null));
-        if (!brutos) return falha(rot + " (" + nome + "): as palavras do grupo estão em formato inválido.");
-        var termos = [], vistos = {};
-        for (var j = 0; j < brutos.length; j++) {
-            if (typeof brutos[j] !== "string" && typeof brutos[j] !== "number") continue;
-            var t = String(brutos[j]).replace(/[\x00-\x1F\x7F]+/g, " ").replace(/\s+/g, " ").trim();
-            if (!t) continue;
-            if (t.length > MAX_TAM_TERMO_DESCONTO) return falha(rot + " (" + nome + "): cada termo pode ter até " + MAX_TAM_TERMO_DESCONTO + " caracteres.");
-            var kt = _chaveSemAcento(t);
-            if (vistos[kt]) continue;
-            vistos[kt] = true;
-            termos.push(t);
-        }
-        if (termos.length > MAX_TERMOS_GRUPO) return falha(rot + " (" + nome + "): no máximo " + MAX_TERMOS_GRUPO + " termos.");
-        saida.push({ nome: nome, termos: termos, maxPct: max });
+        // O campo "termos" (palavras da descrição) deixou de existir: se vier numa configuração antiga, é descartado.
+        saida.push({ nome: nome, maxPct: max });
     }
     return { ok: true, valor: { padraoPct: padrao, grupos: saida } };
 };

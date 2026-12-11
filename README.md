@@ -12,8 +12,8 @@
 </p>
 
 <p align="center">
-  <img alt="servidor: v2.41.3" src="https://img.shields.io/badge/servidor-v2.41.3-2563EB?style=flat">
-  <img alt="gerador: v3.47.0" src="https://img.shields.io/badge/gerador-v3.47.0-2563EB?style=flat">
+  <img alt="servidor: v2.41.4" src="https://img.shields.io/badge/servidor-v2.41.4-2563EB?style=flat">
+  <img alt="gerador: v3.48.0" src="https://img.shields.io/badge/gerador-v3.48.0-2563EB?style=flat">
   <img alt="bandeja: v1.9.3" src="https://img.shields.io/badge/bandeja-v1.9.3-2563EB?style=flat">
   <img alt="testes: 67 passando" src="https://img.shields.io/badge/testes-67%20passando-22C55E?style=flat">
   <img alt="plataforma: Windows 10 | 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4?style=flat">
@@ -174,7 +174,7 @@ Para saber quando um vendedor deu mais desconto do que o permitido, você define
 
 Como o desconto de cada item é calculado: o PDV guarda o desconto numa linha própria. A linha logo abaixo de um item vale para **esse** item; a linha no fim da venda (com 2 ou mais itens) vale para **todos**, na mesma proporção. O percentual é o desconto dividido pelo valor do item sem desconto; **exatamente no limite é permitido**.
 
-> Os grupos de produto são lidos do banco só com consulta de leitura: o sistema procura na tabela de produtos a coluna do grupo (pelo nome, também variações como categoria, departamento, seção, setor ou família) e, se ela guardar só códigos, procura a tabela com os nomes (grupos, categorias etc.); sem essa tabela, a lista oferece "Grupo 12", "Grupo 15" e assim por diante. O grupo é sempre escolhido na lista do banco, nunca digitado. Se o banco não informar nenhum grupo, o botão **Adicionar grupo** fica desativado e a janela explica o motivo e mostra as colunas e tabelas parecidas que encontrou; os grupos já salvos continuam editáveis. Quando há limites configurados e algum item fica sem grupo (banco sem a coluna do grupo, produto não cadastrado ou falha de leitura), o sistema avisa no auto-teste e no `relatorio.log`; esses itens só são alcançados pelas palavras da descrição do grupo. Veja também [Solução de problemas](#problemas).
+> Os grupos de produto são lidos do banco só com consulta de leitura: o sistema procura na tabela de produtos a coluna do grupo (pelo nome, também variações como categoria, departamento, seção, setor ou família) e, se ela guardar só códigos, procura a tabela com os nomes (grupos, categorias etc.); sem essa tabela, a lista oferece "Grupo 12", "Grupo 15" e assim por diante. O grupo é sempre escolhido na lista do banco, nunca digitado. Se o banco não informar nenhum grupo, o botão **Adicionar grupo** fica desativado e a janela explica o motivo e mostra as colunas e tabelas parecidas que encontrou; os grupos já salvos continuam editáveis. Quando há limites configurados e algum item fica sem grupo (banco sem a coluna do grupo, produto não cadastrado ou falha de leitura), o sistema avisa no auto-teste e no `relatorio.log`; esses itens não são alcançados pelo limite por grupo (valem só os limites dos demais itens, se houver). Veja também [Solução de problemas](#problemas).
 
 <a id="busca"></a>
 ## Busca e filtros
@@ -317,7 +317,7 @@ O `config.json` não vem com o sistema: ele é criado automaticamente na pasta d
 | `maxLogLines` / `logDebug` | `5000` / `false` | Tamanho do `relatorio.log` / detalhes de rotina |
 | `favicon` | `""` | Ícone personalizado: arquivo `.png`, `.ico` ou `.jpg` da pasta do sistema (qualquer outro tipo é recusado) |
 | `proibidos` | `[]` | Termos do filtro de proibidos; cada aparelho pode ter a sua lista |
-| `limitesDesconto` | `{ "padraoPct": vazio, "grupos": [] }` | Limites de desconto por grupo de produto, editados em Configurações → *Descontos por grupo* (só no computador do servidor; vale para todos os aparelhos). Cada grupo tem `nome` (grupo do sistema), `maxPct` (0 a 100) e, se o banco não informar o grupo, `termos` (palavras da descrição) |
+| `limitesDesconto` | `{ "padraoPct": vazio, "grupos": [] }` | Limites de desconto por grupo de produto, editados em Configurações → *Descontos por grupo* (só no computador do servidor; vale para todos os aparelhos). Cada grupo tem `nome` (grupo do sistema), `maxPct` (0 a 100) |
 | `teclasPersonalizadas` | `[]` | Atalhos: `{ "tecla": "F2", "comando": "[-proibidos]>150", "acao": "" }`; cada aparelho pode ter os seus |
 | `programas` | `[]` | Programas que a bandeja e o `api.ps1` podem abrir: `{ "nome": "Sistema do PDV", "caminho": "C:\\PDV\\PDV.exe", "args": "" }` (só editável neste arquivo) |
 
@@ -444,7 +444,7 @@ Tudo vai para o **`relatorio.log`**, na pasta do sistema, no formato `[DD-MM-AAA
 | `[DEBUG]` · `[SISTEMA]` | Detalhes (com `"logDebug": true`) · demais mensagens |
 
 ```
-[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.41.3 | Gerador v3.47.0
+[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.41.4 | Gerador v3.48.0
 [07-10-2026] [08:00:06] [BANCO] Índices: NFCE.DATA, PAGAMENT.DATA — ok (consultas rápidas).
 [07-10-2026] [12:43:31] [VENDAS] FastPoll: Gerencial: vendas 30 → 31 (↑ +1) ... → regerando.
 ```

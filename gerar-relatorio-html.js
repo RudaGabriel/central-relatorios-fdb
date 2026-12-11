@@ -1,11 +1,11 @@
 /**
  * gerar-relatorio-html.js
- * @version 3.47.0
+ * @version 3.48.0
  * @author Ruda Gabriel
  * @description Gerador de relatório HTML (subprocesso spawnado pelo servidor). SOMENTE LEITURA.
  * @changelog (único, exclusivo desta versão — sem acumular histórico de versões anteriores)
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   3.47.0 - 2026-12-10 - Descontos por grupo: código de grupo sem tabela de nomes vira "Grupo <código>" na lista; colunas fiscais (ICMS, tributação, NCM, CST) nunca servem de grupo.
+ *   3.48.0 - 2026-12-11 - Descontos por grupo: removidas as palavras da descrição; o grupo do item vem só do cadastro de produtos do banco.
  */
 
 (function() {
@@ -13,7 +13,7 @@
     // Embutida no HTML gerado (comentário + atributo data-*) para rastreabilidade:
     // suporte técnico consegue identificar qual versão do script gerou um relatório
     // específico sem precisar abrir o gerar-relatorio-html.js.
-    const SCRIPT_VERSION = "3.47.0";
+    const SCRIPT_VERSION = "3.48.0";
     // Lista-mestra dos temas. id = valor de data-theme no HTML e de "fdb_theme" salvo no navegador;
     // ordem = ordem no menu e no "próximo tema". O CSS de cada id é o bloco [data-theme="id"] do relatorio/estilo.css
     // (variáveis) mais, nos temas de estilo, as regras html[data-theme="id"] (forma: cantos, bordas,
@@ -230,7 +230,7 @@
     // servidor-relatorio.js ("janelaCorrecaoHoraMin"); padrão 180 (3 horas).
     let cfgJanelaHoraMin         = 180;
     let cfgTeclasPersonalizadas  = [];
-    // Limites de desconto por grupo de itens (v3.43.0): { padraoPct, grupos: [{ nome, termos, maxPct }] }.
+    // Limites de desconto por grupo de itens (v3.43.0): { padraoPct, grupos: [{ nome, maxPct }] }.
     // O servidor já grava o formato validado; aqui só se descarta o que estiver fora do formato.
     let cfgLimitesDesconto       = { padraoPct: null, grupos: [] };
     try {
@@ -250,7 +250,6 @@
                 padraoPct: _pct(_ld.padraoPct),
                 grupos: (Array.isArray(_ld.grupos) ? _ld.grupos : []).slice(0, 40).map(g => ({
                     nome: String(g && g.nome != null ? g.nome : "").trim().slice(0, 80),
-                    termos: (Array.isArray(g && g.termos) ? g.termos : []).map(t => String(t == null ? "" : t).trim().slice(0, 60)).filter(Boolean).slice(0, 60),
                     maxPct: _pct(g && g.maxPct)
                 })).filter(g => g.nome && g.maxPct !== null)
             };
@@ -432,7 +431,7 @@
 
             // 1b) Itens sem grupo de produto: o controle de desconto por grupo não os alcança.
             verificar(!(semGrupo.semGrupo > 0), "aviso", "ITENS_SEM_GRUPO",
-                semGrupo.semGrupo + " de " + semGrupo.itens + " item(ns) sem grupo de produto" + (semGrupo.motivo ? " (" + semGrupo.motivo + ")" : "") + ": o limite por grupo só os alcança pelas palavras da descrição cadastradas em cada grupo.");
+                semGrupo.semGrupo + " de " + semGrupo.itens + " item(ns) sem grupo de produto" + (semGrupo.motivo ? " (" + semGrupo.motivo + ")" : "") + ": o limite por grupo não os alcança (valem só os demais itens, se houver limite para eles).");
 
             // 2) Valores e totais que precisam fechar.
             const invalidas = linhas.filter((l) => !Number.isFinite(Number(l.total)) || Number(l.total) <= 0);
@@ -1913,7 +1912,7 @@
 			if (cfgLimitesDesconto.grupos.length) {
 				for (const lista of altItensMap.values()) for (const it of lista) { _semGrupo.itens++; if (!it.grupo) _semGrupo.semGrupo++; }
 				_semGrupo.motivo = _motivoSemGrupo;
-				if (_semGrupo.semGrupo > 0) console.log("AVISO GRUPOS: " + _semGrupo.semGrupo + " de " + _semGrupo.itens + " item(ns) ficaram sem grupo de produto" + (_motivoSemGrupo ? " (" + _motivoSemGrupo + ")" : "") + "; o limite por grupo só os alcança pelas palavras da descrição cadastradas em cada grupo.");
+				if (_semGrupo.semGrupo > 0) console.log("AVISO GRUPOS: " + _semGrupo.semGrupo + " de " + _semGrupo.itens + " item(ns) ficaram sem grupo de produto" + (_motivoSemGrupo ? " (" + _motivoSemGrupo + ")" : "") + "; o limite por grupo não os alcança (valem só os demais itens, se houver limite para eles).");
 			}
 			for (const lista of altItensMap.values()) for (const it of lista) delete it.cod;   // o código não vai para o relatório
 

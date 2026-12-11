@@ -46,13 +46,13 @@ const CATALOGO = {
     "RACAO 15 KG": 189.9, "RACAO 3 KG": 49.9, "ACESSORIO A": 34.9, "ACESSORIO B": 19.9,
     "SERVICO A": 60, "SERVICO B": 85, "SERVICO C": 120
 };
-// Política de descontos de exemplo (Editar configurações > Descontos por grupo): os grupos se
-// reconhecem pelas palavras da descrição do item (o Firebird simulado só informa a lista de grupos para o editor; os itens das vendas não têm código).
+// Política de descontos de exemplo (Editar configurações > Descontos por grupo): o grupo de cada item vem do cadastro
+// de produtos do banco (o Firebird simulado informa o código de cada item e o grupo desse código).
 const LIMITES_DESCONTO = {
     padraoPct: null,
     grupos: [
-        { nome: "RACOES", maxPct: 10, termos: ["RACAO"] },
-        { nome: "SERVICOS", maxPct: 20, termos: ["SERVICO"] }
+        { nome: "RACOES", maxPct: 10 },
+        { nome: "SERVICOS", maxPct: 20 }
     ]
 };
 // Vendas do dia, da mais antiga para a mais recente:
@@ -105,6 +105,10 @@ function escalaDoDia() {
     return Math.min(1, (minutosDoDia - 3) / Math.max(...VENDAS.map(v => v[0])));
 }
 
+// Código e grupo de cada item de exemplo (o grupo sai do início da descrição).
+const codigoDoItem = desc => desc === "DESCONTO" ? "DESC" : "P" + (Object.keys(CATALOGO).indexOf(desc) + 1);
+const grupoDoItem = desc => /^RACAO/.test(desc) ? "RACOES" : /^SERVICO/.test(desc) ? "SERVICOS" : /^ACESSORIO/.test(desc) ? "ACESSORIOS" : "PRODUTOS";
+
 // Estado do Firebird simulado (estado.json): nfce = vendas, pagGer = pagamentos e alt = itens.
 function montarEstado() {
     const escala = escalaDoDia();
@@ -114,7 +118,7 @@ function montarEstado() {
         const numero = String(modelo === 99 ? ++gerencial : ++fiscal);
         const linhas = itens.map(([desc, qtd, fixo]) => {
             if (fixo === undefined && !(CATALOGO[desc] > 0)) throw new Error("item sem preço no catálogo de exemplo: " + desc);
-            return { pedido: numero, desc, qtd, total: fixo !== undefined ? fixo : arredondar(CATALOGO[desc] * qtd), caixa };
+            return { pedido: numero, codigo: codigoDoItem(desc), desc, qtd, total: fixo !== undefined ? fixo : arredondar(CATALOGO[desc] * qtd), caixa };
         });
         const total = arredondar(linhas.reduce((soma, l) => soma + l.total, 0));
         nfce.push({ numero, hora: horaHaMin(minutos * escala), modelo, total, vendedor, caixa, cliente });
@@ -127,9 +131,8 @@ function montarEstado() {
             pagGer.push({ numero, forma, valor: v, vendedor });
         });
     }
-    // Cadastro de produtos de exemplo: só alimenta a lista de grupos do editor "Descontos por grupo" (os itens das vendas
-    // de exemplo não têm código, então a análise de descontos continua pelas palavras da descrição).
-    const estoque = ["ACESSORIOS", "PRODUTOS", "RACOES", "SERVICOS"].map((grupo, i) => ({ codigo: String(i + 1), grupo }));
+    // Cadastro de produtos de exemplo: um código por item, com o grupo (alimenta a análise de descontos e o editor).
+    const estoque = Object.keys(CATALOGO).concat("DESCONTO").map(desc => ({ codigo: codigoDoItem(desc), grupo: grupoDoItem(desc) }));
     return { nfce, pagGer, alt, estoque };
 }
 

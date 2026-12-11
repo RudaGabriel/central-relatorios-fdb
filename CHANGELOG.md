@@ -7,8 +7,8 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.41.3 |
-| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.47.0 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.41.4 |
+| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.48.0 |
 | [`api.ps1`](#apips1) | 1.8.2 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.3 |
 | [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.2 |
@@ -25,7 +25,7 @@ Versões em uso hoje:
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
 | [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.1.0 |
 | [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.0.0 |
-| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (22 arquivos; `20-descontos-analise.js` em 1.2.0, `60-paineis-e-hud.js` em 1.1.0, `92-configuracoes.js` em 1.1.0, os demais em 1.0.0) | 1.0.0 |
+| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (22 arquivos; `20-descontos-analise.js` em 1.3.0, `60-paineis-e-hud.js` em 1.1.0, `92-configuracoes.js` em 1.1.0, os demais em 1.0.0) | 1.0.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.1 |
 | [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.5 |
@@ -45,6 +45,10 @@ Versões em uso hoje:
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.41.4 — 2026-12-11
+
+- **Descontos por grupo sem palavras da descrição.** A chave `limitesDesconto` do `config.json` passa a ter só `nome` e `maxPct` por grupo; o campo `termos` deixa de ser lido e, se vier de uma configuração antiga, é descartado ao salvar. O limite de 60 palavras por grupo foi removido.
 
 ### 2.41.3 — 2026-12-10
 
@@ -524,6 +528,10 @@ Antes o servidor gravava o número cru do banco ("061449") e o gerador "61449" �
 ## `gerar-relatorio-html.js`
 
 Gerador do relatório.
+
+### 3.48.0 — 2026-12-11
+
+**Grupo do item só pelo banco.** O gerador deixa de aceitar palavras da descrição na política de descontos: o grupo de cada item vem apenas do cadastro de produtos do banco. Item sem grupo continua gerando o alerta ITENS_SEM_GRUPO, e o limite por grupo não o alcança (valem só os limites dos demais itens, se houver).
 
 ### 3.47.0 — 2026-12-10
 
@@ -1743,6 +1751,10 @@ Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cad
 - `estilo.css`: todo o CSS do relatório (temas, tabelas, janelas, impressão e celular).
 - `pagina.html`: o HTML fixo (cabeçalho, barras, tabelas e janelas), com marcadores `{{NOME}}` que o gerador preenche.
 - `script/`: o script do navegador, em módulos por assunto `NN-nome.js` (juntados em ordem de nome), com marcadores `__GERADOR_NOME__`.
+
+### 1.6.0 — 2026-12-11
+
+**Descontos por grupo sem palavras da descrição.** `script/20-descontos-analise.js` (1.3.0): o editor deixa de ter o campo "Palavras da descrição"; cada grupo traz só o grupo de produtos (lista do banco) e o desconto máximo, e o item é alcançado apenas pelo grupo cadastrado no banco.
 
 ### 1.5.0 — 2026-12-10
 

@@ -239,7 +239,7 @@ test("paineis: Descontos acima do permitido — botão escondido até haver resu
     assert.match(corpo, /id="btnDesc"[^>]*data-tb="descontos"[^>]*\bhidden\b/, "o botão nasce escondido (só aparece com resultado)");
     for (const trecho of ["abrirDescontos", "window.BUSCA.descontos", "DG().editor(", "gruposProduto", "limitesDesconto", 'class="dgAl"', "dt-dg", 'data-fer="desc"']) assert.ok(js.includes(trecho), "painel.js deveria conter " + trecho);
     for (const trecho of [".dgSale", ".dgSaleHead", ".dgAl", ".dt-dg", ".tbAc button[hidden]", ".dgEd"]) assert.ok(css.includes(trecho), "base.css deveria conter " + trecho);
-    // O editor (compartilhado) mostra uma lista com os grupos do sistema; sem a lista, o nome é digitado com as palavras da descrição.
+    // O editor (compartilhado) mostra uma lista com os grupos do sistema; sem a lista, não se adiciona grupo novo.
     const html = gerar(montarPasta());
     for (const texto of ["Escolha o grupo…", "Escolha os grupos de produtos do sistema", "O sistema não encontrou os grupos de produtos no banco", "não está na lista do sistema"]) assert.ok(html.includes(texto), "o editor deveria ter o texto: " + texto);
     assert.ok(html.includes('id="btnDescontos"') && /id="btnDescontos"[^>]*style="display:none"/.test(html), "o botão do clássico nasce escondido");

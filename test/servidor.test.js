@@ -690,17 +690,17 @@ test("servidor: limites de desconto por grupo — validação e gravação em /a
         const post = async c => { const r = await fetch(srv.base + "/api/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(c) }); return { st: r.status, j: await r.json() }; };
         const lerCfg = () => JSON.parse(fs.readFileSync(path.join(dir, "config.json"), "utf8"));
         assert.deepStrictEqual((await (await fetch(srv.base + "/api/config")).json()).limitesDesconto, { padraoPct: null, grupos: [] }, "padrão: sem limites");
-        const g = (nome, maxPct, termos) => ({ nome, maxPct, termos });
+        const g = (nome, maxPct, termos) => ({ nome, maxPct, termos });   // "termos" (de configurações antigas) é aceito e descartado
         const ruins = [{ limitesDesconto: "x" }, { limitesDesconto: [] }, { limitesDesconto: { grupos: "x" } }, { limitesDesconto: { grupos: [g("", 5, [])] } },
             { limitesDesconto: { grupos: [g("A", 101, [])] } }, { limitesDesconto: { grupos: [g("A", -1, [])] } }, { limitesDesconto: { grupos: [g("A", "abc", [])] } },
-            { limitesDesconto: { grupos: [g("A", 5, []), g("á", 5, []), g("a", 5, [])] } }, { limitesDesconto: { grupos: [g("A", 5, ["x".repeat(61)])] } },
+            { limitesDesconto: { grupos: [g("A", 5, []), g("á", 5, []), g("a", 5, [])] } },
             { limitesDesconto: { padraoPct: "abc", grupos: [] } }, { limitesDesconto: { grupos: Array.from({ length: 41 }, (_, i) => g("G" + i, 5, [])) } }, { limitesDesconto: { grupos: [null] } }];
         for (const c of ruins) { const r = await post(c); assert.strictEqual(r.st, 400, JSON.stringify(c).slice(0, 90)); assert.strictEqual(r.j.ok, false); assert.ok(r.j.erro); }
         assert.strictEqual(lerCfg().limitesDesconto, undefined, "recusa não grava nada");
-        // Válido: nome sem espaços sobrando, palavras sem repetição e limite com até 2 casas; palavras são opcionais.
+        // Válido: nome sem espaços sobrando e limite com até 2 casas; "termos" de configurações antigas é descartado.
         let r = await post({ appName: "Teste2", limitesDesconto: { padraoPct: "7,5", grupos: [g("  Rações  ", "10", ["racao", " petisco ", "RACAO", "", "atum\nx"]), g("Serviços", 20.456, "banho, tosa"), g("Brinquedos", 5, undefined)] } });
         assert.strictEqual(r.st, 200, JSON.stringify(r.j));
-        assert.deepStrictEqual(lerCfg().limitesDesconto, { padraoPct: 7.5, grupos: [{ nome: "Rações", termos: ["racao", "petisco", "atum x"], maxPct: 10 }, { nome: "Serviços", termos: ["banho", "tosa"], maxPct: 20.46 }, { nome: "Brinquedos", termos: [], maxPct: 5 }] });
+        assert.deepStrictEqual(lerCfg().limitesDesconto, { padraoPct: 7.5, grupos: [{ nome: "Rações", maxPct: 10 }, { nome: "Serviços", maxPct: 20.46 }, { nome: "Brinquedos", maxPct: 5 }] });
         r = await post({ limitesDesconto: null }); assert.strictEqual(r.st, 200);
         assert.deepStrictEqual(lerCfg().limitesDesconto, { padraoPct: null, grupos: [] }, "null limpa a política");
         // A nova geração leva a política e os grupos aos dados do relatório.

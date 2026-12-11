@@ -372,7 +372,7 @@ test("gerador: detalhe da venda — coluna de preço sem largura fixa (desconto 
 // ── Descontos acima do permitido, por grupo de itens ─────────────────────────────────────────────────
 const dadosDoHtml = html => JSON.parse(html.match(/<script id="dados" type="application\/json">([\s\S]*?)<\/script>/)[1]);
 
-test("gerador: descontos por grupo — desconto do item, desconto geral proporcional, limite exato, grupo do banco e palavras", () => {
+test("gerador: descontos por grupo — desconto do item, desconto geral proporcional, limite exato, grupo do banco", () => {
     const html = gerar(montarPasta());
     const ini = html.indexOf("// ── Descontos acima do permitido, por grupo de itens"), fim = html.indexOf("_dgConfigurar(DADOS.limitesDesconto);", ini);
     assert.ok(ini > 0 && fim > ini, "bloco de descontos por grupo ausente no HTML");
@@ -385,13 +385,15 @@ test("gerador: descontos por grupo — desconto do item, desconto geral proporci
     // Política vazia: nada a avaliar.
     M._dgConfigurar({ padraoPct: null, grupos: [] });
     assert.strictEqual(M._dgAtivo(), false); assert.strictEqual(M._dgAnalisar(venda([it("RACAO", 100), it("DESCONTO", -90)])), null);
-    // Grupo do banco (nome igual, sem acento nem diferença de maiúsculas) e, na falta dele, as palavras da descrição.
-    M._dgConfigurar({ grupos: [{ nome: "Rações", maxPct: 10 }, { nome: "Serviços", termos: ["banho"], maxPct: 20 }] });
+    // Grupo do banco (nome igual, sem acento nem diferença de maiúsculas); item sem grupo do banco não entra em nenhum grupo.
+    M._dgConfigurar({ grupos: [{ nome: "Rações", maxPct: 10 }, { nome: "Serviços", maxPct: 20 }] });
     let a = M._dgAnalisar(venda([it("PRODUTO QUALQUER", 250, "10", { grupo: "RAÇÕES" }), it("DESCONTO", -150)]));
     assert.ok(a.temAcima && a.acima.length === 1 && Math.round(a.acima[0].pct) === 60 && a.acima[0].grupo === "Rações" && a.acima[0].max === 10, "60% num grupo de 10%");
     assert.strictEqual(a.acima[0].excesso, 125, "desconto a mais que o permitido: 150 - 10% de 250");
     a = M._dgAnalisar(venda([it("BANHO E TOSA", 100), it("DESCONTO", -30)]));
-    assert.strictEqual(a.itens[0].grupo, "Serviços"); assert.strictEqual(a.temAcima, true, "palavras da descrição: 30% > 20%");
+    assert.strictEqual(a.temAcima, false, "sem o grupo do banco, a descrição do item não define o grupo");
+    a = M._dgAnalisar(venda([it("BANHO E TOSA", 100, "1", { grupo: "Serviços" }), it("DESCONTO", -30)]));
+    assert.strictEqual(a.itens[0].grupo, "Serviços"); assert.strictEqual(a.temAcima, true, "grupo do banco: 30% > 20%");
     // O desconto logo abaixo de um item vale só para ele; no fim da venda (2+ itens) vale para todos, na mesma proporção.
     a = M._dgAnalisar(venda([it("A", 100, "1", { grupo: "Rações" }), it("DESCONTO", -20), it("B", 100, "1", { grupo: "Serviços" })]));
     assert.deepStrictEqual(a.itens.map(i => i.pct), [20, 0]); assert.deepStrictEqual(a.acima.map(i => i.desc), ["A"]);
@@ -455,7 +457,7 @@ test("gerador: grupos de produto vêm do banco (lista e grupo de cada item); sem
     const itens = d.vendas[0].itensDetalhe;
     assert.strictEqual(itens[0].grupo, "Rações"); assert.strictEqual(itens.find(i => i.desc === "BRINQUEDO").grupo, "Brinquedos");
     assert.ok(!itens.some(i => "cod" in i), "o código do produto não vai ao relatório");
-    assert.deepStrictEqual(d.limitesDesconto, { padraoPct: null, grupos: [{ nome: "Rações", termos: [], maxPct: 10 }] });
+    assert.deepStrictEqual(d.limitesDesconto, { padraoPct: null, grupos: [{ nome: "Rações", maxPct: 10 }] });
     // Sem política: só a lista (o grupo de cada item não é consultado).
     d = dadosDoHtml(gerar(montarPasta({}, Object.assign({ estoque: [{ codigo: "123", grupo: "Rações" }] }, base))));
     assert.deepStrictEqual(d.gruposProduto, ["Rações"]); assert.ok(!d.vendas[0].itensDetalhe.some(i => i.grupo));

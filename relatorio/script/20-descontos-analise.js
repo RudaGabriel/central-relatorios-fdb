@@ -1,5 +1,6 @@
 /* relatorio/script/20-descontos-analise.js — Central de Relatórios FDB · script do relatório clássico: análise de descontos acima do permitido por grupo (trecho comum com os painéis).
-   @version 1.2.0
+   @version 1.3.0
+     1.3.0 - 2026-12-10 - Removido o campo "Palavras da descrição": o grupo do item vem só do grupo de produto cadastrado no banco.
      1.2.0 - 2026-12-10 - Sem a lista do banco, o editor não deixa mais digitar um grupo novo (botão Adicionar desativado); os grupos já salvos continuam editáveis.
      1.1.0 - 2026-12-10 - Lista de grupos vinda do banco: o editor mostra o motivo e as colunas e tabelas parecidas quando a lista fica vazia.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
@@ -7,12 +8,10 @@
 /* ==BUSCA-COMUM== (trecho compartilhado com os painéis de tela única: o servidor o embute em /painel/<id>/; manter sem interpolação do template) */
 // ── Descontos acima do permitido, por grupo de itens (v3.43.0) ───────────────────────────────
 // Política (config.json → "limitesDesconto", editada em Configurações):
-//   { padraoPct: número ou null, grupos: [ { nome, maxPct, termos?: [texto, ...] } ] }
+//   { padraoPct: número ou null, grupos: [ { nome, maxPct } ] }
 // O nome do grupo é um dos grupos de produto cadastrados no banco do PDV (a lista vem em DADOS.gruposProduto e o
 // grupo de cada item em itensDetalhe[].grupo). Um item pertence ao grupo de mesmo nome (sem acento e sem diferença
-// de maiúsculas). Alternativa, para banco que não informa o grupo: "termos" são palavras da descrição do item (o
-// primeiro grupo da lista com um dos termos na descrição vale). O item fora de qualquer grupo usa padraoPct
-// (null = sem limite). Quem tem desconto maior que o limite do grupo é "acima do permitido".
+// de maiúsculas). O item fora de qualquer grupo usa padraoPct (null = sem limite). Quem tem desconto maior que o limite do grupo é "acima do permitido".
 // De onde vem o desconto de cada item (o PDV grava o desconto como uma linha própria, de valor negativo):
 //   - a linha de desconto logo abaixo de um item vale para esse item;
 //   - a linha no fim da venda (com 2 ou mais itens) ou antes do primeiro item vale para TODOS os itens,
@@ -39,21 +38,17 @@ const _dgConfigurar = lim => {
             if (!g || typeof g !== "object") return;
             const nome = String(g.nome == null ? "" : g.nome).trim().slice(0, 80);
             const max = _dgNum(g.maxPct);
-            const termos = (Array.isArray(g.termos) ? g.termos : []).map(_dgNorm).filter(Boolean);
             if (!nome || max === null || max < 0 || max > 100) return;
-            grupos.push({ nome: nome, chave: _dgNorm(nome), termos: termos, maxPct: max });
+            grupos.push({ nome: nome, chave: _dgNorm(nome), maxPct: max });
         });
     }
     _dgGrupos = grupos; _dgPadrao = padrao; _dgVersao++;
 };
 const _dgAtivo = () => _dgGrupos.length > 0 || _dgPadrao !== null;
-// Grupo do item: primeiro pelo grupo de produto do banco (nome igual); sem ele, pelas palavras da descrição.
+// Grupo do item: o grupo de produto do banco (nome igual, sem acento e sem diferença de maiúsculas).
 const _dgGrupoDe = (desc, grupoBanco) => {
     const gb = _dgNorm(grupoBanco);
     if (gb) { for (const g of _dgGrupos) { if (g.chave === gb) return g; } }
-    const d = _dgNorm(desc);
-    if (!d) return null;
-    for (const g of _dgGrupos) { for (const t of g.termos) { if (d.indexOf(t) >= 0) return g; } }
     return null;
 };
 const _dgAnalisar = v => {
@@ -134,12 +129,11 @@ const _dgTip = an => an && an.temAcima ? "Desconto acima do permitido\n" + an.ac
 const _dgSvg = tam => '<svg class="dgIco" width="' + tam + '" height="' + tam + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>';
 // Editor da política (usado nas janelas de configurações do clássico e dos painéis). Monta os campos em
 // "raiz" e devolve { coletar() }: { ok: true, valor } ou { ok: false, erro, foco } (campo com problema).
-// op.grupos = nomes dos grupos de produto que o banco devolveu: o nome do grupo vira uma lista para escolher e as
-// palavras da descrição só aparecem em grupo que já as tinha. Sem essa lista (banco que não informa o grupo), não
-// é possível adicionar grupo novo: só os já salvos continuam editáveis (nome e palavras da descrição).
+// op.grupos = nomes dos grupos de produto que o banco devolveu: o nome do grupo vira uma lista para escolher. Sem
+// essa lista (banco que não informa o grupo), não é possível adicionar grupo novo: só os já salvos continuam editáveis.
 // As classes dgEd, dgIntro, dgLista, dgGrupo, dgLinha, dgCampo, dgRot, dgPad e dgAdd são estilizadas por
 // quem usa; classeInput e classeBotao deixam o editor com a mesma aparência dos demais campos.
-const _DG_MAX_GRUPOS = 40, _DG_MAX_TERMO = 60;
+const _DG_MAX_GRUPOS = 40;
 // Frase de diagnóstico para a lista de grupos vazia: o motivo e os nomes de coluna e de tabela parecidos com grupo.
 const _dgTextoDiag = d => {
     if (!d || typeof d !== "object") return "";
@@ -193,15 +187,11 @@ const _dgEditor = (raiz, lim, op) => {
         cab.appendChild(titulo); cab.appendChild(rem);
         const nome = comLista ? seletor(g.nome) : entrada("text", g.nome, 80, "ex.: Rações", "Nome do grupo");
         const max = entrada("text", g.maxPct, 6, "ex.: 10", "Desconto máximo (%)"); max.inputMode = "decimal";
-        const temTermos = Array.isArray(g.termos) && g.termos.length > 0;
-        const termos = entrada("text", (Array.isArray(g.termos) ? g.termos : []).join(", "), 600, "ex.: racao, petisco", "Palavras da descrição");
         const lin2 = el("div", "dgLinha");
         lin2.appendChild(campo(comLista ? "Grupo de produtos" : "Nome do grupo", nome, "dgNome"));
         lin2.appendChild(campo("Desconto máximo (%)", max, "dgMax"));
         card.appendChild(cab); card.appendChild(lin2);
-        // Com a lista do sistema, as palavras só aparecem em grupo que já as tinha (para poder ver e apagar).
-        if (!comLista || temTermos) card.appendChild(campo(comLista ? "Palavras da descrição (opcional, separadas por vírgula)" : "Palavras da descrição (separadas por vírgula)", termos));
-        const reg = { card: card, titulo: titulo, nome: nome, max: max, termos: termos, comTermos: !comLista || temTermos };
+        const reg = { card: card, titulo: titulo, nome: nome, max: max };
         rem.addEventListener("click", () => { const i = linhas.indexOf(reg); if (i >= 0) linhas.splice(i, 1); card.remove(); renumerar(); });
         linhas.push(reg); lista.appendChild(card); renumerar();
         return reg;
@@ -227,14 +217,7 @@ const _dgEditor = (raiz, lim, op) => {
             nomes.add(chave);
             const n = _dgNum(l.max.value);
             if (n === null || n < 0 || n > 100) return falha(rot + " (" + nome + "): o desconto máximo deve ser um número de 0 a 100.", l.max);
-            const termos = [], vistos = new Set();
-            if (l.comTermos) String(l.termos.value || "").split(/[,;\n]+/).forEach(t => { t = t.replace(/\s+/g, " ").trim(); const k = _dgNorm(t); if (t && !vistos.has(k)) { vistos.add(k); termos.push(t); } });
-            const _jaSalvo = gruposIni.some(x => x && _dgNorm(String(x.nome == null ? "" : x.nome)) === chave);   // grupo já gravado sem palavras: não trava o salvamento das demais configurações
-            if (!comLista && !termos.length && !_jaSalvo) return falha(rot + " (" + nome + "): informe pelo menos uma palavra da descrição dos itens do grupo.", l.termos);
-            if (termos.some(t => t.length > _DG_MAX_TERMO)) return falha(rot + " (" + nome + "): cada palavra pode ter até " + _DG_MAX_TERMO + " caracteres.", l.termos);
-            const g = { nome: nome, maxPct: _dgPct2(n) };
-            if (termos.length) g.termos = termos;
-            saida.grupos.push(g);
+            saida.grupos.push({ nome: nome, maxPct: _dgPct2(n) });
         }
         return { ok: true, valor: saida };
     };

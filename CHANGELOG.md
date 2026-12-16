@@ -8,7 +8,7 @@ Versões em uso hoje:
 | Arquivo | Versão |
 |---|---|
 | [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.41.6 |
-| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.48.0 |
+| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.49.0 |
 | [`api.ps1`](#apips1) | 1.8.2 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.3 |
 | [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.2 |
@@ -23,13 +23,13 @@ Versões em uso hoje:
 | [`gerar_relatorio_por_data.bat`](#gerar_relatorio_por_databat) | 1.5.1 |
 | [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.1 |
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
-| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.1.0 |
+| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.2.0 |
 | [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.0.0 |
-| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (22 arquivos; `20-descontos-analise.js` em 1.3.0, `60-paineis-e-hud.js` em 1.1.0, `92-configuracoes.js` em 1.1.0, os demais em 1.0.0) | 1.0.0 |
+| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (22 arquivos; `20-descontos-analise.js` em 1.4.0, `60-paineis-e-hud.js` em 1.1.0, `92-configuracoes.js` em 1.2.0, os demais em 1.0.0) | 1.0.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.1 |
-| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.5 |
-| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.4 |
+| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.6 |
+| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.5 |
 | [`paineis/comum.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
 | [`paineis/corpo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.1 |
 | [`paineis/relevo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
@@ -538,6 +538,10 @@ Antes o servidor gravava o número cru do banco ("061449") e o gerador "61449" �
 ## `gerar-relatorio-html.js`
 
 Gerador do relatório.
+
+### 3.49.0 — 2026-12-16
+
+**Tabela de grupos achada sozinha.** Em bancos cuja tabela `ESTOQUE` não tem nenhuma coluna com nome de grupo (o auto-teste mostrava "84 de 84 itens sem grupo"), o gerador procura uma tabela de grupos (nome parecido com grupo, categoria, departamento, seção, setor, família, classe ou linha) e a coluna de `ESTOQUE`, de qualquer nome, cujos valores batem com a chave dessa tabela (pelo menos 80 %); os nomes passam a vir dessa tabela, na lista e no grupo de cada item. Só consultas de leitura, com nomes validados e limite de tempo; o resultado fica em `grupos-descoberta.json` (12 horas quando acha, 20 minutos quando não acha), para não repetir a procura a cada venda. Quando não acha, o diagnóstico traz todas as colunas de `ESTOQUE`, todas as tabelas e as colunas das tabelas candidatas (só nomes). Teste novo com o cache e com um nome de tabela inseguro no cache.
 
 ### 3.48.0 — 2026-12-11
 
@@ -1762,6 +1766,10 @@ Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cad
 - `pagina.html`: o HTML fixo (cabeçalho, barras, tabelas e janelas), com marcadores `{{NOME}}` que o gerador preenche.
 - `script/`: o script do navegador, em módulos por assunto `NN-nome.js` (juntados em ordem de nome), com marcadores `__GERADOR_NOME__`.
 
+### 1.7.0 — 2026-12-16
+
+**Detalhes técnicos na lista de grupos vazia.** `script/20-descontos-analise.js` (1.4.0): quando o banco não informa os grupos, o editor traz o quadro "Detalhes técnicos do banco" (colunas de `ESTOQUE`, tabelas parecidas com grupo e suas colunas, todas as tabelas; só nomes) com o botão "Copiar detalhes"; quando há grupos, informa de onde vêm. `script/92-configuracoes.js` (1.2.0) repassa a origem dos grupos e `estilo.css` (1.2.0) estiliza o quadro e iguala a altura da lista de grupos e do campo de desconto (46 px).
+
 ### 1.6.0 — 2026-12-11
 
 **Descontos por grupo sem palavras da descrição.** `script/20-descontos-analise.js` (1.3.0): o editor deixa de ter o campo "Palavras da descrição"; cada grupo traz só o grupo de produtos (lista do banco) e o desconto máximo, e o item é alcançado apenas pelo grupo cadastrado no banco.
@@ -1802,6 +1810,10 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.23.13 — 2026-12-16
+
+**Detalhes técnicos na lista de grupos vazia.** (1.23.13 é a versão da pasta; `painel.js` 1.11.6 e `base.css` 1.14.5.) O editor de descontos dos painéis passa a receber de onde vêm os grupos do banco e, sem lista, o quadro "Detalhes técnicos do banco" com o botão "Copiar detalhes" (o mesmo do relatório clássico).
 
 ### 1.23.12 — 2026-12-11
 

@@ -114,6 +114,18 @@ function query(sql, params, cb) {
                     return cb(t ? null : new Error("Table unknown: " + mLk[1]), t ? t.linhas.map(r => ({ LK: String(r.k), LN: /character set octets/i.test(s) ? Buffer.from(String(r.n), "latin1") : String(r.n) })) : undefined);
                 }
             }
+            // Procura da tabela de grupos (gerador 3.49.0): valores distintos de uma coluna qualquer de ESTOQUE. O mock devolve os
+            // valores de "grupo" de estado.estoque para as colunas declaradas em estoqueColunas (exceto CODIGO e DESCRICAO).
+            {
+                const mCol = /select first 2001 distinct trim\(cast\((\w+) as varchar\(40\)\)\) as GRP from ESTOQUE/i.exec(s);
+                if (mCol) {
+                    if (st.estoqueFalha) return cb(new Error("Table unknown: ESTOQUE"));
+                    const cols = st.estoqueColunas || ["CODIGO", "DESCRICAO", "GRUPO"];
+                    const col = String(mCol[1]).toUpperCase();
+                    if (!cols.includes(col) || col === "CODIGO" || col === "DESCRICAO") return cb(null, []);
+                    return cb(null, [...new Set((st.estoque || []).map(r => r.grupo).filter(Boolean))].map(g => ({ GRP: String(g) })));
+                }
+            }
             if (/select distinct .* as GRP from ESTOQUE/i.test(s)) {
                 if (st.estoqueFalha) return cb(new Error("Table unknown: ESTOQUE"));
                 const _g = v => (/character set octets/i.test(s) ? Buffer.from(String(v), "latin1") : String(v));

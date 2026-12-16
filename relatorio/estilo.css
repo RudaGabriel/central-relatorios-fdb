@@ -1,6 +1,6 @@
 /* relatorio/estilo.css — Central de Relatórios FDB · estilo (CSS) do relatório clássico, lido pelo gerar-relatorio-html.js.
-   @version 1.1.0
-     1.1.0 - 2026-12-10 - Textos dos gráficos do painel detalhado e do HUD (eixos, anéis e roscas) com 12 px no mínimo.
+   @version 1.2.0
+     1.2.0 - 2026-12-16 - Quadro de detalhes técnicos do editor de descontos (lista de grupos vazia).
    Histórico completo das versões: CHANGELOG.md no repositório. Este cabeçalho não vai para a página. */
 
 :root {
@@ -798,12 +798,17 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
 .dgCampo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .dgLinha > .dgCampo { flex: 1 1 140px; }
 .dgLinha > .dgCampo.dgMax { flex: 0 1 150px; }
-.dgCampo .input { flex: none; height: auto; }
+.dgCampo .input { flex: none; height: 46px; box-sizing: border-box; }   /* lista e campo de número com a mesma altura */
 .dgRot { font-size:12px; font-weight: 600; color: var(--text-muted); }
 .dgCampo .input { width: 100%; }
 .dgAdd { align-self: flex-start; }
 .dgPad { padding-top: 4px; border-top: 1px dashed var(--border); }
 .dgEd .input[aria-invalid="true"] { border-color: var(--danger, #e55); }
+.dgDet { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 8px 12px; background: var(--bg-app); }
+.dgDet > summary { cursor: pointer; font-size: 12px; font-weight: 700; color: var(--text-muted); }
+.dgDetTxt { margin: 8px 0; max-height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 12px/1.5 'JetBrains Mono', monospace; color: var(--text); }
+.dgDetBarra { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dgDetAviso { font-size: 12px; color: var(--text-muted); }
 .tdItemQtd { color: var(--accent); font-weight: 700; margin-right: 6px; font-family: 'JetBrains Mono', monospace; }
 .itensMini .itensChips { max-height: 220px; overflow-y: auto; padding-right: 4px; scroll-behavior: smooth; }
 .itensMini.big { height: 100%; display: flex; flex-direction: column; overflow: hidden; }

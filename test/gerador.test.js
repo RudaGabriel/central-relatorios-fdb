@@ -499,3 +499,40 @@ test("gerador: grupos de produto — outra coluna de grupo, código numérico co
     d = dadosDoHtml(gerar(montarPasta(politica, Object.assign({ estoqueColunas: ["CODIGO", "DESCRICAO"], estoque: [{ codigo: "123", grupo: "Rações" }] }, base))));
     assert.deepStrictEqual(d.gruposProduto, []); assert.match(d.gruposDiag.motivo, /não tem coluna de grupo/);
 });
+
+test("gerador: grupos de produto — tabela de grupos achada sozinha quando ESTOQUE não tem coluna com nome de grupo", () => {
+    // Banco real sem coluna "GRUPO" em ESTOQUE: a coluna de vínculo tem outro nome (CLASSIF) e os nomes ficam na tabela GRUPOS.
+    const base = { nfce: [{ numero: "101", hora: "10:00:00", total: 100 }],
+        alt: [{ pedido: "101", desc: "RACAO PREMIUM", qtd: 1, total: 250, codigo: "123" }, { pedido: "101", desc: "BRINQUEDO", qtd: 1, total: 30, codigo: "555" }] };
+    const politica = { limitesDesconto: { padraoPct: null, grupos: [{ nome: "Rações", maxPct: 10 }] } };
+    let d = dadosDoHtml(gerar(montarPasta(politica, Object.assign({ estoqueColunas: ["CODIGO", "DESCRICAO", "CLASSIF"],
+        estoque: [{ codigo: "123", grupo: "07" }, { codigo: "555", grupo: "8" }],
+        tabelasExtras: { GRUPOS: { colunas: ["CODIGO", "NOME"], linhas: [{ k: 7, n: "Rações" }, { k: 8, n: "Brinquedos" }, { k: 9, n: "Sem uso" }] } } }, base))));
+    assert.deepStrictEqual(d.gruposProduto, ["Brinquedos", "Rações"]);
+    assert.strictEqual(d.gruposDiag, null, "sem diagnóstico quando os grupos foram achados");
+    assert.match(d.gruposFonte, /tabela GRUPOS .*coluna CLASSIF/, "a janela informa de onde saem os grupos");
+    assert.ok(d.vendas[0].itensDetalhe.some(i => i.grupo === "Rações"), "o grupo do item vem pelo nome, ligado pela coluna CLASSIF");
+    // Tabela de grupos que não casa com nenhuma coluna de ESTOQUE (valores de outro tipo de código): não vira grupo e o diagnóstico mostra tudo.
+    d = dadosDoHtml(gerar(montarPasta(politica, Object.assign({ estoqueColunas: ["CODIGO", "DESCRICAO", "CLASSIF"],
+        estoque: [{ codigo: "123", grupo: "AAA" }],
+        tabelasExtras: { GRUPOS: { colunas: ["CODIGO", "NOME"], linhas: [{ k: 7, n: "Rações" }] } } }, base))));
+    assert.deepStrictEqual(d.gruposProduto, []);
+    assert.deepStrictEqual(d.gruposDiag.colunasEstoque, ["CODIGO", "DESCRICAO", "CLASSIF"]);
+    assert.ok(d.gruposDiag.todasTabelas.includes("GRUPOS") && d.gruposDiag.todasTabelas.includes("ESTOQUE"));
+    assert.deepStrictEqual(d.gruposDiag.candidatas, [{ tabela: "GRUPOS", colunas: ["CODIGO", "NOME"] }]);
+    assert.match(d.gruposDiag.motivo, /nenhuma tabela de grupos foi ligada/);
+    // Segunda geração na mesma pasta: o resultado vem de grupos-descoberta.json (sem varrer ESTOQUE de novo) e é o mesmo.
+    const dirC = montarPasta(politica, Object.assign({ estoqueColunas: ["CODIGO", "DESCRICAO", "CLASSIF"],
+        estoque: [{ codigo: "123", grupo: "07" }, { codigo: "555", grupo: "8" }],
+        tabelasExtras: { GRUPOS: { colunas: ["CODIGO", "NOME"], linhas: [{ k: 7, n: "Rações" }, { k: 8, n: "Brinquedos" }] } } }, base));
+    const d1 = dadosDoHtml(gerar(dirC));
+    const arq = path.join(dirC, "grupos-descoberta.json");
+    assert.ok(fs.existsSync(arq), "o resultado da procura fica em grupos-descoberta.json");
+    const cache = JSON.parse(fs.readFileSync(arq, "utf8"));
+    assert.deepStrictEqual(cache.achado, { campo: "CLASSIF", tabela: "GRUPOS", chave: "CODIGO", nome: "NOME" });
+    const d2 = dadosDoHtml(gerar(dirC));
+    assert.deepStrictEqual(d2.gruposProduto, d1.gruposProduto); assert.strictEqual(d2.gruposFonte, d1.gruposFonte);
+    // Cache com nome de tabela inseguro é ignorado (e refeito), sem derrubar a geração.
+    fs.writeFileSync(arq, JSON.stringify({ em: Date.now(), assinatura: "CLASSIF,CODIGO,DESCRICAO", achado: { campo: "CLASSIF", tabela: "GRUPOS; drop table X", chave: "CODIGO", nome: "NOME" } }));
+    assert.deepStrictEqual(dadosDoHtml(gerar(dirC)).gruposProduto, ["Brinquedos", "Rações"]);
+});

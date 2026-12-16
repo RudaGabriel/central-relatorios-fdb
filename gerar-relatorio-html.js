@@ -1,11 +1,11 @@
 /**
  * gerar-relatorio-html.js
- * @version 3.48.0
+ * @version 3.49.0
  * @author Ruda Gabriel
  * @description Gerador de relatório HTML (subprocesso spawnado pelo servidor). SOMENTE LEITURA.
  * @changelog (único, exclusivo desta versão — sem acumular histórico de versões anteriores)
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   3.48.0 - 2026-12-11 - Descontos por grupo: removidas as palavras da descrição; o grupo do item vem só do cadastro de produtos do banco.
+ *   3.49.0 - 2026-12-16 - Descontos por grupo: quando ESTOQUE não tem coluna com nome de grupo, procura sozinho a tabela de grupos e a coluna que a liga aos produtos; diagnóstico completo (colunas e tabelas) quando não acha.
  */
 
 (function() {
@@ -13,7 +13,7 @@
     // Embutida no HTML gerado (comentário + atributo data-*) para rastreabilidade:
     // suporte técnico consegue identificar qual versão do script gerou um relatório
     // específico sem precisar abrir o gerar-relatorio-html.js.
-    const SCRIPT_VERSION = "3.48.0";
+    const SCRIPT_VERSION = "3.49.0";
     // Lista-mestra dos temas. id = valor de data-theme no HTML e de "fdb_theme" salvo no navegador;
     // ordem = ordem no menu e no "próximo tema". O CSS de cada id é o bloco [data-theme="id"] do relatorio/estilo.css
     // (variáveis) mais, nos temas de estilo, as regras html[data-theme="id"] (forma: cantos, bordas,
@@ -1840,29 +1840,128 @@
 			let gruposProduto = [];
 			let _motivoSemGrupo = "";
 			// Diagnóstico mostrado em Configurações quando a lista fica vazia (só nomes de coluna e de tabela, nunca dados).
-			const gruposDiag = { coluna: "", motivo: "", colunas: [], tabelas: [] };
+			const gruposDiag = { coluna: "", motivo: "", colunas: [], tabelas: [], colunasEstoque: [], todasTabelas: [], candidatas: [], fonte: "" };
+			let _mapaGrp = null;   // código do grupo -> nome, quando o vínculo é por código (coluna de ESTOQUE ou tabela de grupos)
+			let _fonteGrp = "";    // de onde saem os grupos (texto para a janela de Configurações)
+			const _normCod = c => String(c).trim().replace(/^0+(?=\d)/, "");
+			// v3.49.0: banco cuja tabela ESTOQUE não tem coluna com nome de grupo. Procura uma tabela de grupos (nome parecido com
+			// grupo, categoria, departamento, seção, setor, família, classe ou linha) e a coluna de ESTOQUE, de qualquer nome, cujos
+			// valores batem com a chave dessa tabela (pelo menos 80 %). Só SELECT; nomes de colunas e tabelas vêm do próprio banco
+			// (validados por IDENTIFICADOR_SQL_SEGURO) e há um limite de tempo, para nunca atrasar a geração.
+			// Com "dica" (resultado de uma geração anterior, guardado em grupos-descoberta.json), só relê os nomes da tabela de grupos.
+			const _descobrirGrupoPorTabela = async (camEst, diag, dica) => {
+				const inicio = Date.now(), LIMITE_MS = 6000, estourou = () => Date.now() - inicio > LIMITE_MS;
+				if (dica) {
+					const t = String(dica.tabela || ""), k = String(dica.chave || ""), n = String(dica.nome || ""), c = String(dica.campo || "");
+					if (![t, k, n, c].every(x => IDENTIFICADOR_SQL_SEGURO.test(x)) || !camEst.has(c)) return null;
+					const cs = await camposTabela(t);
+					if (!cs.has(k) || !cs.has(n)) return null;
+					const rl = await query(db, `select first 5000 cast(${k} as varchar(40)) as LK, ${_txt("trim(" + n + ")", 80)} as LN from ${t}`, []);
+					if (rl.e || !rl.rows || !rl.rows.length) return null;
+					const m = new Map();
+					for (const r of rl.rows) { const nome = String(r.LN ?? "").replace(/\s+/g, " ").trim().slice(0, 80), ch = _normCod(r.LK ?? ""); if (ch && nome) m.set(ch, nome); }
+					return m.size ? { campo: c, mapa: m, tabela: t, chave: k, nome: n } : null;
+				}
+				const RE_TAB = /GRU|GRP|CATEG|DEPART|DPTO|SECAO|SECO|SETOR|FAMIL|CLASSE|LINHA/;
+				const RE_CHAVE = /^(ID|COD|CODIGO)$|^(ID|COD)[A-Z0-9_]*$|(ID|COD|CODIGO)$/;
+				const RE_NOME = /^(NOME|DESCRICAO|DESC|DESCR|DENOMINACAO|GRUPO|TITULO)$|NOME|DESCR/;
+				const RE_IGNORA = /^(CODIGO|DESCRICAO)$|PRECO|VALOR|CUSTO|QTD|QUANT|SALDO|DATA|HORA|NCM|CST|CFOP|ICMS|BARRA|EAN|OBS|LUCRO|MARGEM|PESO|ALIQ/;
+				const rt = await query(db, "select trim(rdb$relation_name) as T from rdb$relations where coalesce(rdb$system_flag,0)=0 and rdb$view_blr is null", []);
+				if (rt.e) return null;
+				const todas = (rt.rows || []).map(r => String(r.T ?? "").trim().toUpperCase()).filter(t => IDENTIFICADOR_SQL_SEGURO.test(t));
+				diag.todasTabelas = todas.slice(0, 150);
+				const candidatas = todas.filter(t => RE_TAB.test(t) && t !== "ESTOQUE").slice(0, 12);
+				diag.tabelas = candidatas;
+				const fontes = [];
+				for (const t of candidatas) {
+					if (estourou()) break;
+					const cs = [...(await camposTabela(t))];
+					diag.candidatas.push({ tabela: t, colunas: cs.slice(0, 30) });
+					const n = cs.find(c => RE_NOME.test(c) && !RE_CHAVE.test(c)) || cs.find(c => RE_NOME.test(c));
+					if (!n) continue;
+					for (const k of cs.filter(c => RE_CHAVE.test(c) && c !== n).slice(0, 3)) {
+						if (estourou()) break;
+						const rl = await query(db, `select first 5000 cast(${k} as varchar(40)) as LK, ${_txt("trim(" + n + ")", 80)} as LN from ${t}`, []);
+						if (rl.e || !rl.rows || !rl.rows.length) continue;
+						const m = new Map();
+						for (const r of rl.rows) { const nome = String(r.LN ?? "").replace(/\s+/g, " ").trim().slice(0, 80), ch = _normCod(r.LK ?? ""); if (ch && nome) m.set(ch, nome); }
+						if (m.size) fontes.push({ t, k, n, mapa: m });
+					}
+				}
+				if (!fontes.length) return null;
+				let melhor = null;
+				for (const c of [...camEst].filter(x => !RE_IGNORA.test(x)).slice(0, 80)) {
+					if (estourou()) break;
+					const rv = await query(db, `select first 2001 distinct trim(cast(${c} as varchar(40))) as GRP from ESTOQUE where ${c} is not null`, []);
+					if (rv.e || !rv.rows || !rv.rows.length || rv.rows.length > 2000) continue;
+					const vals = new Set(rv.rows.map(r => _normCod(r.GRP ?? "")).filter(Boolean));
+					if (!vals.size) continue;
+					for (const f of fontes) {
+						let ok = 0;
+						for (const v of vals) if (f.mapa.has(v)) ok++;
+						const razao = ok / vals.size;
+						if (ok < 1 || razao < 0.8) continue;
+						const pontos = razao * 100 + (/GRU|GRP/.test(f.t) ? 10 : 0) + (/GRU|GRP|CATEG|DEPART|SETOR|FAMIL/.test(c) ? 5 : 0) + Math.min(ok, 50) / 50;
+						if (!melhor || pontos > melhor.pontos) melhor = { pontos, campo: c, mapa: f.mapa, tabela: f.t, chave: f.k, nome: f.n };
+					}
+				}
+				return melhor;
+			};
 			try {
 				const _camEst = await camposTabela("ESTOQUE");
+				gruposDiag.colunasEstoque = [..._camEst].slice(0, 150);
 				const _RE_GRUPO = /GRUP|CATEG|DEPART|SECAO|SECO|SETOR|FAMIL/;
 				const _RE_FISCAL = /ICMS|TRIB|FISC|NCM|CST|CFOP/;   // colunas fiscais com nome parecido com grupo (ex.: GRUPO_ICMS) nunca servem de grupo de produto
 				gruposDiag.colunas = [..._camEst].filter(c => _RE_GRUPO.test(c)).slice(0, 12);
 				// Nomes conhecidos primeiro; depois, a primeira coluna cujo nome lembra grupo, categoria, departamento, seção, setor ou família.
-				const _campoGrp = ["GRUPO", "GRUPOPRODUTO", "GRUPO_PRODUTO", "NOMEGRUPO", "NOME_GRUPO", "CATEGORIA", "DEPARTAMENTO", "SECAO", "SETOR", "FAMILIA", "SUBGRUPO"].find(c => _camEst.has(c)) || gruposDiag.colunas.find(c => !_RE_FISCAL.test(c));
+				let _campoGrp = ["GRUPO", "GRUPOPRODUTO", "GRUPO_PRODUTO", "NOMEGRUPO", "NOME_GRUPO", "CATEGORIA", "DEPARTAMENTO", "SECAO", "SETOR", "FAMILIA", "SUBGRUPO"].find(c => _camEst.has(c)) || gruposDiag.colunas.find(c => !_RE_FISCAL.test(c));
+				if (!_campoGrp && _camEst.size && _camEst.has("CODIGO")) {
+					try {
+						// A procura varre colunas de ESTOQUE; como o gerador roda a cada venda, o resultado fica em grupos-descoberta.json
+						// (achou: vale 12 h; não achou: 20 min; muda de assinatura se as colunas de ESTOQUE mudarem).
+						const _arqDesc = require("node:path").join(__dirname, "grupos-descoberta.json");
+						const _assin = [..._camEst].sort().join(",");
+						let _cacheD = null;
+						try { _cacheD = JSON.parse(require("node:fs").readFileSync(_arqDesc, "utf8")); } catch (_) { _cacheD = null; }
+						const _idade = _cacheD && Number.isFinite(_cacheD.em) ? Date.now() - _cacheD.em : Infinity;
+						let _achado = null, _usouCache = false;
+						if (_cacheD && _cacheD.assinatura === _assin && _cacheD.achado && _idade >= 0 && _idade < 12 * 3600 * 1000) {
+							_achado = await _descobrirGrupoPorTabela(_camEst, gruposDiag, _cacheD.achado);
+							_usouCache = !!_achado;
+						} else if (_cacheD && _cacheD.assinatura === _assin && !_cacheD.achado && _idade >= 0 && _idade < 20 * 60 * 1000 && _cacheD.diag) {
+							for (const k of ["tabelas", "todasTabelas", "candidatas"]) if (Array.isArray(_cacheD.diag[k])) gruposDiag[k] = _cacheD.diag[k];
+							_usouCache = true;
+						}
+						if (!_usouCache) {
+							_achado = await _descobrirGrupoPorTabela(_camEst, gruposDiag);
+							tentarSilencioso(() => {
+								const _tmpD = _arqDesc + ".tmp";
+								const _obj = { em: Date.now(), assinatura: _assin, achado: _achado ? { campo: _achado.campo, tabela: _achado.tabela, chave: _achado.chave, nome: _achado.nome } : null,
+									diag: _achado ? null : { tabelas: gruposDiag.tabelas, todasTabelas: gruposDiag.todasTabelas, candidatas: gruposDiag.candidatas } };
+								require("node:fs").writeFileSync(_tmpD, JSON.stringify(_obj), "utf8");
+								require("node:fs").renameSync(_tmpD, _arqDesc);
+							});
+						}
+						if (_achado) {
+							_campoGrp = _achado.campo; _mapaGrp = _achado.mapa;
+							_fonteGrp = "tabela " + _achado.tabela + " (chave " + _achado.chave + ", nome " + _achado.nome + "), ligada pela coluna " + _achado.campo + " de ESTOQUE";
+							console.log("GRUPOS: os grupos de produto saem da " + _fonteGrp + ".");
+						}
+					} catch (eDesc) { console.log("AVISO GRUPOS: a procura da tabela de grupos falhou (" + String((eDesc && eDesc.message) || eDesc).slice(0, 120) + ")."); }
+				}
 				if (!_camEst.size) _motivoSemGrupo = "a tabela ESTOQUE não foi encontrada ou não tem colunas legíveis";
-				else if (!_campoGrp) _motivoSemGrupo = "a tabela ESTOQUE não tem coluna de grupo de produto";
+				else if (!_campoGrp) _motivoSemGrupo = "a tabela ESTOQUE não tem coluna de grupo de produto e nenhuma tabela de grupos foi ligada aos produtos";
 				else if (!_camEst.has("CODIGO")) _motivoSemGrupo = "a tabela ESTOQUE não tem a coluna CODIGO para ligar o item ao grupo";
 				gruposDiag.coluna = _campoGrp || "";
 				if (_campoGrp) {
-					const _normCod = c => String(c).trim().replace(/^0+(?=\d)/, "");
 					const _selGrp = _txt("trim(" + _campoGrp + ")", 80);
 					const _rGrp = await query(db, `select distinct ${_selGrp} as GRP from ESTOQUE where ${_campoGrp} is not null`, []);
-					let _mapaGrp = null;   // código do grupo -> nome, quando a coluna de ESTOQUE guarda só o código
 					if (_rGrp.e) { _motivoSemGrupo = "a consulta dos grupos foi recusada pelo banco"; console.log("AVISO GRUPOS: não foi possível listar os grupos de produto (" + String(_rGrp.e.message || _rGrp.e).slice(0, 160) + ")."); }
 					else {
 						const _brutos = [];
 						for (const r of _rGrp.rows || []) { const g = String(r.GRP ?? "").replace(/\s+/g, " ").trim().slice(0, 80); if (g) _brutos.push(g); }
 						// Coluna só com números: são códigos de grupo; os nomes ficam em outra tabela (GRUPOS, CATEGORIAS etc.).
-						if (_brutos.length && _brutos.every(g => /^\d+$/.test(g))) {
+						if (!_mapaGrp && _brutos.length && _brutos.every(g => /^\d+$/.test(g))) {
 							try {
 								const _rt = await query(db, "select trim(rdb$relation_name) as T from rdb$relations where coalesce(rdb$system_flag,0)=0 and rdb$view_blr is null", []);
 								const _tabs = (_rt.rows || []).map(r => String(r.T ?? "").trim().toUpperCase()).filter(t => IDENTIFICADOR_SQL_SEGURO.test(t) && _RE_GRUPO.test(t) && t !== "ESTOQUE");
@@ -1907,6 +2006,7 @@
 				}
 			} catch (eGrp) { console.log("AVISO GRUPOS: " + (eGrp && eGrp.message || eGrp)); _motivoSemGrupo = "a leitura dos grupos de produto falhou (" + String(eGrp && eGrp.message || eGrp).slice(0, 120) + ")"; }
 			gruposDiag.motivo = gruposProduto.length ? "" : (_motivoSemGrupo || "nenhum grupo de produto cadastrado foi encontrado");
+			gruposDiag.fonte = _fonteGrp;
 			// v3.43.5: com limites de desconto configurados, conta os itens que ficaram sem grupo e avisa (log e auto-teste),
 			// em vez de simplesmente não alertar nenhum desconto desses itens.
 			if (cfgLimitesDesconto.grupos.length) {
@@ -2489,7 +2589,7 @@
 				// Grupos de produto cadastrados no banco (ESTOQUE), para escolher em Configurações → Descontos por grupo.
 				gruposProduto: gruposProduto,
 				// Com a lista vazia, o motivo e os nomes de coluna e de tabela parecidos com grupo (Configurações explica ao usuário).
-				gruposDiag: gruposProduto.length ? null : gruposDiag,
+				gruposDiag: gruposProduto.length ? null : gruposDiag, gruposFonte: gruposProduto.length ? _fonteGrp : "",
 				// Duplicatas Gerencial↔documento fiscal suprimidas/fundidas nesta geração
 				// (ver painel "Duplicatas" no HTML) — puramente informativo/auditoria,
 				// não afeta o cálculo já feito acima.

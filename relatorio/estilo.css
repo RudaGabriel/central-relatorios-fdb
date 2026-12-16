@@ -1,6 +1,6 @@
 /* relatorio/estilo.css — Central de Relatórios FDB · estilo (CSS) do relatório clássico, lido pelo gerar-relatorio-html.js.
-   @version 1.2.0
-     1.2.0 - 2026-12-16 - Quadro de detalhes técnicos do editor de descontos (lista de grupos vazia).
+   @version 1.4.0
+     1.4.0 - 2026-12-16 - Lista de vendedores: nome longo vira reticências e nunca encosta no valor; passos do "Abrir no celular" alinhados à esquerda.
    Histórico completo das versões: CHANGELOG.md no repositório. Este cabeçalho não vai para a página. */
 
 :root {
@@ -659,12 +659,12 @@ html, body { height: 100%; margin: 0; background: var(--bg-app); color: var(--te
 .sb-head { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; margin-bottom: 12px; }
 .sb-title { font-size:12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); font-weight: 700; }
 .list { min-height: 0; overflow-y: auto; flex: 1 1 50%; padding-right: 4px; margin-bottom: 20px; }
-.item { display: flex; align-items: center; justify-content: space-between; padding: 5px; background: transparent; border-radius: var(--radius-md); margin-bottom: 5px; cursor: pointer; border: 1px solid transparent; transition: var(--transition); }
+.item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px; background: transparent; border-radius: var(--radius-md); margin-bottom: 5px; cursor: pointer; border: 1px solid transparent; transition: var(--transition); }
 .item:hover { background: var(--bg-panel); border-color: var(--border); }
 .item.sel { background: var(--bg-panel); border-color: var(--border-focus); box-shadow: var(--shadow-md); }
-.item .nome { font-weight: 500; font-size: 13px; color: var(--text-muted); transition: var(--transition-fast); }
+.item .nome { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; font-size: 13px; color: var(--text-muted); transition: var(--transition-fast); }   /* nome longo vira reticências e nunca encosta no valor */
 .item.sel .nome, .item:hover .nome { color: var(--text-main); font-weight: 600; }
-.item .meta { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.item .meta { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
 .item .qtd { font-size:12px; color: var(--text-muted); }
 .item .tot { font-size: 13px; font-weight: 600; color: var(--text-main); font-family: 'JetBrains Mono', monospace; }
 .sbResumo { display: flex; flex-direction: column; flex: 0 100 50%; min-height: 0; border-top: 1px solid var(--border); padding-top: 20px; }
@@ -1125,6 +1125,7 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
 .qrCaixa img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 .qrUrl { font: 600 15px 'JetBrains Mono', Consolas, monospace; color: var(--text-main); background: var(--bg-app); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; text-align: center; word-break: break-all; }
 .qrDica { font-size: 12.5px; color: var(--text-muted); text-align: center; line-height: 1.5; }
+.qrDica.qrPassos { text-align: left; }   /* passos numerados (Tailscale): alinhados à esquerda, não centralizados */
 .tmZoomOps .tmPerfOp { flex: 1 1 0; }
 /* Configurações (v3.24.0): layout alinhado. Cabeçalho com "Fechar" sempre à direita;
    campos simples em duas colunas (rótulo | campo); seções grandes (Nesta tela, ícone,

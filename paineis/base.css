@@ -1,6 +1,6 @@
 /* paineis/base.css — Central de Relatórios FDB · estrutura comum dos painéis de tela única.
-   @version 1.14.5
-     1.14.5 - 2026-12-16 - Quadro de detalhes técnicos do editor de descontos (lista de grupos vazia).
+   @version 1.14.6
+     1.14.6 - 2026-12-16 - Desempenho (Automático, Completo, Leve): um botão para cada, alinhados à esquerda, ao centro e à direita; respiro entre botão de ação e título nas janelas; texto dos botões e chips selecionados com a cor própria sobre o destaque (contraste); foco visível na busca.
    Histórico completo das versões: CHANGELOG.md no repositório.
    Cores e relevo vêm de cada tema (variáveis --bg, --pn, --tx, --mu, --ln, --ac, --hv, --sel). */
 *{box-sizing:border-box;margin:0;padding:0}
@@ -265,7 +265,12 @@ body{zoom:var(--zoom,1);height:calc(100vh / var(--zoom,1));height:calc(100dvh / 
 .cfgChk input{width:16px;height:16px;flex:none;accent-color:var(--ac);cursor:pointer}
 .cfgZ{display:flex;width:100%;justify-content:space-between;gap:4px;margin-top:8px;padding:4px;border-radius:999px;background:rgba(127,127,127,.14);border:1px solid rgba(127,127,127,.22)}
 /* Desempenho, como o Tamanho do texto: toda a largura do menu, botões à esquerda, no centro e à direita. */
-#cfgMenu [data-perf-ctl]{display:flex!important;width:100%;justify-content:space-between;box-sizing:border-box}
+#cfgMenu [data-perf-ctl]{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;box-sizing:border-box;padding:0!important;background:none!important;border:0!important;border-radius:0!important}
+/* Desempenho (Automático, Completo e Leve): um botão para cada, o primeiro à esquerda, o do meio ao centro e o último à direita. */
+#cfgMenu [data-perf-ctl] button{display:flex;align-items:center;height:36px;padding:0 14px!important;border:1px solid var(--ln)!important;border-radius:10px!important;background:var(--bg,transparent)!important;color:var(--tx)!important;opacity:1!important;box-shadow:none!important;cursor:pointer}
+#cfgMenu [data-perf-ctl] button:nth-of-type(1){justify-content:flex-start}#cfgMenu [data-perf-ctl] button:nth-of-type(2){justify-content:center}#cfgMenu [data-perf-ctl] button:nth-of-type(3){justify-content:flex-end}
+#cfgMenu [data-perf-ctl] button:hover{border-color:var(--mu)!important}
+#cfgMenu [data-perf-ctl] button[aria-pressed="true"]{border-color:var(--ac,#2563eb)!important;background:var(--sel,var(--hv))!important;font-weight:700;box-shadow:inset 0 0 0 1px var(--ac,#2563eb)!important}
 #cfgMenu [data-perf-ctl] .perfRot{display:none}
 .cfgZ button{border:0;background:none;color:inherit;font:600 12px Inter,"Segoe UI",sans-serif;padding:7px 14px;border-radius:999px;cursor:pointer;opacity:.8}
 .cfgZ button:hover:not(:disabled){opacity:1}
@@ -341,6 +346,8 @@ html[data-perf="leve"] .edOv{-webkit-backdrop-filter:none;backdrop-filter:none}
 .edCorpo{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px 20px;display:flex;flex-direction:column;gap:16px}
 .edCampo{display:flex;flex-direction:column;gap:6px;min-width:0}
 .edRot{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);line-height:1.4}
+.busca:focus-within{outline:2px solid var(--ac);outline-offset:2px}   /* a busca mostra o foco do teclado em todos os temas (antes, em 4 temas o campo não tinha foco visível) */
+.edAcao+.edRot{margin-top:12px}   /* o título logo abaixo de um botão de ação não encosta nele */
 .edNota{font-weight:400;letter-spacing:0;text-transform:none}
 .edPar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:end}
 .edIn{width:100%;min-width:0;height:38px;padding:0 12px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--d-tx,var(--tx));font:500 13px Inter,"Segoe UI",system-ui,sans-serif;outline:none;transition:border-color .15s}
@@ -352,7 +359,7 @@ select.edIn{cursor:pointer;padding-right:8px}
 .edBtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;height:38px;padding:0 12px;border:1px solid var(--ln);border-radius:10px;background:transparent;color:var(--d-tx,var(--tx));font:600 12.5px Inter,"Segoe UI",system-ui,sans-serif;white-space:nowrap;cursor:pointer}
 .edBtn:hover:not(:disabled){border-color:var(--ac);color:var(--ac)}
 .edBtn:disabled{opacity:.5;cursor:default}
-.edBtn.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.edBtn.on{background:var(--ac);border-color:var(--ac);color:var(--on-ac,#fff)}
 .edInfo{font-size:12px;line-height:1.45;color:var(--mu)}
 .edErro{color:#dc2626}.edOk{color:#16a34a}.edAtencao{color:#d97706}
 .edTeclas{display:flex;flex-direction:column;gap:8px}
@@ -415,7 +422,7 @@ select.edIn{cursor:pointer;padding-right:8px}
 .dgCorpo{display:flex;flex-direction:column;gap:12px}
 .dgChips{display:flex;flex-wrap:wrap;gap:8px}
 .dgChip{cursor:pointer;font:600 12px Inter,"Segoe UI",sans-serif;padding:6px 12px;border-radius:999px;color:var(--mu);background:transparent;border:1px solid var(--ln)}
-.dgChip:hover{color:var(--tx);border-color:var(--ac)}.dgChip.on{color:#fff;background:var(--ac);border-color:var(--ac)}
+.dgChip:hover{color:var(--tx);border-color:var(--ac)}.dgChip.on{color:var(--on-ac,#fff);background:var(--ac);border-color:var(--ac)}
 .dgLista{display:flex;flex-direction:column;gap:10px}
 .dgSale{cursor:pointer;padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--ln);border-left:3px solid var(--dsc,#e11d48)}
 .dgSale:hover,.dgSale:focus-visible{border-color:var(--ac);border-left-color:var(--dsc,#e11d48);outline:none}

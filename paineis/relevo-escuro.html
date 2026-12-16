@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- paineis/relevo-escuro.html — Central de Relatórios FDB · painel de tela única "Relevo escuro (relevo em tons de grafite)".
-     @version 1.4.2
-       1.4.2 - 2026-12-10 - Acessibilidade: contraste de cores, fontes de no mínimo 12 px, foco visível, título principal e menus nomeados, descrição da página.
+     @version 1.4.3
+       1.4.3 - 2026-12-16 - Cor do texto sobre o destaque (--on-ac) com contraste mínimo de 4,5:1 nos botões e chips selecionados.
      Histórico completo das versões: CHANGELOG.md no repositório.
      Montado pelo servidor em /painel/relevo-escuro/: o marcador COMUM recebe comum.css + base.css, o
      CORPO recebe corpo.html e o MOTOR recebe painel.js + motor.js. -->
@@ -9,7 +9,7 @@
 <title>Relevo escuro · __NOME_LOJA__</title>
 <!--COMUM-->
 <style>
-:root{--dsc:#fb7185;color-scheme:dark;--bg:#22262e;--pn:#22262e;--cab:#262b34;--tx:#e6eaf2;--tx2:#c3cad8;--mu:#a1abbf;--ln:#30363f;--ln2:#2b3039;--ac:#8b9bff;--ac2:#b39dff;--hv:rgba(139,155,255,.07);--sel:rgba(139,155,255,.14);--trk:#1c2026;
+:root{--on-ac:#10131a;--dsc:#fb7185;color-scheme:dark;--bg:#22262e;--pn:#22262e;--cab:#262b34;--tx:#e6eaf2;--tx2:#c3cad8;--mu:#a1abbf;--ln:#30363f;--ln2:#2b3039;--ac:#8b9bff;--ac2:#b39dff;--hv:rgba(139,155,255,.07);--sel:rgba(139,155,255,.14);--trk:#1c2026;
  --cl:#2c313b;--es:#15181d;--sai:6px 6px 14px var(--es),-6px -6px 14px var(--cl);--sai2:3px 3px 7px var(--es),-3px -3px 7px var(--cl);--ent:inset 4px 4px 9px var(--es),inset -4px -4px 9px var(--cl);--gap:12px;
  --d-bg:#22262e;--d-tx:#e6eaf2;--d-mu:#a1abbf;--d-ac:#8b9bff;--d-ln:#30363f}
 html[data-perf="leve"]{--sai:3px 3px 6px var(--es),-3px -3px 6px var(--cl);--sai2:2px 2px 4px var(--es),-2px -2px 4px var(--cl);--ent:inset 2px 2px 5px var(--es),inset -2px -2px 5px var(--cl)}

@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- paineis/administrativo.html — Central de Relatórios FDB · painel de tela única "Administrativo (neutro, com menu lateral e modo claro ou escuro)".
-     @version 1.7.4
-       1.7.4 - 2026-12-11 - Sem saltos na abertura: reserva a altura dos indicadores (91 px) antes de os dados chegarem.
+     @version 1.7.5
+       1.7.5 - 2026-12-16 - Tela de 1181 a 1359 px: três colunas (Vendas por hora, Caixas e Vendedores em cima) e a coluna de apoio com a altura de duas linhas, sem espremer nenhum painel; cor própria sobre o destaque (--on-ac).
      Histórico completo das versões: CHANGELOG.md no repositório.
      Montado pelo servidor em /painel/administrativo/: o marcador COMUM recebe comum.css + base.css, o
      CORPO recebe corpo.html e o MOTOR recebe painel.js + motor.js. -->
@@ -132,8 +132,10 @@ html[data-menu="recolhido"] .sbTop,html[data-menu="recolhido"] .sbPe{justify-con
 /* Tablet na horizontal (821 a 1359 px): a lista de vendas fica à esquerda, abaixo do gráfico, e as listas de apoio à direita
    (com 4 colunas ela ficava com cerca de 500 px de largura). Em telas baixas, o título e os indicadores ocupam menos
    altura, e a lista ganha as linhas que sobram. */
+/* De 1181 a 1359 px: três colunas, com Vendas por hora, Caixas e Vendedores na linha de cima; a lista de vendas à esquerda (duas
+   colunas de largura) e a coluna de apoio (Por tipo, Conversões, Formas de pagamento) à direita, com a altura de duas linhas. */
 @media (min-width:1181px) and (max-width:1359px){
- .grade{grid-template-columns:minmax(0,1fr) 290px;grid-template-rows:200px minmax(0,1fr) minmax(150px,.55fr);grid-template-areas:"hr vend" "tab esq" "tab cx"}
+ .grade{grid-template-columns:minmax(0,1fr) minmax(190px,.42fr) 290px;grid-template-rows:168px minmax(0,1fr) minmax(0,1fr);grid-template-areas:"hr cx vend" "tab tab esq" "tab tab esq"}
  .cx-prod{display:none}.esq .cx-tipos{order:-2}.esq .cx-conv{order:-1;flex:none}}
 @media (max-width:1180px){
  .sb{position:fixed;left:0;top:0;bottom:0;z-index:70;width:270px!important;transform:translateX(-105%);transition:transform .22s;box-shadow:0 0 40px rgba(0,0,0,.3)}

@@ -16,7 +16,7 @@
 //     avisa quando alguma imagem passa de 600 KB (1 KB = 1024 bytes);
 //  5. encerra os servidores e apaga as pastas temporárias, mesmo que algo falhe.
 //
-// Imagens geradas (docs/capturas/): classico-pc, classico-celular, painel-pc, painel-celular, painel-operacional, painel-operacional-lateral, painel-operacional-grupos, painel-operacional-escuro, painel-operacional-recolhido, painel-operacional-lateral-escuro, painel-operacional-comandos,
+// Imagens geradas (docs/capturas/): classico-pc, classico-celular, painel-pc, painel-celular, painel-operacional, painel-operacional-lateral, painel-operacional-grupos, painel-operacional-escuro, painel-operacional-recolhido, painel-operacional-medio, painel-operacional-lateral-escuro, painel-operacional-comandos,
 // busca-coringas, descontos-classico, descontos-painel, descontos-grupos, pin e banner. O ícone do banner é lido de docs/marca/icone.svg.
 // Os dados são fictícios (Loja Exemplo, VENDEDOR A a C, PRODUTO A...); nada vem de um banco real.
 // Os únicos arquivos gravados no projeto ficam em docs/capturas/. A captura do PIN só é feita
@@ -529,6 +529,21 @@ async function principal() {
                 await pagina.waitForSelector("#alertas button");
                 await aguardarAnimacoes(pagina);
                 return await capturaEstavel(pagina, "painel-operacional-recolhido.png", avisos);
+            } finally { await contexto.close(); }
+        });
+        await capturar("painel-operacional-medio.png", "Painel \"Cockpit operacional\" em tela média (1280 px): Vendedores sobe para a faixa dos indicadores e a dica do gráfico do Total aparece ao passar o mouse", async () => {
+            const contexto = await navegador.newContext({ viewport: { width: 1280, height: 863 }, deviceScaleFactor: 1.5, locale: "pt-BR" });
+            try {
+                await contexto.addInitScript(() => { try { localStorage.setItem("fdb_oper_nav", "dock"); localStorage.setItem("fdb_oper_modo", "claro"); } catch (e) { /* sem armazenamento */ } });
+                const pagina = await novaPagina(contexto);
+                await pagina.goto(srv.base + "/painel/operacional/", { waitUntil: "load" });
+                await pagina.waitForSelector("#feed [data-id]");
+                await pagina.waitForSelector(".faixa .cx-vend");
+                await aguardarAnimacoes(pagina);
+                const barra = pagina.locator(".kp1 .spk i").nth(2);
+                const caixa = await barra.boundingBox();
+                if (caixa) { await pagina.mouse.move(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2); await pagina.waitForSelector(".kTip.on", { timeout: 3000 }).catch(() => {}); }
+                return await capturaEstavel(pagina, "painel-operacional-medio.png", avisos);
             } finally { await contexto.close(); }
         });
         await capturar("painel-operacional-lateral-escuro.png", "Painel \"Cockpit operacional\" com o painel lateral expandido no modo escuro (período rápido, resumo e vendedores)", async () => {

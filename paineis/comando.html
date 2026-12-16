@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- paineis/comando.html — Central de Relatórios FDB · painel de tela única "Central de comando (escuro e técnico)".
-     @version 1.4.3
-       1.4.3 - 2026-12-11 - Sem saltos na abertura: reserva a altura dos indicadores (76 px) antes de os dados chegarem.
+     @version 1.4.4
+       1.4.4 - 2026-12-16 - Cor do texto sobre o destaque (--on-ac) com contraste mínimo de 4,5:1 nos botões e chips selecionados.
      Histórico completo das versões: CHANGELOG.md no repositório.
      Montado pelo servidor em /painel/comando/: o marcador COMUM recebe comum.css + base.css, o
      CORPO recebe corpo.html e o MOTOR recebe painel.js + motor.js. -->
@@ -9,7 +9,7 @@
 <title>Central de comando · __NOME_LOJA__</title>
 <!--COMUM-->
 <style>
-:root{--kpiH:76px;--dsc:#fb7185;--cy:#22d3ee;--am:#fbbf24;--bg:#020a10;--pn:rgba(5,22,33,.86);--cab:#061a26;--tx:#dff9ff;--tx2:#a8e6f2;--mu:#5d9fb0;--ln:rgba(34,211,238,.18);--ln2:rgba(34,211,238,.08);--ac:#22d3ee;--ac2:#a78bfa;--hv:rgba(34,211,238,.07);--sel:rgba(34,211,238,.15);--trk:rgba(34,211,238,.1);--gap:10px;
+:root{--on-ac:#041018;--kpiH:76px;--dsc:#fb7185;--cy:#22d3ee;--am:#fbbf24;--bg:#020a10;--pn:rgba(5,22,33,.86);--cab:#061a26;--tx:#dff9ff;--tx2:#a8e6f2;--mu:#5d9fb0;--ln:rgba(34,211,238,.18);--ln2:rgba(34,211,238,.08);--ac:#22d3ee;--ac2:#a78bfa;--hv:rgba(34,211,238,.07);--sel:rgba(34,211,238,.15);--trk:rgba(34,211,238,.1);--gap:10px;
  --d-bg:#041520;--d-tx:#dff9ff;--d-mu:#5d9fb0;--d-ac:#22d3ee;--d-ln:rgba(34,211,238,.2)}
 body{padding:10px 12px;gap:10px;background:radial-gradient(1200px 600px at 50% -10%,rgba(34,211,238,.1),transparent 70%),var(--bg);background-image:radial-gradient(1200px 600px at 50% -10%,rgba(34,211,238,.1),transparent 70%),linear-gradient(rgba(34,211,238,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(34,211,238,.035) 1px,transparent 1px);background-size:auto,32px 32px,32px 32px;font-family:"Segoe UI",Inter,system-ui,sans-serif}
 .hud{position:relative;background:var(--pn);border:1px solid var(--ln)}

@@ -1,6 +1,6 @@
 /* relatorio/script/20-descontos-analise.js — Central de Relatórios FDB · script do relatório clássico: análise de descontos acima do permitido por grupo (trecho comum com os painéis).
-   @version 1.3.0
-     1.3.0 - 2026-12-10 - Removido o campo "Palavras da descrição": o grupo do item vem só do grupo de produto cadastrado no banco.
+   @version 1.4.0
+     1.4.0 - 2026-12-16 - Lista de grupos vazia: quadro "Detalhes técnicos do banco" com as colunas e tabelas vistas e botão para copiar; com grupos, informa de onde vêm.
      1.2.0 - 2026-12-10 - Sem a lista do banco, o editor não deixa mais digitar um grupo novo (botão Adicionar desativado); os grupos já salvos continuam editáveis.
      1.1.0 - 2026-12-10 - Lista de grupos vinda do banco: o editor mostra o motivo e as colunas e tabelas parecidas quando a lista fica vazia.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
@@ -143,6 +143,24 @@ const _dgTextoDiag = d => {
     const cols = lst(d.colunas), tabs = lst(d.tabelas);
     return partes.join("") + (cols || tabs ? " [" + (cols ? "colunas parecidas em ESTOQUE: " + cols : "") + (cols && tabs ? "; " : "") + (tabs ? "tabelas parecidas: " + tabs : "") + "]" : "");
 };
+// Detalhes técnicos para a lista de grupos vazia (v1.4.0): tudo o que o sistema viu no banco, só nomes de coluna e de tabela
+// (nunca dados), em texto simples para o usuário copiar e enviar ao suporte.
+const _dgTextoDetalhes = d => {
+    if (!d || typeof d !== "object") return "";
+    const lst = (v, n) => (Array.isArray(v) ? v : []).map(x => String(x)).filter(Boolean).slice(0, n);
+    const linhas = [];
+    if (d.motivo) linhas.push("Motivo: " + String(d.motivo).slice(0, 300));
+    const ce = lst(d.colunasEstoque, 150);
+    if (ce.length) linhas.push("Colunas da tabela ESTOQUE (" + ce.length + "): " + ce.join(", "));
+    const cand = (Array.isArray(d.candidatas) ? d.candidatas : []).slice(0, 12);
+    if (cand.length) {
+        linhas.push("Tabelas com nome parecido com grupo (" + cand.length + "):");
+        cand.forEach(c => linhas.push("  " + String(c && c.tabela || "") + ": " + lst(c && c.colunas, 30).join(", ")));
+    } else if (lst(d.tabelas, 12).length) linhas.push("Tabelas com nome parecido com grupo: " + lst(d.tabelas, 12).join(", "));
+    const tt = lst(d.todasTabelas, 150);
+    if (tt.length) linhas.push("Todas as tabelas do banco (" + tt.length + "): " + tt.join(", "));
+    return linhas.join("\n");
+};
 const _dgEditor = (raiz, lim, op) => {
     op = op || {};
     const cInp = op.classeInput || "input", cBtn = op.classeBotao || "btn";
@@ -169,9 +187,25 @@ const _dgEditor = (raiz, lim, op) => {
     raiz.innerHTML = "";
     raiz.classList.add("dgEd");
     raiz.appendChild(el("div", "dgIntro", (comLista
-        ? "Escolha os grupos de produtos do sistema e defina o desconto máximo permitido de cada um. "
+        ? "Escolha os grupos de produtos do sistema" + (op.fonte ? " (lidos da " + String(op.fonte).slice(0, 200) + ")" : "") + " e defina o desconto máximo permitido de cada um. "
         : "O sistema não encontrou os grupos de produtos no banco" + _dgTextoDiag(op.diagnostico) + ". Por isso não é possível adicionar grupos: o nome do grupo só pode ser escolhido na lista do banco. Os grupos já salvos continuam editáveis. ")
         + "Se um item de uma venda tiver desconto maior que o limite do grupo dele, a venda aparece na área Descontos e ganha um alerta. O desconto lançado logo abaixo de um item vale para esse item; o lançado no fim da venda (com 2 ou mais itens) vale para todos, na mesma proporção."));
+    const textoDet = comLista ? "" : _dgTextoDetalhes(op.diagnostico);
+    if (textoDet) {
+        const det = el("details", "dgDet"), sum = el("summary", null, "Detalhes técnicos do banco (para enviar ao suporte)");
+        const pre = el("pre", "dgDetTxt", textoDet); pre.tabIndex = 0;
+        const bcp = el("button", cBtn + " dgDetCopiar", "Copiar detalhes"); bcp.type = "button";
+        const aviso = el("span", "dgDetAviso"); aviso.setAttribute("role", "status");
+        bcp.addEventListener("click", () => {
+            const ok = () => { aviso.textContent = "Detalhes copiados."; setTimeout(() => { aviso.textContent = ""; }, 3000); };
+            const falha = () => { aviso.textContent = "Não foi possível copiar; selecione o texto acima e copie."; };
+            const alternativo = () => { try { const ta = document.createElement("textarea"); ta.value = textoDet; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); const r = document.execCommand("copy"); document.body.removeChild(ta); r ? ok() : falha(); } catch (_) { falha(); } };
+            try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(textoDet).then(ok, alternativo); else alternativo(); } catch (_) { alternativo(); }
+        });
+        const barra = el("div", "dgDetBarra"); barra.appendChild(bcp); barra.appendChild(aviso);
+        det.appendChild(sum); det.appendChild(pre); det.appendChild(barra);
+        raiz.appendChild(det);
+    }
     const lista = el("div", "dgLista");
     raiz.appendChild(lista);
     const linhas = [];

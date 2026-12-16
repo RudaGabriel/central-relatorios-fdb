@@ -1,6 +1,6 @@
 /* paineis/painel.js — Central de Relatórios FDB · conteúdo comum dos painéis de tela única.
- * @version 1.11.5
- *   1.11.5 - 2026-12-10 - Descontos por grupo: o editor recebe o diagnóstico dos grupos de produto e informa o motivo quando o banco não devolve a lista.
+ * @version 1.11.6
+ *   1.11.6 - 2026-12-16 - Descontos por grupo: o editor recebe de onde vêm os grupos do banco e, sem lista, o quadro de detalhes técnicos.
  * Histórico completo das versões: CHANGELOG.md no repositório.
  * Usa o motor (ENG) para os dados reais e o ao vivo. Cada tema só posiciona e estiliza os blocos
  * (ids): #kpis, #tipos, #pagtos, #caixas, #horas, #produtos, #conv, #vends, #cab, #feed, #rod,
@@ -878,7 +878,7 @@
     // Descontos por grupo: a lista de grupos é a que o banco devolveu na última geração do relatório.
     let dgEd = null;
     if (!soPrefs && DG() && J("#edDgRaiz")) {
-      try { dgEd = DG().editor(J("#edDgRaiz"), c.limitesDesconto, {classeInput: "edIn", classeBotao: "edBtn", grupos: (en0() && en0().dados && en0().dados.gruposProduto) || [], diagnostico: (en0() && en0().dados && en0().dados.gruposDiag) || null}); } catch (e) { dgEd = null; }
+      try { dgEd = DG().editor(J("#edDgRaiz"), c.limitesDesconto, {classeInput: "edIn", classeBotao: "edBtn", grupos: (en0() && en0().dados && en0().dados.gruposProduto) || [], diagnostico: (en0() && en0().dados && en0().dados.gruposDiag) || null, fonte: (en0() && en0().dados && en0().dados.gruposFonte) || ""}); } catch (e) { dgEd = null; }
     }
     // Proibidos: contador e ajuste do formato ao colar e ao sair do campo (como no clássico).
     const ta = J("#edProib"), cont = J("#edProibCont"); ta.value = pr0.join("\n");

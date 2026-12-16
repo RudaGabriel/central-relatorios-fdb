@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- paineis/relevo.html — Central de Relatórios FDB · painel de tela única "Relevo (claro, em relevo)".
-     @version 1.4.2
-       1.4.2 - 2026-12-10 - Acessibilidade: contraste de cores, fontes de no mínimo 12 px, foco visível, título principal e menus nomeados, descrição da página.
+     @version 1.4.3
+       1.4.3 - 2026-12-16 - Cor do texto sobre o destaque (--on-ac) com contraste mínimo de 4,5:1 nos botões e chips selecionados.
      Histórico completo das versões: CHANGELOG.md no repositório.
      Montado pelo servidor em /painel/relevo/: o marcador COMUM recebe comum.css + base.css, o
      CORPO recebe corpo.html e o MOTOR recebe painel.js + motor.js. -->
@@ -9,7 +9,7 @@
 <title>Relevo · __NOME_LOJA__</title>
 <!--COMUM-->
 <style>
-:root{--dsc:#a3123a;--bg:#e4e8ef;--pn:#e4e8ef;--cab:#e4e8ef;--tx:#2f3a4c;--tx2:#46526a;--mu:#4d596f;--ln:#d3d9e2;--ln2:#dbe0e8;--ac:#4350d6;--ac2:#8b5cf6;--hv:rgba(91,108,255,.06);--sel:rgba(91,108,255,.12);--trk:#d5dbe5;
+:root{--on-ac:#ffffff;--dsc:#a3123a;--bg:#e4e8ef;--pn:#e4e8ef;--cab:#e4e8ef;--tx:#2f3a4c;--tx2:#46526a;--mu:#4d596f;--ln:#d3d9e2;--ln2:#dbe0e8;--ac:#4350d6;--ac2:#8b5cf6;--hv:rgba(91,108,255,.06);--sel:rgba(91,108,255,.12);--trk:#d5dbe5;
  --cl:#ffffff;--es:#bcc5d3;--sai:6px 6px 14px var(--es),-6px -6px 14px var(--cl);--sai2:3px 3px 7px var(--es),-3px -3px 7px var(--cl);--ent:inset 4px 4px 9px var(--es),inset -4px -4px 9px var(--cl);--gap:12px;
  --d-bg:#e4e8ef;--d-tx:#2f3a4c;--d-mu:#4d596f;--d-ac:#4350d6;--d-ln:#d3d9e2}
 html[data-perf="leve"]{--sai:3px 3px 6px var(--es),-3px -3px 6px var(--cl);--sai2:2px 2px 4px var(--es),-2px -2px 4px var(--cl);--ent:inset 2px 2px 5px var(--es),inset -2px -2px 5px var(--cl)}

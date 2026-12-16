@@ -1,6 +1,6 @@
 /* relatorio/script/55-renderizacao.js — Central de Relatórios FDB · script do relatório clássico: motor de renderização assíncrona da tabela.
-   @version 1.0.0
-     1.0.0 - 2026-12-10 - Trecho tirado do script único (divisão do gerador, fase 2, parte 2); o conteúdo é o mesmo de antes.
+   @version 1.1.0
+     1.1.0 - 2026-12-16 - Lista de vendedores: o nome completo vai também na dica (o nome longo aparece com reticências).
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── Motor de renderização assíncrona ────────────────────────────────────────
@@ -157,7 +157,7 @@ const renderLista=()=>{
             const div=document.createElement("div");
             div.className="item"+(sel?" sel":"");
             div.addEventListener("click",()=>{_movTransicao(()=>{click();if(apos)apos(); atualizarSelecaoVendedores();});});
-            div.innerHTML='<div class="nome">'+esc(nome)+'</div><div class="meta"><div class="qtd">Vendas: '+qtd+'</div><div class="tot">'+esc(fmt(total))+'</div></div>';
+            div.innerHTML='<div class="nome" title="'+esc(nome)+'">'+esc(nome)+'</div><div class="meta"><div class="qtd">Vendas: '+qtd+'</div><div class="tot">'+esc(fmt(total))+'</div></div>';
             root.appendChild(div);
         };
         add("Todos",qtdBase,totalBase,!vendAtual,()=>{vendAtual="";_invalidarCtxCache();calcSomaSel();renderTabela();});

@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- paineis/operacional.html — Central de Relatórios FDB · painel de tela única "Cockpit operacional (visual sóbrio, navegação em dock ou painel lateral e alertas)".
-     @version 1.0.9
-       1.0.9 - 2026-12-11 - Sem saltos na abertura: o rodapé e os indicadores reservam a altura (a dos indicadores varia de 112 a 320 px, então a reserva fica abaixo da real).
+     @version 1.1.0
+       1.1.0 - 2026-12-16 - Telas médias: Vendedores sobe para a faixa dos indicadores e os cartões deixam de ter espaço vazio; dica ao passar o mouse nos gráficos do Total; botão Tema do painel lateral e dica do dock corrigidos.
      Histórico completo das versões: CHANGELOG.md no repositório.
      Montado pelo servidor em /painel/operacional/: o marcador COMUM recebe comum.css + base.css, o
      CORPO recebe corpo.html e o MOTOR recebe painel.js + motor.js. -->
@@ -175,6 +175,23 @@ html[data-modo="escuro"] .dock :focus-visible{outline-color:var(--ac)}
  html[data-nav="lateral"] .grade{overflow:hidden;align-content:stretch;grid-template-columns:minmax(0,1fr) repeat(2,minmax(0,clamp(220px,21%,290px)));grid-template-rows:repeat(3,minmax(0,1fr));grid-template-areas:"tab vend prod" "tab tipos pag" "tab cx conv"}
  html[data-nav="lateral"] .grade .pn{min-height:0}
 }
+/* Telas médias, de 1000 a 1359 px, e até 1591 px com o painel lateral (cx-medio, marcada pelo script; abaixo de 1000 px a grade fica como antes): o painel Vendedores sobe para a faixa dos indicadores; Ticket médio, Itens vendidos, Maior venda e
+   Média por hora ocupam uma linha cada (sem cartões altos e vazios) e a grade abaixo ganha as demais listas. */
+.faixa{display:contents}
+html.cx-medio .faixa{flex:none;display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,25%,340px);gap:var(--gap);padding:16px 24px 0;align-items:stretch}
+html.cx-medio .faixa #kpis{padding:0;min-height:0;grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,auto)}
+html.cx-medio .kp1{grid-row:1/3}
+html.cx-medio .kp5{display:flex}
+html.cx-medio .faixa .cx-vend{grid-area:auto;background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:16px 16px 12px;box-shadow:var(--sombra);min-height:0;contain:size}   /* contain:size: a altura da faixa vem dos indicadores; a lista de vendedores rola por dentro */
+html.cx-medio .faixa .cx-vend .lst{min-height:0}
+html.cx-medio .grade{grid-template-columns:minmax(0,1fr) repeat(2,minmax(0,clamp(250px,24%,320px)));grid-template-areas:"tab prod tipos" "tab pag cx" "tab conv conv"}
+@media (min-width:821px) and (max-height:820px){html.cx-medio .faixa{padding-top:12px}}
+@media (min-width:821px) and (max-height:800px){html.cx-medio .kp1 .ext{display:none}}   /* telas baixas: o pico de vendas sai para a faixa não crescer e as listas terem mais linhas */
+/* Dica dos gráficos do Total vendido: ao passar o mouse (ou focar), mostra o nome e os valores. */
+.kTip{position:fixed;z-index:60;left:0;top:0;pointer-events:none;background:#0f1f3d;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:7px 11px;font:600 13px/1.3 Inter,"Segoe UI",sans-serif;box-shadow:0 8px 20px -6px rgba(0,0,0,.5);opacity:0;visibility:hidden;max-width:min(320px,calc(100vw - 16px))}
+.kTip.on{opacity:1;visibility:visible}.kTip small{display:block;font:500 12px/1.3 Inter,"Segoe UI",sans-serif;color:#9fc4f5;margin-top:2px;text-transform:none;letter-spacing:0}
+html[data-modo="escuro"] .kTip{background:#1d3a6b}
+.kp1 .mix i,.kp1 .spk i,.dkRes .sp i{cursor:default}.kp1 .mix i:hover,.kp1 .spk i:hover,.dkRes .sp i:hover{filter:brightness(1.12)}
 /* Painel lateral: o mesmo bloco de ações vira uma coluna à esquerda (computador e tablet). */
 @media (min-width:821px){
  html[data-nav="lateral"] .cockpit{padding-left:232px}
@@ -407,9 +424,9 @@ window.PAINEL_CFG={cores:{"Gerencial":"var(--t1)","NFC-e":"var(--t2)","NF-e":"va
   const max=Math.max.apply(null,r.horas.map(h=>(hq[h]||{v:0}).v).concat([1]));
   let t="";
   if(pi)t+='<div class="pk"><div><em>Pico de vendas</em><strong>'+esc(pi)+'h<u>'+esc(sem(hq[pi].v))+' em '+hq[pi].q+(hq[pi].q===1?" venda":" vendas")+'</u></strong></div>'
-   +'<div class="spk" aria-hidden="true">'+r.horas.map(h=>{const v=(hq[h]||{v:0}).v;return '<i'+(h===pi?' class="on"':'')+' style="height:'+Math.max(6,Math.round(v/max*100))+'%" title="'+esc(h)+'h · '+esc(E.fmt(v))+'"></i>';}).join("")+'</div></div>';
+   +'<div class="spk" aria-hidden="true">'+r.horas.map(h=>{const d=hq[h]||{v:0,q:0},v=d.v;return '<i'+(h===pi?' class="on"':'')+' style="height:'+Math.max(6,Math.round(v/max*100))+'%" data-dica="'+esc(h+"h")+'" data-dica2="'+esc(E.fmt(v)+" · "+(d.q||0)+((d.q||0)===1?" venda":" vendas")+" · "+pc(v/tot)+" do total")+'"></i>';}).join("")+'</div></div>';
   if(ts.length){
-   t+='<div class="mix" role="img" aria-label="Composição do total por tipo de documento">'+ts.map(n=>'<i style="width:'+(pos({tot:r.tipo[n].tot})/soma*100).toFixed(2)+'%;background:'+(cor[n]||"#ffffff")+'" title="'+esc(n)+'"></i>').join("")+'</div>'
+   t+='<div class="mix" role="img" aria-label="Composição do total por tipo de documento">'+ts.map(n=>'<i style="width:'+(pos({tot:r.tipo[n].tot})/soma*100).toFixed(2)+'%;background:'+(cor[n]||"#ffffff")+'" data-dica="'+esc(n)+'" data-dica2="'+esc(E.fmt(r.tipo[n].tot)+" · "+r.tipo[n].q+(r.tipo[n].q===1?" venda":" vendas")+" · "+pc(pos({tot:r.tipo[n].tot})/soma)+" do total")+'"></i>').join("")+'</div>'
     +'<ul class="lg">'+ts.map(n=>'<li><em><i style="background:'+(cor[n]||"#ffffff")+'"></i>'+esc(n)+'</em><strong>'+esc(sem(r.tipo[n].tot))+'<u>'+pc(pos({tot:r.tipo[n].tot})/soma)+'</u></strong></li>').join("")+'</ul>';}
   if(hh.length)t+='<div class="hr2">Primeira venda <b>'+esc(hh[0])+'</b> · última <b>'+esc(hh[hh.length-1])+'</b></div>';
   if(ex.innerHTML!==t)ex.innerHTML=t;
@@ -586,7 +603,7 @@ window.PAINEL_CFG={cores:{"Gerencial":"var(--t1)","NFC-e":"var(--t2)","NF-e":"va
   if(!l.length||!(tot>0)){par(document.getElementById("dkRes"),"<em>Sem vendas no período.</em>");}
   else{const r=E.resumo(l),max=Math.max.apply(null,r.horas.map(h=>r.hora[h]||0).concat([1])),pi=r.horas.reduce((a,b)=>(r.hora[b]||0)>(r.hora[a]||0)?b:a,r.horas[0]);
    par(document.getElementById("dkRes"),"<strong>"+esc(fmt(tot))+"</strong><em>"+l.length+(l.length===1?" venda":" vendas")+" · ticket "+esc(fmt(tot/l.length))+"</em>"
-    +'<div class="sp" aria-hidden="true">'+r.horas.map(h=>'<i'+(h===pi?' class="on"':'')+' style="height:'+Math.max(6,Math.round((r.hora[h]||0)/max*100))+'%" title="'+esc(h)+'h · '+esc(fmt(r.hora[h]||0))+'"></i>').join("")+"</div>");}
+    +'<div class="sp" aria-hidden="true">'+r.horas.map(h=>'<i'+(h===pi?' class="on"':'')+' style="height:'+Math.max(6,Math.round((r.hora[h]||0)/max*100))+'%" data-dica="'+esc(h+"h")+'" data-dica2="'+esc(fmt(r.hora[h]||0))+'"></i>').join("")+"</div>");}
   // Vendedores: os três primeiros (o clique filtra a lista, como no cartão Vendedores).
   const vl=E.vendas?E.resumo(E.vendas.filter(x=>!E.st||E.st.tipo==="todos"||x.t===E.st.tipo)):null,sel=E.st&&E.st.vend;
   if(vl&&vl.tot>0){const top=vl.vendL.slice(0,3),mx=top.length?top[0].tot:1;
@@ -667,7 +684,7 @@ window.PAINEL_CFG={cores:{"Gerencial":"var(--t1)","NFC-e":"var(--t2)","NF-e":"va
   const agendar=()=>{if(!quadro)quadro=requestAnimationFrame(ampliar);};
   dk.addEventListener("pointermove",ev=>{if(ev.pointerType&&ev.pointerType!=="mouse")return;mx=ev.clientX;agendar();const e=ev.target.closest&&ev.target.closest(".dk");mostrar(e);});
   dk.addEventListener("pointerleave",()=>{mx=null;agendar();tip.classList.remove("on");});
-  dk.addEventListener("focusin",ev=>{const e=ev.target.closest&&ev.target.closest(".dk");mostrar(e);});
+  dk.addEventListener("focusin",ev=>{const e=ev.target.closest&&ev.target.closest(".dk");if(e&&e.matches&&!e.matches(":focus-visible"))return;mostrar(e);});   /* foco por clique do mouse não abre a dica (ela ficava fora de lugar enquanto o dock se movia) */
   dk.addEventListener("focusout",()=>tip.classList.remove("on"));
   const mn=document.getElementById("dkMin");
   function minimizar(v,salvar){dk.classList.toggle("min",v);if(mn){mn.setAttribute("aria-expanded",v?"false":"true");const t=v?"Restaurar o dock":"Minimizar o dock";mn.setAttribute("data-dica",t);const sp=mn.querySelector("span");if(sp)sp.textContent=t;}
@@ -677,7 +694,7 @@ window.PAINEL_CFG={cores:{"Gerencial":"var(--t1)","NFC-e":"var(--t2)","NF-e":"va
   // Altura do dock flutuante (aberto ou minimizado), reservada embaixo da grade pelo CSS (--dkReserva).
   const reservar=()=>{try{const h=Math.ceil(dk.getBoundingClientRect().height||0);if(h>0)document.documentElement.style.setProperty("--dkReserva",h+"px");}catch(e){/* mantém a reserva padrão do CSS */}};
   reservar();if(typeof ResizeObserver==="function"){try{new ResizeObserver(reservar).observe(dk);}catch(e){/* navegador antigo: fica a reserva padrão */}}
-  dk.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("[data-op]");if(!b)return;if(b.getAttribute("data-op")==="min"){minimizar(!dk.classList.contains("min"),true);return;}const id={modo:"btnModo",tema:"btnTema",cfg:"btnCfg"}[b.getAttribute("data-op")],el=id&&document.getElementById(id);if(el)el.click();tip.classList.remove("on");});
+  dk.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("[data-op]");if(!b)return;if(b.getAttribute("data-op")==="min"){minimizar(!dk.classList.contains("min"),true);return;}const id={modo:"btnModo",tema:"btnTema",cfg:"btnCfg"}[b.getAttribute("data-op")],el=id&&document.getElementById(id);if(el)setTimeout(()=>el.click(),0);tip.classList.remove("on");});   /* o clique só é repassado depois de este terminar: o menu aberto não é fechado pelo mesmo clique */
   document.addEventListener("keydown",ev=>{if(ev.key==="Escape")tip.classList.remove("on");});
   addEventListener("resize",()=>{mx=null;agendar();tip.classList.remove("on");});
  }
@@ -690,6 +707,54 @@ window.PAINEL_CFG={cores:{"Gerencial":"var(--t1)","NFC-e":"var(--t2)","NF-e":"va
   document.querySelectorAll("[data-sbproib]").forEach(b=>b.addEventListener("click",()=>{const p=document.getElementById("btnProib");if(p)p.click();}));
  }
  if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",ligarOper);document.addEventListener("DOMContentLoaded",ligar);document.addEventListener("DOMContentLoaded",ligarDock);}else{ligarOper();ligar();ligarDock();}
+})();
+</script>
+<script>
+/* Telas médias: sobe o painel Vendedores para a faixa dos indicadores (o CSS html.cx-medio cuida do desenho). Fora delas, tudo volta ao lugar de antes. */
+(function(){
+ function iniciar(){
+  const html=document.documentElement,k=document.getElementById("kpis"),v=document.querySelector(".cx-vend"),dir=document.querySelector(".col.dir");
+  if(!k||!v||!dir||!k.parentNode||document.querySelector(".faixa"))return;
+  const f=document.createElement("div");f.className="faixa";k.parentNode.insertBefore(f,k);f.appendChild(k);
+  const mq=[matchMedia("(min-width:1000px) and (max-width:1359px)"),matchMedia("(min-width:1360px) and (max-width:1591px)")];
+  const aplicar=()=>{
+   const medio=mq[0].matches||(mq[1].matches&&html.getAttribute("data-nav")==="lateral");
+   html.classList.toggle("cx-medio",medio);
+   if(medio){if(v.parentNode!==f)f.appendChild(v);}
+   else if(v.parentNode!==dir)dir.insertBefore(v,dir.firstChild);
+  };
+  mq.forEach(m=>{if(m.addEventListener)m.addEventListener("change",aplicar);else if(m.addListener)m.addListener(aplicar);});
+  if(window.MutationObserver)new MutationObserver(aplicar).observe(html,{attributes:true,attributeFilter:["data-nav"]});
+  aplicar();
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",iniciar);else iniciar();
+})();
+</script>
+<script>
+/* Dica dos gráficos do Total vendido (barra de tipos e barras por hora) e do resumo do dia no painel lateral: um único elemento, junto ao mouse. */
+(function(){
+ function iniciar(){
+  const raiz=document;
+  let tip=null;
+  const garantir=()=>{if(!tip){tip=document.createElement("div");tip.className="kTip";tip.setAttribute("aria-hidden","true");document.body.appendChild(tip);}return tip;};
+  const alvo=ev=>ev.target&&ev.target.closest?ev.target.closest(".kp1 [data-dica],.dkRes [data-dica]"):null;
+  const mostrar=(e,x,y)=>{
+   const t=garantir();t.textContent="";t.appendChild(document.createTextNode(e.getAttribute("data-dica")||""));
+   const d2=e.getAttribute("data-dica2");if(d2){const s=document.createElement("small");s.textContent=d2;t.appendChild(s);}
+   t.classList.add("on");
+   const w=t.offsetWidth,h=t.offsetHeight,vw=document.documentElement.clientWidth,vh=document.documentElement.clientHeight;
+   let px=x-w/2,py=y-h-14;
+   if(px<8)px=8;if(px+w>vw-8)px=vw-8-w;if(py<8)py=y+18;if(py+h>vh-8)py=vh-8-h;
+   t.style.transform="translate("+Math.round(px)+"px,"+Math.round(py)+"px)";
+  };
+  const esconder=()=>{if(tip)tip.classList.remove("on");};
+  raiz.addEventListener("pointermove",ev=>{if(ev.pointerType&&ev.pointerType!=="mouse")return;const e=alvo(ev);if(e)mostrar(e,ev.clientX,ev.clientY);else esconder();});
+  raiz.addEventListener("pointerleave",esconder);
+  raiz.addEventListener("pointerdown",ev=>{if(ev.pointerType&&ev.pointerType!=="mouse"){const e=alvo(ev);if(e)mostrar(e,ev.clientX,ev.clientY);else esconder();}});
+  document.addEventListener("keydown",ev=>{if(ev.key==="Escape")esconder();});
+  addEventListener("scroll",esconder,true);
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",iniciar);else iniciar();
 })();
 </script>
 <!--MOTOR-->

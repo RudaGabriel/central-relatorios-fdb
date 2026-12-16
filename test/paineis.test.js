@@ -221,7 +221,7 @@ test("paineis: tablet na horizontal — duas colunas até 1359 px com a lista de
     }
     // Administrativo: lista à esquerda abaixo do gráfico e mais altura em telas baixas (depois do bloco de 1180 px, para valer).
     const adm = ler("administrativo");
-    assert.match(adm, /@media \(min-width:1181px\) and \(max-width:1359px\)\{\s*\.grade\{[^}]*grid-template-areas:"hr vend" "tab esq" "tab cx"/, "administrativo: duas colunas entre 1181 e 1359 px");
+    assert.match(adm, /@media \(min-width:1181px\) and \(max-width:1359px\)\{\s*\.grade\{[^}]*grid-template-areas:"hr cx vend" "tab tab esq" "tab tab esq"/, "administrativo: de 1181 a 1359 px, Vendas por hora, Caixas e Vendedores em cima e a lista de vendas em duas colunas de largura (não espremida)");
     const alto = adm.indexOf("@media (min-width:821px) and (max-width:1359px) and (max-height:900px){");
     assert.ok(alto > adm.indexOf("@media (max-width:1180px){"), "administrativo: o ajuste de altura vem depois do bloco de 1180 px");
     assert.match(adm.slice(alto, alto + 400), /\.tt\{display:none\}\.tt1\{display:block;position:absolute/, "administrativo: o título sai da vista (e o h1 oculto assume para leitores de tela) em telas baixas");
@@ -287,4 +287,23 @@ test("painel Cockpit operacional: navegação em dock ou painel lateral, ações
     const cat = JSON.parse(ler("temas.json")), p = cat.paineis.find((x) => x.id === "operacional");
     assert.ok(p && p.nome === "Cockpit operacional", "painel no catálogo");
     for (const k of ["bg", "pn", "ac", "tx", "ln"]) assert.match(p.prev[k], /^#[0-9a-f]{6}$/i, "cor " + k);
+});
+
+test("painel Cockpit operacional: Vendedores sobe para a faixa dos indicadores nas telas médias, dica nos gráficos do Total e botão Tema do painel lateral", () => {
+    const op = fs.readFileSync(path.join(RAIZ_PROJETO, "paineis", "operacional.html"), "utf8");
+    // Telas médias: o script marca html.cx-medio e leva o painel Vendedores para a faixa dos indicadores (e o devolve fora delas).
+    assert.match(op, /className="faixa"/, "faixa dos indicadores");
+    assert.match(op, /html\.classList\.toggle\("cx-medio",medio\)/, "marca as telas médias");
+    assert.match(op, /html\.cx-medio \.faixa \.cx-vend\{[^}]*contain:size/, "a altura da faixa vem dos indicadores");
+    assert.match(op, /html\.cx-medio \.grade\{[^}]*grid-template-areas:"tab prod tipos" "tab pag cx" "tab conv conv"/, "grade sem o painel Vendedores");
+    // Os gráficos do Total (barra de tipos e barras por hora) trazem os valores na dica, sem o title nativo.
+    assert.match(op, /data-dica2=/, "dados da dica dos gráficos do Total");
+    assert.ok(!op.includes("title=\"'+esc(h)+'h") && !op.includes("title=\"'+esc(n)+'\""), "sem title nativo nos gráficos do Total e do resumo do dia");
+    assert.match(op, /className="kTip"/, "elemento da dica");
+    // O clique do dock no Tema/Configurações é repassado depois do clique original (senão o menu abria e fechava em seguida).
+    assert.match(op, /setTimeout\(\(\)=>el\.click\(\),0\)/, "clique repassado depois do original");
+    // Desempenho: um botão para cada opção, à esquerda, ao centro e à direita.
+    const base = fs.readFileSync(path.join(RAIZ_PROJETO, "paineis", "base.css"), "utf8");
+    assert.match(base, /#cfgMenu \[data-perf-ctl\] button:nth-of-type\(1\)\{justify-content:flex-start\}/);
+    assert.match(base, /#cfgMenu \[data-perf-ctl\] button:nth-of-type\(3\)\{justify-content:flex-end\}/);
 });

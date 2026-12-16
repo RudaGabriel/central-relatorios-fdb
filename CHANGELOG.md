@@ -23,22 +23,22 @@ Versões em uso hoje:
 | [`gerar_relatorio_por_data.bat`](#gerar_relatorio_por_databat) | 1.5.1 |
 | [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.1 |
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
-| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.2.0 |
-| [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.0.0 |
-| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (22 arquivos; `20-descontos-analise.js` em 1.4.0, `60-paineis-e-hud.js` em 1.1.0, `92-configuracoes.js` em 1.2.0, os demais em 1.0.0) | 1.0.0 |
+| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.4.0 |
+| [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.1.0 |
+| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (22 arquivos; `20-descontos-analise.js` em 1.4.0, `55-renderizacao.js` em 1.1.0, `60-paineis-e-hud.js` em 1.1.0, `90-qr-code.js` em 1.1.0, `92-configuracoes.js` em 1.2.0, os demais em 1.0.0) | 1.0.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.1 |
 | [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.6 |
-| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.5 |
+| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.6 |
 | [`paineis/comum.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
 | [`paineis/corpo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.1 |
-| [`paineis/relevo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
-| [`paineis/relevo-escuro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
-| [`paineis/comando.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.3 |
-| [`paineis/vidro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.3 |
-| [`paineis/nitido.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.3 |
-| [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.4 |
-| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.0.9 |
+| [`paineis/relevo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.3 |
+| [`paineis/relevo-escuro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.3 |
+| [`paineis/comando.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.4 |
+| [`paineis/vidro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.4 |
+| [`paineis/nitido.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.4 |
+| [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.5 |
+| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
 
 ---
 
@@ -1766,6 +1766,10 @@ Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cad
 - `pagina.html`: o HTML fixo (cabeçalho, barras, tabelas e janelas), com marcadores `{{NOME}}` que o gerador preenche.
 - `script/`: o script do navegador, em módulos por assunto `NN-nome.js` (juntados em ordem de nome), com marcadores `__GERADOR_NOME__`.
 
+### 1.8.0 — 2026-12-16
+
+**Teclado e pequenos acertos do clássico.** `pagina.html` (1.1.0): 11 botões que eram `div` (Limpar filtros, Copiar tudo, Copiar + itens, Sem dinheiro, Só gerencial, Proibidos e os botões Fechar das janelas) viram `button`: antes o teclado (Tab, Enter e Espaço) não os alcançava, e o leitor de tela não os anunciava como botões (o axe não acusa esse caso). As janelas ganham nome acessível (`aria-labelledby`) e os campos de busca de vendas e de vendedor ganham `aria-label`. `estilo.css` (1.4.0) e `script/55-renderizacao.js` (1.1.0): na lista de vendedores, o nome longo vira reticências (com o nome completo na dica) e nunca encosta no valor; `script/90-qr-code.js` (1.1.0) e `estilo.css`: em "Abrir no celular", fora da loja e sem o Tailscale, os passos numerados ficam alinhados à esquerda (antes saíam centralizados).
+
 ### 1.7.0 — 2026-12-16
 
 **Detalhes técnicos na lista de grupos vazia.** `script/20-descontos-analise.js` (1.4.0): quando o banco não informa os grupos, o editor traz o quadro "Detalhes técnicos do banco" (colunas de `ESTOQUE`, tabelas parecidas com grupo e suas colunas, todas as tabelas; só nomes) com o botão "Copiar detalhes"; quando há grupos, informa de onde vêm. `script/92-configuracoes.js` (1.2.0) repassa a origem dos grupos e `estilo.css` (1.2.0) estiliza o quadro e iguala a altura da lista de grupos e do campo de desconto (46 px).
@@ -1810,6 +1814,17 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.23.14 — 2026-12-16
+
+**Cockpit nas telas médias e ajustes dos painéis.** (1.23.14 é a versão da pasta; `operacional.html` 1.1.0, `administrativo.html` 1.7.5, `relevo.html` e `relevo-escuro.html` 1.4.3, `comando.html`, `vidro.html` e `nitido.html` 1.4.4 e `base.css` 1.14.6.)
+
+- **Vendedores sobe para a faixa dos indicadores** (de 1000 a 1359 px, e até 1591 px com o painel lateral): um script move o painel para ao lado do total do dia e o devolve à grade fora dessas larguras. *Ticket médio*, *Itens vendidos*, *Maior venda* e *Média por hora* ocupam uma linha cada, sem espaço vazio (a altura da faixa vem dos indicadores; a lista de vendedores rola por dentro), e a grade abaixo fica com Produtos mais vendidos, Por tipo, Formas de pagamento, Caixas e Conversões (esta, em largura dupla); as colunas da direita passam a ter de 250 a 320 px, para os nomes não serem cortados. Em telas baixas (até 800 px), o pico de vendas do cartão do total sai, para a faixa não crescer.
+- **Dica nos gráficos do Total vendido:** ao passar o mouse na barra de tipos de documento e nas barras por hora (e no minigráfico do resumo do dia, no painel lateral), uma dica estilizada mostra o nome, o valor, a quantidade de vendas e a participação no total (antes só havia a dica nativa do navegador, com pouca informação).
+- **Painel lateral:** o botão *Tema* abria o menu e o fechava no mesmo clique (o clique original chegava ao fechamento de menus); agora o clique é repassado depois do original. A dica do dock deixa de aparecer, fora de lugar, ao clicar em Minimizar/Restaurar com o mouse (só aparece por foco de teclado ou ao passar o mouse).
+- **Administrativo (1181 a 1359 px):** três colunas, com Vendas por hora, Caixas e Vendedores na linha de cima (a altura do gráfico cai de 200 para 168 px) e a coluna de apoio (Por tipo, Conversões e Formas de pagamento) com a altura de duas linhas. Antes, o card Caixas se sobrepunha a Formas de pagamento, que ficava reduzido a uma tira.
+- **Contraste e foco (auditoria de CSS):** o texto de botões e chips selecionados (`.edBtn.on`, `.dgChip.on`) usava branco fixo, que ficava invisível sobre o destaque claro dos temas escuros (1,04 a 2,6:1); passa a usar `--on-ac`, definido em todos os temas. A busca passa a mostrar o foco do teclado em todos os temas (4 não tinham).
+- **Desempenho** (*Automático*, *Completo*, *Leve*) passa a ser um botão para cada opção, alinhados à esquerda, ao centro e à direita; o título das janelas logo abaixo de um botão de ação (por exemplo, "Aguardando decisão" em Duplicatas) ganha um respiro.
 
 ### 1.23.13 — 2026-12-16
 

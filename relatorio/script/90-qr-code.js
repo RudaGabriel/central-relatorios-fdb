@@ -1,6 +1,6 @@
 /* relatorio/script/90-qr-code.js — Central de Relatórios FDB · script do relatório clássico: qR code para abrir no celular.
-   @version 1.0.0
-     1.0.0 - 2026-12-10 - Trecho tirado do script único (divisão do gerador, fase 2, parte 2); o conteúdo é o mesmo de antes.
+   @version 1.1.0
+     1.1.0 - 2026-12-16 - Fora da loja, sem Tailscale: os passos numerados ficam alinhados à esquerda.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── QR code para abrir no celular (v3.21.0) ────────────────────────────────
@@ -86,6 +86,7 @@ var __abrirModalQr = function() {
         if (cDom) cDom.setAttribute("aria-pressed", fora && _qrSel === "1" ? "true" : "false");
         if (cIp) cIp.setAttribute("aria-pressed", fora && _qrSel === "ip" ? "true" : "false");
         if (end) _img.src = "/qr.svg?" + (fora ? "externo=" + (usaCampos ? _qrSel : "1") + "&" : "") + "t=" + Date.now();
+        if (d) d.classList.toggle("qrPassos", !!(fora && !end));   // instruções numeradas ficam alinhadas à esquerda
         if (d) d.innerHTML = fora
             ? (end ? _DICA_FORA + (_qrDados.externoNome
                 ? '<br><br>Toque num dos endereços para trocar o QR code. O <b>nome</b> é fixo (não muda); o <b>IP</b> também funciona.'

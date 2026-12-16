@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- paineis/nitido.html — Central de Relatórios FDB · painel de tela única "Nítido (claro, plano e preciso)".
-     @version 1.4.2
-       1.4.2 - 2026-12-10 - Acessibilidade: contraste de cores, fontes de no mínimo 12 px, foco visível, título principal e menus nomeados, descrição da página.
+     @version 1.4.3
+       1.4.3 - 2026-12-11 - Sem saltos na abertura: reserva a altura dos indicadores (81 px) antes de os dados chegarem.
      Histórico completo das versões: CHANGELOG.md no repositório.
      Montado pelo servidor em /painel/nitido/: o marcador COMUM recebe comum.css + base.css, o
      CORPO recebe corpo.html e o MOTOR recebe painel.js + motor.js. -->
@@ -9,7 +9,7 @@
 <title>Nítido · __NOME_LOJA__</title>
 <!--COMUM-->
 <style>
-:root{--dsc:#a3123a;--bg:#f6f7f9;--pn:#ffffff;--cab:#fafbfc;--tx:#0f172a;--tx2:#334155;--mu:#5a6a80;--ln:#e5e7eb;--ln2:#f1f3f5;--ac:#2563eb;--ac2:#7c3aed;--hv:#f5f8ff;--sel:#eaf1ff;--trk:#eef0f3;--gap:0px;
+:root{--kpiH:81px;--dsc:#a3123a;--bg:#f6f7f9;--pn:#ffffff;--cab:#fafbfc;--tx:#0f172a;--tx2:#334155;--mu:#5a6a80;--ln:#e5e7eb;--ln2:#f1f3f5;--ac:#2563eb;--ac2:#7c3aed;--hv:#f5f8ff;--sel:#eaf1ff;--trk:#eef0f3;--gap:0px;
  --d-bg:#fff;--d-tx:#0f172a;--d-mu:#64748b;--d-ac:#2563eb;--d-ln:#e5e7eb}
 body{background:var(--bg)}
 .top{flex:none;display:flex;align-items:center;gap:12px;min-width:0;height:52px;padding:0 14px;background:#fff;border-bottom:1px solid var(--ln)}

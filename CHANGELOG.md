@@ -29,16 +29,16 @@ Versões em uso hoje:
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.1 |
 | [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.5 |
-| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.3 |
+| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.4 |
 | [`paineis/comum.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
 | [`paineis/corpo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.1 |
 | [`paineis/relevo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
 | [`paineis/relevo-escuro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
-| [`paineis/comando.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
-| [`paineis/vidro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
-| [`paineis/nitido.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.2 |
-| [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.3 |
-| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.0.8 |
+| [`paineis/comando.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.3 |
+| [`paineis/vidro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.3 |
+| [`paineis/nitido.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.3 |
+| [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.4 |
+| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.0.9 |
 
 ---
 
@@ -1802,6 +1802,14 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.23.12 — 2026-12-11
+
+**Painéis sem saltos na abertura.** (1.23.12 é a versão da pasta; `base.css` 1.14.4, `comando.html`, `vidro.html` e `nitido.html` 1.4.3, `administrativo.html` 1.7.4 e `operacional.html` 1.0.9.) Os indicadores e o rodapé nasciam vazios e eram preenchidos só depois do carregamento dos dados, empurrando a grade para baixo duas vezes (deslocamento cumulativo de layout, o CLS, de 0,18 a 0,30 no computador; o Lighthouse marcava de 87 a 92 em desempenho por isso).
+
+- `base.css` reserva a altura dos indicadores (`--kpiH`, ajustada em cada painel: 78, 76, 80, 81 e 91 px) e do rodapé (29 px), inclusive durante o preenchimento, para a altura nunca encolher e crescer de novo.
+- No Cockpit operacional a altura dos indicadores varia de 112 a 320 px conforme a tela, então a reserva fica abaixo da real (`clamp(100px, 20vh, 280px)`), sem deixar vazio.
+- Medido no Chromium, computador 1440×900 e 1366×768: CLS de 0,19–0,30 para 0,03–0,07 nos sete painéis. No tablet e no celular continua em 0,00.
 
 ### 1.23.11 — 2026-12-10
 

@@ -204,7 +204,7 @@ A caixa de busca aceita filtros que podem ser combinados; a lista completa fica 
 <a id="paineis"></a>
 ## Painéis de tela única
 
-Uma categoria de temas própria, separada dos temas clássicos: em vez de mudar só as cores, cada painel muda o layout inteiro. Tudo cabe numa tela e **só a lista de vendas rola**, com os mesmos dados do relatório, ao vivo e somente leitura. Para escolher, abra **Tema → Painéis de tela única**; o relatório de hoje e o de período passam a abrir no painel escolhido (a escolha fica salva no navegador). Para voltar, escolha um tema em **Temas clássicos**.
+Uma categoria de temas própria, separada dos temas clássicos: em vez de mudar só as cores, cada painel muda o layout inteiro. Tudo cabe numa tela e **só a lista de vendas rola**, com os mesmos dados do relatório, ao vivo e somente leitura. Ao abrir, a tela não "pula": os indicadores e o rodapé já têm o espaço reservado antes de os dados chegarem. Para escolher, abra **Tema → Painéis de tela única**; o relatório de hoje e o de período passam a abrir no painel escolhido (a escolha fica salva no navegador). Para voltar, escolha um tema em **Temas clássicos**.
 
 | Painel | Estilo |
 |---|---|

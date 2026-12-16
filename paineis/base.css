@@ -1,6 +1,6 @@
 /* paineis/base.css — Central de Relatórios FDB · estrutura comum dos painéis de tela única.
-   @version 1.14.3
-     1.14.3 - 2026-12-10 - Fontes de no mínimo 12 px, cores com contraste mínimo de 4,5:1, foco visível e alvos de toque de 44 px no celular.
+   @version 1.14.4
+     1.14.4 - 2026-12-11 - Sem saltos na abertura: os indicadores (#kpis) e o rodapé (#rod) reservam a altura antes de os dados chegarem.
    Histórico completo das versões: CHANGELOG.md no repositório.
    Cores e relevo vêm de cada tema (variáveis --bg, --pn, --tx, --mu, --ln, --ac, --hv, --sel). */
 *{box-sizing:border-box;margin:0;padding:0}
@@ -80,6 +80,10 @@ button{font:inherit;color:inherit}
 .lv.novo{box-shadow:inset 3px 0 0 var(--ac)}
 .lv.rec .c-total{color:var(--mu)}
 #rod{flex:none;display:flex;gap:6px 18px;flex-wrap:wrap;align-items:center;padding:7px 16px 5px;border-top:1px solid var(--ln);font-size:12px;color:var(--mu)}#rod b{color:var(--tx)}.rod-at{margin-left:auto}
+/* Reserva de altura (v1.14.4): #kpis e #rod nascem vazios e eram preenchidos depois do carregamento, empurrando a grade (CLS de 0,2).
+   A reserva vale também durante o preenchimento (não só com o elemento vazio), para a altura nunca encolher e crescer de novo. */
+@media (min-height:521px){#kpis{min-height:var(--kpiH,78px)}}   /* celular deitado: os indicadores são mais baixos, sem reserva */
+#rod{min-height:29px;box-sizing:border-box}
 #filtros{display:flex;gap:6px;flex-wrap:wrap}#filtros.vazio{display:none}
 #filtros button{border:1px solid var(--ac);background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--tx);border-radius:999px;padding:2px 10px;font-size:12px;cursor:pointer}
 #vazio,#mais{padding:18px;text-align:center;color:var(--mu);font-size:12.5px}

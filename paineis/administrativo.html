@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- paineis/administrativo.html — Central de Relatórios FDB · painel de tela única "Administrativo (neutro, com menu lateral e modo claro ou escuro)".
-     @version 1.7.3
-       1.7.3 - 2026-12-10 - Acessibilidade: resumo da página como região nomeada e título principal (h1 oculto só visualmente) também no tablet e no celular.
+     @version 1.7.4
+       1.7.4 - 2026-12-11 - Sem saltos na abertura: reserva a altura dos indicadores (91 px) antes de os dados chegarem.
      Histórico completo das versões: CHANGELOG.md no repositório.
      Montado pelo servidor em /painel/administrativo/: o marcador COMUM recebe comum.css + base.css, o
      CORPO recebe corpo.html e o MOTOR recebe painel.js + motor.js. -->
@@ -16,7 +16,7 @@ var s="";try{s=localStorage.getItem("fdb_admin_menu")||"";}catch(e){}if(s==="rec
 </script>
 <!--COMUM-->
 <style>
-:root{--dsc:#a3123a;--bg:#ffffff;--sbbg:#fafafa;--card:#ffffff;--pn:#ffffff;--cab:#ffffff;--mbg:#ffffff;--tx:#09090b;--tx2:#3f3f46;--mu:#63636d;--ln:#e4e4e7;--ln2:#f4f4f5;--ac:#18181b;--ac2:#18181b;--on-ac:#fafafa;--hv:#f4f4f5;--sel:#f4f4f5;--trk:#f4f4f5;--sombra:0 1px 2px rgba(0,0,0,.05);--gap:12px;
+:root{--kpiH:91px;--dsc:#a3123a;--bg:#ffffff;--sbbg:#fafafa;--card:#ffffff;--pn:#ffffff;--cab:#ffffff;--mbg:#ffffff;--tx:#09090b;--tx2:#3f3f46;--mu:#63636d;--ln:#e4e4e7;--ln2:#f4f4f5;--ac:#18181b;--ac2:#18181b;--on-ac:#fafafa;--hv:#f4f4f5;--sel:#f4f4f5;--trk:#f4f4f5;--sombra:0 1px 2px rgba(0,0,0,.05);--gap:12px;
  --t1:#e76e50;--t2:#2a9d90;--t3:#274754;--t4:#e8c468;--p1:#2a9d90;--p2:#e76e50;--p3:#274754;--p4:#e8c468;--p5:#f4a462;--p6:#8b5cf6;--p7:#0ea5e9;--p8:#84cc16;--cxc:#71717a;
  --d-bg:#ffffff;--d-tx:#09090b;--d-mu:#71717a;--d-ac:#71717a;--d-ln:#e4e4e7}
 html[data-modo="escuro"]{color-scheme:dark;--dsc:#fb7185;--bg:#09090b;--sbbg:#09090b;--card:#09090b;--pn:#09090b;--cab:#09090b;--mbg:#0c0c0e;--tx:#fafafa;--tx2:#d4d4d8;--mu:#a1a1aa;--ln:#27272a;--ln2:#18181b;--ac:#fafafa;--ac2:#fafafa;--on-ac:#18181b;--hv:#18181b;--sel:#27272a;--trk:#27272a;--sombra:none;

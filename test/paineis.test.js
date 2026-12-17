@@ -308,3 +308,23 @@ test("painel Cockpit operacional: Vendedores sobe para a faixa dos indicadores n
     assert.match(base, /#cfgMenu \[data-perf-ctl\] button:nth-of-type\(1\)\{justify-content:flex-start\}/);
     assert.match(base, /#cfgMenu \[data-perf-ctl\] button:nth-of-type\(3\)\{justify-content:flex-end\}/);
 });
+
+test("valores grandes em dinheiro: o total da lista e os totais dos produtos reservam a largura e os indicadores reduzem a fonte", () => {
+    const base = fs.readFileSync(path.join(RAIZ_PROJETO, "paineis", "base.css"), "utf8");
+    const oper = fs.readFileSync(path.join(RAIZ_PROJETO, "paineis", "operacional.html"), "utf8");
+    const painel = fs.readFileSync(path.join(RAIZ_PROJETO, "paineis", "painel.js"), "utf8");
+    const classico = fs.readFileSync(path.join(RAIZ_PROJETO, "relatorio", "estilo.css"), "utf8");
+    // A última coluna das grades da lista (o total) nunca é menor que o maior valor: max(<mínimo>, var(--wtot)).
+    for (const [nome, css] of [["base.css", base], ["operacional.html", oper]]) {
+        const defs = css.match(/--cols:[^;}"]*/g) || [];
+        assert.ok(defs.length > 0, nome + ": grades da lista");
+        for (const d of defs) assert.match(d, /max\(\d+px,var\(--wtot,0px\)\)$/, nome + ": a última trilha reserva o maior total — " + d);
+    }
+    assert.match(base, /\.pd\{[^}]*max\(70px,var\(--wpd,0px\)\)/, "totais dos produtos");
+    assert.match(painel, /function ajustarNumeros\(\)/, "script do ajuste");
+    assert.match(painel, /"--wtot"/); assert.match(painel, /"--wpd"/);
+    assert.match(painel, /new MutationObserver\(agendarAjuste\)\.observe\(kpisAj/, "refaz o ajuste quando o indicador muda (contagem animada)");
+    assert.match(classico, /tbody td:nth-child\(5\) \{ width: max\(108px, var\(--wtot, 0px\)\);/, "clássico: coluna do total");
+    const render = fs.readFileSync(path.join(RAIZ_PROJETO, "relatorio", "script", "55-renderizacao.js"), "utf8");
+    assert.match(render, /_ajustarLarguraTotal\(\);/, "clássico: largura calculada a cada renderização");
+});

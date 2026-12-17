@@ -1,6 +1,6 @@
 /* paineis/painel.js — Central de Relatórios FDB · conteúdo comum dos painéis de tela única.
- * @version 1.11.6
- *   1.11.6 - 2026-12-16 - Descontos por grupo: o editor recebe de onde vêm os grupos do banco e, sem lista, o quadro de detalhes técnicos.
+ * @version 1.12.0
+ *   1.12.0 - 2026-12-17 - Valores grandes: o total da lista e os totais dos produtos reservam a largura do maior valor e os indicadores reduzem a fonte até caber (antes eram cortados a partir de R$ 100 mil).
  * Histórico completo das versões: CHANGELOG.md no repositório.
  * Usa o motor (ENG) para os dados reais e o ao vivo. Cada tema só posiciona e estiliza os blocos
  * (ids): #kpis, #tipos, #pagtos, #caixas, #horas, #produtos, #conv, #vends, #cab, #feed, #rod,
@@ -596,9 +596,35 @@
     });
     setInterval(ultima, 30000);
   }
+  // Valores grandes (v1.12.0): o total da lista e os totais dos produtos reservam a largura do maior valor, e os indicadores reduzem a fonte
+  // até o valor caber (antes eram cortados, com reticências, a partir de R$ 100 mil; um período de um mês passa disso com facilidade).
+  function ajustarNumeros(){
+    try {
+      const raiz = document.documentElement.style, maior = sel => {
+        let m = 0, corta = false;
+        document.querySelectorAll(sel).forEach(e => { if (e.scrollWidth > m) m = e.scrollWidth; if (e.scrollWidth > e.clientWidth + 1) corta = true; });
+        return corta ? Math.ceil(m + 10) + "px" : "";
+      };
+      raiz.setProperty("--wtot", ""); raiz.setProperty("--wpd", "");
+      raiz.setProperty("--wtot", maior("#feed .c-total"));
+      raiz.setProperty("--wpd", maior("#produtos .pd-t"));
+      document.querySelectorAll("#kpis .kp b").forEach(b => {
+        b.style.fontSize = "";
+        let tam = parseFloat(getComputedStyle(b).fontSize) || 20, n = 0;
+        while (b.scrollWidth > b.clientWidth + 1 && tam > 12 && n++ < 12) { tam -= 1; b.style.fontSize = tam + "px"; }
+      });
+    } catch (e) { /* ajuste só de aparência: nunca atrapalha o painel */ }
+  }
+  let ajusteQuadro = 0;
+  const agendarAjuste = () => { if (ajusteQuadro) return; ajusteQuadro = requestAnimationFrame(() => { ajusteQuadro = 0; ajustarNumeros(); }); };
+  addEventListener("resize", agendarAjuste);
+  // Os indicadores contam o valor de baixo para cima ao mudar: a cada texto novo, o ajuste é refeito (no mesmo quadro, sem piscar).
+  const kpisAj = document.getElementById("kpis");
+  if (kpisAj && window.MutationObserver) new MutationObserver(agendarAjuste).observe(kpisAj, {childList: true, subtree: true, characterData: true});
   function after(){
     const l = lista(); pKpis(l); pTipos(l); pPagtos(); pCaixas(); pHoras(l); pProdutos(l); pConv(); pRodape(l);
     if (cfg.after) cfg.after(l);
+    ajustarNumeros();
   }
   // ── Menu Tema: duas categorias (painéis de tela única e temas clássicos) ─────
   // A lista vem do servidor (window.FDB_TEMAS): paineis/temas.json + temas clássicos do gerador.

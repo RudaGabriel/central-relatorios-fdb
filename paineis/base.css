@@ -1,6 +1,6 @@
 /* paineis/base.css — Central de Relatórios FDB · estrutura comum dos painéis de tela única.
-   @version 1.14.6
-     1.14.6 - 2026-12-16 - Desempenho (Automático, Completo, Leve): um botão para cada, alinhados à esquerda, ao centro e à direita; respiro entre botão de ação e título nas janelas; texto dos botões e chips selecionados com a cor própria sobre o destaque (contraste); foco visível na busca.
+   @version 1.14.7
+     1.14.7 - 2026-12-17 - A coluna do total da lista e a dos produtos aceitam valores grandes (largura reservada pelo script).
    Histórico completo das versões: CHANGELOG.md no repositório.
    Cores e relevo vêm de cada tema (variáveis --bg, --pn, --tx, --mu, --ln, --ac, --hv, --sel). */
 *{box-sizing:border-box;margin:0;padding:0}
@@ -48,7 +48,7 @@ button{font:inherit;color:inherit}
 .hr-l{flex:none;font-size:12px;color:var(--mu);padding-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hr-l b{color:var(--tx)}
 
 /* Produtos */
-.pd{display:grid;grid-template-columns:18px minmax(0,1fr) auto 70px;column-gap:6px;align-items:center;padding:3px 6px 4px}
+.pd{display:grid;grid-template-columns:18px minmax(0,1fr) auto max(70px,var(--wpd,0px));column-gap:6px;align-items:center;padding:3px 6px 4px}
 .pd-r{color:var(--mu);font-size:12px;text-align:center}.pd-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pd-q{color:var(--mu);font-size:12px}.pd-t{text-align:right;font-weight:600}
 .pd-b{grid-column:2/-1;height:3px;border-radius:2px;background:var(--trk,rgba(127,127,127,.12));margin-top:2px;overflow:hidden}.pd-b i{display:block;height:100%;background:var(--ac2,var(--ac))}
 
@@ -59,7 +59,7 @@ button{font:inherit;color:inherit}
 /* Tabela de vendas */
 .tabela{display:flex;flex-direction:column;min-height:0;min-width:0;flex:1;container-type:inline-size}
 .tb-sc{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;position:relative}
-#cab,.lv{display:grid;grid-template-columns:var(--cols,86px 68px 66px 44px minmax(100px,1fr) minmax(90px,.9fr) minmax(170px,2.6fr) 58px 112px 92px);align-items:center}
+#cab,.lv{display:grid;grid-template-columns:var(--cols,86px 68px 66px 44px minmax(100px,1fr) minmax(90px,.9fr) minmax(170px,2.6fr) 58px 112px max(92px,var(--wtot,0px)));align-items:center}
 #cab{position:sticky;top:0;z-index:3;background:var(--cab,var(--pn));border-bottom:1px solid var(--ln)}
 #cab>*{border:0;background:none;text-align:left;padding:7px 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:4px;align-items:center}
 #cab span{cursor:default}#cab .on{color:var(--tx)}#cab i{font-style:normal;font-size:8px;display:inline-flex}#cab i:empty{display:none}#cab i svg{width:11px;height:11px}#cab .c-total{justify-content:flex-end}
@@ -87,10 +87,10 @@ button{font:inherit;color:inherit}
 #filtros{display:flex;gap:6px;flex-wrap:wrap}#filtros.vazio{display:none}
 #filtros button{border:1px solid var(--ac);background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--tx);border-radius:999px;padding:2px 10px;font-size:12px;cursor:pointer}
 #vazio,#mais{padding:18px;text-align:center;color:var(--mu);font-size:12.5px}
-@container (max-width:980px){#cab,.lv{--cols:84px 68px 64px minmax(100px,1fr) minmax(150px,2.4fr) 56px 108px 90px}.c-caixa,.c-cliente{display:none!important}}
-@container (max-width:700px){#cab,.lv{--cols:82px 68px minmax(90px,1fr) minmax(110px,1.6fr) 54px 88px}.c-numero,.c-pag{display:none!important}}
+@container (max-width:980px){#cab,.lv{--cols:84px 68px 64px minmax(100px,1fr) minmax(150px,2.4fr) 56px 108px max(90px,var(--wtot,0px))}.c-caixa,.c-cliente{display:none!important}}
+@container (max-width:700px){#cab,.lv{--cols:82px 68px minmax(90px,1fr) minmax(110px,1.6fr) 54px max(88px,var(--wtot,0px))}.c-numero,.c-pag{display:none!important}}
 /* Lista estreita (tablet em pé ou celular deitado, com a coluna lateral ao lado): colunas mais justas, para o total não ser cortado. */
-@container (max-width:520px){#cab,.lv{--cols:76px 60px minmax(70px,1fr) minmax(80px,1.4fr) 50px 80px}}
+@container (max-width:520px){#cab,.lv{--cols:76px 60px minmax(70px,1fr) minmax(80px,1.4fr) 50px max(80px,var(--wtot,0px))}}
 
 /* Detalhe da venda */
 #ov .det{width:min(640px,100%);padding:24px 26px 20px}

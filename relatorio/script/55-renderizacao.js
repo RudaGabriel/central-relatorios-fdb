@@ -1,6 +1,6 @@
 /* relatorio/script/55-renderizacao.js — Central de Relatórios FDB · script do relatório clássico: motor de renderização assíncrona da tabela.
-   @version 1.1.0
-     1.1.0 - 2026-12-16 - Lista de vendedores: o nome completo vai também na dica (o nome longo aparece com reticências).
+   @version 1.2.0
+     1.2.0 - 2026-12-17 - A coluna do total reserva a largura do maior valor da lista.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── Motor de renderização assíncrona ────────────────────────────────────────
@@ -44,7 +44,14 @@ const _updateCount = (total_filtradas, soma_total, completo) => {
     _countEl.innerHTML = txt;
 };
 
+// Valores grandes (v1.2.0): a coluna do total reserva a largura do maior valor da lista (a largura fixa cortava o total, sem aviso, a partir de R$ 100 mil).
+const _ajustarLarguraTotal = () => {
+    let n = 0;
+    try { for (const v of (DADOS.vendas || [])) { const t = fmt(v.total || 0).length; if (t > n) n = t; } } catch (_) { n = 0; }
+    document.documentElement.style.setProperty("--wtot", n > 12 ? Math.ceil(n * 8.8 + 16) + "px" : "");
+};
 const renderTabela = () => {
+    _ajustarLarguraTotal();
     const tb    = qs("#tb");
     const cards = qs("#cards");
 

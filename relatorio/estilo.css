@@ -1,6 +1,6 @@
 /* relatorio/estilo.css — Central de Relatórios FDB · estilo (CSS) do relatório clássico, lido pelo gerar-relatorio-html.js.
-   @version 1.4.0
-     1.4.0 - 2026-12-16 - Lista de vendedores: nome longo vira reticências e nunca encosta no valor; passos do "Abrir no celular" alinhados à esquerda.
+   @version 1.5.0
+     1.5.0 - 2026-12-17 - Coluna do total da lista reserva a largura do maior valor (antes o total era cortado, sem aviso, a partir de R$ 100 mil).
    Histórico completo das versões: CHANGELOG.md no repositório. Este cabeçalho não vai para a página. */
 
 :root {
@@ -722,7 +722,7 @@ thead th:nth-child(1), tbody td:nth-child(1) { width: 15%; text-align: center; p
 thead th:nth-child(2), tbody td:nth-child(2) { width: 68px; text-align: center; }
 thead th:nth-child(3), tbody td:nth-child(3) { width: 80px; text-align: center; }
 thead th:nth-child(4), tbody td:nth-child(4) { width: 11%; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
-thead th:nth-child(5), tbody td:nth-child(5) { width: 108px; text-align: center; font-weight: 700; color: var(--text-main); white-space: nowrap; }
+thead th:nth-child(5), tbody td:nth-child(5) { width: max(108px, var(--wtot, 0px)); text-align: center; font-weight: 700; color: var(--text-main); white-space: nowrap; }
 thead th:nth-child(6), tbody td:nth-child(6) { width: 15%; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 thead th:nth-child(7), tbody td:nth-child(7) { width: auto; text-align: center; padding-left: 8px; }
 thead tr { user-select: none; }

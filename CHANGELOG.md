@@ -23,13 +23,13 @@ Versões em uso hoje:
 | [`gerar_relatorio_por_data.bat`](#gerar_relatorio_por_databat) | 1.5.1 |
 | [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.1 |
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
-| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.4.0 |
+| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.5.0 |
 | [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.1.0 |
-| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (22 arquivos; `20-descontos-analise.js` em 1.4.0, `55-renderizacao.js` em 1.1.0, `60-paineis-e-hud.js` em 1.1.0, `90-qr-code.js` em 1.1.0, `92-configuracoes.js` em 1.2.0, os demais em 1.0.0) | 1.0.0 |
+| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (22 arquivos; `20-descontos-analise.js` em 1.4.0, `55-renderizacao.js` em 1.2.0, `60-paineis-e-hud.js` em 1.1.0, `90-qr-code.js` em 1.1.0, `92-configuracoes.js` em 1.2.0, os demais em 1.0.0) | 1.0.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.1 |
-| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.11.6 |
-| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.6 |
+| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.12.0 |
+| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.7 |
 | [`paineis/comum.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
 | [`paineis/corpo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.1 |
 | [`paineis/relevo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.3 |
@@ -38,7 +38,7 @@ Versões em uso hoje:
 | [`paineis/vidro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.4 |
 | [`paineis/nitido.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.4 |
 | [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.5 |
-| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.1 |
+| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.2 |
 
 ---
 
@@ -1773,6 +1773,10 @@ Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cad
 - `pagina.html`: o HTML fixo (cabeçalho, barras, tabelas e janelas), com marcadores `{{NOME}}` que o gerador preenche.
 - `script/`: o script do navegador, em módulos por assunto `NN-nome.js` (juntados em ordem de nome), com marcadores `__GERADOR_NOME__`.
 
+### 1.9.0 — 2026-12-17
+
+**Valores grandes na lista do clássico.** `estilo.css` (1.5.0) e `script/55-renderizacao.js` (1.2.0): a coluna do total passa a ter a largura do maior valor da lista. Antes, a largura fixa de 108 px **cortava o total sem aviso** (sem reticências) a partir de R$ 100 mil por venda; um relatório de período passa disso com facilidade.
+
 ### 1.8.0 — 2026-12-16
 
 **Teclado e pequenos acertos do clássico.** `pagina.html` (1.1.0): 11 botões que eram `div` (Limpar filtros, Copiar tudo, Copiar + itens, Sem dinheiro, Só gerencial, Proibidos e os botões Fechar das janelas) viram `button`: antes o teclado (Tab, Enter e Espaço) não os alcançava, e o leitor de tela não os anunciava como botões (o axe não acusa esse caso). As janelas ganham nome acessível (`aria-labelledby`) e os campos de busca de vendas e de vendedor ganham `aria-label`. `estilo.css` (1.4.0) e `script/55-renderizacao.js` (1.1.0): na lista de vendedores, o nome longo vira reticências (com o nome completo na dica) e nunca encosta no valor; `script/90-qr-code.js` (1.1.0) e `estilo.css`: em "Abrir no celular", fora da loja e sem o Tailscale, os passos numerados ficam alinhados à esquerda (antes saíam centralizados).
@@ -1821,6 +1825,10 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.23.16 — 2026-12-17
+
+**Valores grandes nos painéis.** (1.23.16 é a versão da pasta; `painel.js` 1.12.0, `base.css` 1.14.7 e `operacional.html` 1.1.2.) A coluna do total da lista (92 px) e a dos totais dos produtos (70 px) cortavam, com reticências, valores a partir de R$ 100 mil, e os indicadores de 15 caracteres (por exemplo, "R$ 1.237.362,69") eram cortados entre 1280 e 1440 px. Agora a última coluna das grades da lista e a dos produtos têm a largura do maior valor (`max(<mínimo>, var(--wtot))`, medida pelo script), e os indicadores reduzem a fonte, em passos de 1 px até 12 px, até o valor caber; o ajuste é refeito a cada texto novo (a contagem animada) e ao redimensionar a janela. Conferido no Chromium com uma venda de R$ 1.234.567,89, no clássico e nos 6 painéis, em 1366 e 1920 px e no celular: nenhum valor cortado.
 
 ### 1.23.15 — 2026-12-16
 

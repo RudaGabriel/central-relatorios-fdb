@@ -5,13 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.41.6
+ * @version 2.42.0
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.41.6 - 2026-12-11 - O fluxo de eventos (SSE) volta a funcionar nos navegadores (saía sem Content-Type quando o navegador aceitava gzip) e a consulta periódica do relatório clássico não empilha pedidos.
+ *   2.42.0 - 2026-12-17 - Desempenho: a compressão gzip das respostas deixou de parar o servidor (assíncrona, com as últimas respostas em memória); abrir um painel não lê mais os 22 scripts do disco a cada vez; teto de caminhos por aparelho.
  */
 
 
@@ -19,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.41.6";
+const SERVER_VERSION = "2.42.0";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -5037,7 +5037,9 @@ var _dispRegistrar = function(req, res, rota, parsed) {
             d.batimento[rota] = (d.batimento[rota] || 0) + 1;
             return;
         }
-        d.rotas[rota] = (d.rotas[rota] || 0) + 1;
+        // v2.42.0: no máximo 60 caminhos distintos por aparelho (o resto conta em "outras"); antes qualquer caminho pedido virava uma chave.
+        var _rk = (d.rotas[rota] !== undefined || Object.keys(d.rotas).length < 60) ? rota : "(outras)";
+        d.rotas[_rk] = (d.rotas[_rk] || 0) + 1;
         // Recarregamento automático da tela (venda nova → a página recarrega): a página
         // pedida logo depois de a tela fechar não vira uma linha — conta no resumo.
         if (req.method === "GET" && rota.indexOf("/api/") !== 0 && d.fechouEm && agora - d.fechouEm < _DISP_RECARGA_MS) return;
@@ -5339,13 +5341,14 @@ var _scriptsRelatorio = function() {
     var nomes = fs.readdirSync(pasta).filter(function(n){ return /^\d{2}-[a-z0-9-]+\.js$/.test(n); }).sort();
     // A "chave" muda quando qualquer arquivo é trocado, criado ou removido (invalida o cache).
     var chave = nomes.map(function(n){ return n + ":" + fs.statSync(path.join(pasta, n)).mtimeMs; }).join("|");
-    return { chave: chave, texto: nomes.map(function(n){ return fs.readFileSync(path.join(pasta, n), "utf8"); }).join("") };
+    // v2.42.0: o texto só é lido quando a chave mudou (antes, cada abertura de painel lia os 22 arquivos do disco).
+    return { chave: chave, texto: function() { return nomes.map(function(n){ return fs.readFileSync(path.join(pasta, n), "utf8"); }).join(""); } };
 };
 var _buscaComum = function() {
     try {
         var arqs = _scriptsRelatorio(), mt = arqs.chave;
         if (_buscaCache.mt === mt) return _buscaCache.js;
-        var txt = arqs.texto, re = /\/\* ==BUSCA-COMUM==[^\n]*\n([\s\S]*?)\/\* ==\/BUSCA-COMUM== \*\//g, m, partes = [];
+        var txt = arqs.texto(), re = /\/\* ==BUSCA-COMUM==[^\n]*\n([\s\S]*?)\/\* ==\/BUSCA-COMUM== \*\//g, m, partes = [];
         while ((m = re.exec(txt))) partes.push(m[1]);
         var js = "";
         if (partes.length >= 4 && !/<\/script/i.test(partes.join(""))) {
@@ -5497,6 +5500,23 @@ var _aceitaGzip = function(ae) {
     });
     return gz !== null ? gz > 0 : (curinga !== null && curinga > 0);
 };
+// v2.42.0: a compressão deixou de ser síncrona (gzipSync de 1 MB parava o servidor por ~10 ms a cada pedido, e cada venda recarrega todas
+// as telas ao mesmo tempo) e as últimas respostas comprimidas ficam em memória (chave = hash do corpo; as telas de um mesmo aparelho pedem
+// o mesmo conteúdo). Teto: 8 respostas e 16 MB.
+var _GZ_MEMO = new Map(), _GZ_MEMO_BYTES = 0, _GZ_MEMO_ITENS = 8, _GZ_MEMO_MAX = 16 * 1024 * 1024;
+var _gzMemoPegar = function(chave) {
+    var z = _GZ_MEMO.get(chave);
+    if (z) { _GZ_MEMO.delete(chave); _GZ_MEMO.set(chave, z); }   // o mais recente fica no fim
+    return z || null;
+};
+var _gzMemoGuardar = function(chave, zip) {
+    if (!zip || zip.length > _GZ_MEMO_MAX / 2 || _GZ_MEMO.has(chave)) return;
+    _GZ_MEMO.set(chave, zip); _GZ_MEMO_BYTES += zip.length;
+    while (_GZ_MEMO.size > _GZ_MEMO_ITENS || _GZ_MEMO_BYTES > _GZ_MEMO_MAX) {
+        var velha = _GZ_MEMO.keys().next().value, zv = _GZ_MEMO.get(velha);
+        _GZ_MEMO.delete(velha); _GZ_MEMO_BYTES -= zv ? zv.length : 0;
+    }
+};
 var _comprimirResposta = function(req, res) {
     var ae = String((req.headers && req.headers["accept-encoding"]) || "");
     if (req.method !== "GET" || !_aceitaGzip(ae)) return;
@@ -5523,16 +5543,28 @@ var _comprimirResposta = function(req, res) {
         var buf = null;
         if (corpo !== undefined && corpo !== null) buf = Buffer.isBuffer(corpo) ? corpo : Buffer.from(String(corpo), typeof codif === "string" ? codif : "utf8");
         var comprimir = buf && buf.length >= 1024 && status >= 200 && status < 300 && !jaCodificado && _TIPO_COMPRIMIVEL.test(tipo);
-        var zip = null;
-        if (comprimir) { try { zip = zlib.gzipSync(buf, { level: 6 }); } catch (_) { zip = null; } }
-        if (!zip) { if (p) origWriteHead.apply(res, p); return origEnd.call(res, buf === null ? corpo : buf, cb); }
-        var novos = {};
-        if (hdrs) for (var k in hdrs) { if (Object.prototype.hasOwnProperty.call(hdrs, k) && k.toLowerCase() !== "content-length") novos[k] = hdrs[k]; }
-        try { res.removeHeader("Content-Length"); } catch (_) {}
-        novos["Content-Encoding"] = "gzip";
-        novos["Vary"] = "Accept-Encoding";
-        if (p) origWriteHead.call(res, status, novos); else { for (var h in novos) res.setHeader(h, novos[h]); res.statusCode = status; }
-        return origEnd.call(res, zip, cb);
+        var concluir = function(zip) {
+            if (res.destroyed || res.writableEnded) return res;   // o aparelho desconectou durante a compressão
+            if (!zip) { if (p) origWriteHead.apply(res, p); return origEnd.call(res, buf === null ? corpo : buf, cb); }
+            var novos = {};
+            if (hdrs) for (var k in hdrs) { if (Object.prototype.hasOwnProperty.call(hdrs, k) && k.toLowerCase() !== "content-length") novos[k] = hdrs[k]; }
+            try { res.removeHeader("Content-Length"); } catch (_) {}
+            novos["Content-Encoding"] = "gzip";
+            novos["Vary"] = "Accept-Encoding";
+            if (p) origWriteHead.call(res, status, novos); else { for (var h in novos) res.setHeader(h, novos[h]); res.statusCode = status; }
+            return origEnd.call(res, zip, cb);
+        };
+        if (!comprimir) return concluir(null);
+        var chaveGz = "";
+        try { chaveGz = require("crypto").createHash("md5").update(buf).digest("hex") + ":" + buf.length; } catch (_) { chaveGz = ""; }
+        var zipMemo = chaveGz ? _gzMemoPegar(chaveGz) : null;
+        if (zipMemo) return concluir(zipMemo);
+        zlib.gzip(buf, { level: 6 }, function(errGz, zipNovo) {
+            if (errGz || !zipNovo) { concluir(null); return; }
+            if (chaveGz) _gzMemoGuardar(chaveGz, zipNovo);
+            concluir(zipNovo);
+        });
+        return res;
     };
 };
 

@@ -7,7 +7,7 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.41.6 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.42.0 |
 | [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.49.0 |
 | [`api.ps1`](#apips1) | 1.8.2 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.3 |
@@ -45,6 +45,13 @@ Versões em uso hoje:
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.42.0 — 2026-12-17
+
+- **A compressão gzip não para mais o servidor.** O relatório inteiro (cerca de 1,4 MB sem compressão num dia movimentado) era comprimido de forma síncrona a cada pedido, e cada venda recarrega todas as telas ao mesmo tempo. Agora a compressão é assíncrona e as últimas 8 respostas comprimidas (até 16 MB) ficam em memória, pela soma de verificação do conteúdo. Medido com 750 vendas e 10 pedidos simultâneos de painel: a latência de `/api/db-status` durante a compressão passou de 89,5 ms (mediana), 99,9 ms (p95) e 106 ms (máximo) para 10,5 ms, 21,4 ms e 31 ms.
+- **Abrir um painel não lê mais os 22 scripts do disco a cada vez:** o texto dos scripts só é lido quando algum arquivo muda (a verificação continua pela data dos arquivos).
+- **Teto de 60 caminhos distintos por aparelho** no resumo de conexões (o restante conta em "(outras)"); antes qualquer caminho pedido virava uma chave que só crescia enquanto o aparelho estivesse ativo.
+- Teste novo: pedidos simultâneos recebem a mesma página comprimida e o servidor segue respondendo.
 
 ### 2.41.6 — 2026-12-11
 

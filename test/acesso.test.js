@@ -337,3 +337,20 @@ test("relatório clássico: a consulta periódica de /api/status não empilha pe
         assert.ok(r.txt.includes("_pollVoo=0;});};"), "a trava precisa ser liberada ao fim de cada consulta");
     } finally { srv.parar(); }
 });
+
+test("servidor: gzip assíncrono — pedidos simultâneos recebem a mesma página comprimida e o servidor segue respondendo", async () => {
+    // v2.42.0: a compressão não para mais o servidor e repete a resposta já comprimida (memória das últimas 8).
+    const srv = await iniciarServidor(montarPasta());
+    try {
+        const p = portaDe(srv.base);
+        const [paginas, estados] = await Promise.all([
+            Promise.all(Array.from({ length: 12 }, () => pedir("127.0.0.1", p, "/painel/relevo/"))),
+            Promise.all(Array.from({ length: 12 }, () => pedir("127.0.0.1", p, "/api/db-status")))
+        ]);
+        for (const r of paginas) { assert.strictEqual(r.st, 200); assert.ok(r.gz, "painel comprimido"); assert.match(r.h.vary || "", /Accept-Encoding/i); }
+        assert.ok(paginas.every(r => r.txt === paginas[0].txt), "todas as respostas têm o mesmo conteúdo");
+        assert.ok(estados.every(r => r.st === 200));
+        const outra = await pedir("127.0.0.1", p, "/painel/relevo/");   // vem da memória
+        assert.ok(outra.gz && outra.txt === paginas[0].txt);
+    } finally { srv.parar(); }
+});

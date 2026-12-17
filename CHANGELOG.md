@@ -38,7 +38,7 @@ Versões em uso hoje:
 | [`paineis/vidro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.4 |
 | [`paineis/nitido.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.4 |
 | [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.5 |
-| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
+| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.1 |
 
 ---
 
@@ -1815,11 +1815,15 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
 
+### 1.23.15 — 2026-12-16
+
+**Cockpit nas telas médias: grade única de quatro colunas.** (1.23.15 é a versão da pasta; `operacional.html` 1.1.1.) A versão anterior subia o painel Vendedores só até a faixa dos indicadores, onde cabiam apenas dois vendedores. Agora indicadores e listas formam uma grade só: **Vendedores** ocupa a coluna da direita, do alto dos indicadores até a primeira linha das listas (cabem vários vendedores); **Por tipo** e **Caixas** descem até o fim da tela; **Conversões em nota fiscal** fica na coluna do meio (em vez de ocupar a largura toda, com espaço vazio); *Produtos mais vendidos* e *Formas de pagamento* ficam acima dela. A lista de vendas segue à esquerda. O script passou a só juntar os dois blocos e marcar as telas médias; nada é movido de lugar.
+
 ### 1.23.14 — 2026-12-16
 
 **Cockpit nas telas médias e ajustes dos painéis.** (1.23.14 é a versão da pasta; `operacional.html` 1.1.0, `administrativo.html` 1.7.5, `relevo.html` e `relevo-escuro.html` 1.4.3, `comando.html`, `vidro.html` e `nitido.html` 1.4.4 e `base.css` 1.14.6.)
 
-- **Vendedores sobe para a faixa dos indicadores** (de 1000 a 1359 px, e até 1591 px com o painel lateral): um script move o painel para ao lado do total do dia e o devolve à grade fora dessas larguras. *Ticket médio*, *Itens vendidos*, *Maior venda* e *Média por hora* ocupam uma linha cada, sem espaço vazio (a altura da faixa vem dos indicadores; a lista de vendedores rola por dentro), e a grade abaixo fica com Produtos mais vendidos, Por tipo, Formas de pagamento, Caixas e Conversões (esta, em largura dupla); as colunas da direita passam a ter de 250 a 320 px, para os nomes não serem cortados. Em telas baixas (até 800 px), o pico de vendas do cartão do total sai, para a faixa não crescer.
+- **Vendedores sobe para junto dos indicadores** (de 1000 a 1359 px, e até 1591 px com o painel lateral; o arranjo final está em 1.23.15). *Ticket médio*, *Itens vendidos*, *Maior venda* e *Média por hora* ocupam uma linha cada, sem espaço vazio (a altura da faixa vem dos indicadores; a lista de vendedores rola por dentro), e a grade abaixo fica com Produtos mais vendidos, Por tipo, Formas de pagamento, Caixas e Conversões (esta, em largura dupla); as colunas da direita passam a ter de 250 a 320 px, para os nomes não serem cortados. Em telas baixas (até 800 px), o pico de vendas do cartão do total sai, para a faixa não crescer.
 - **Dica nos gráficos do Total vendido:** ao passar o mouse na barra de tipos de documento e nas barras por hora (e no minigráfico do resumo do dia, no painel lateral), uma dica estilizada mostra o nome, o valor, a quantidade de vendas e a participação no total (antes só havia a dica nativa do navegador, com pouca informação).
 - **Painel lateral:** o botão *Tema* abria o menu e o fechava no mesmo clique (o clique original chegava ao fechamento de menus); agora o clique é repassado depois do original. A dica do dock deixa de aparecer, fora de lugar, ao clicar em Minimizar/Restaurar com o mouse (só aparece por foco de teclado ou ao passar o mouse).
 - **Administrativo (1181 a 1359 px):** três colunas, com Vendas por hora, Caixas e Vendedores na linha de cima (a altura do gráfico cai de 200 para 168 px) e a coluna de apoio (Por tipo, Conversões e Formas de pagamento) com a altura de duas linhas. Antes, o card Caixas se sobrepunha a Formas de pagamento, que ficava reduzido a uma tira.

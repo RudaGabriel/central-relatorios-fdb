@@ -291,11 +291,12 @@ test("painel Cockpit operacional: navegação em dock ou painel lateral, ações
 
 test("painel Cockpit operacional: Vendedores sobe para a faixa dos indicadores nas telas médias, dica nos gráficos do Total e botão Tema do painel lateral", () => {
     const op = fs.readFileSync(path.join(RAIZ_PROJETO, "paineis", "operacional.html"), "utf8");
-    // Telas médias: o script marca html.cx-medio e leva o painel Vendedores para a faixa dos indicadores (e o devolve fora delas).
-    assert.match(op, /className="faixa"/, "faixa dos indicadores");
-    assert.match(op, /html\.classList\.toggle\("cx-medio",medio\)/, "marca as telas médias");
-    assert.match(op, /html\.cx-medio \.faixa \.cx-vend\{[^}]*contain:size/, "a altura da faixa vem dos indicadores");
-    assert.match(op, /html\.cx-medio \.grade\{[^}]*grid-template-areas:"tab prod tipos" "tab pag cx" "tab conv conv"/, "grade sem o painel Vendedores");
+    // Telas médias: o script marca html.cx-medio e junta indicadores e grade numa grade só; Vendedores ocupa a coluna da direita
+    // (do alto dos indicadores até a primeira linha das listas), Por tipo e Caixas descem até o fim e Conversões fica na coluna do meio.
+    assert.match(op, /className="area"/, "grade única das telas médias");
+    assert.match(op, /html\.classList\.toggle\("cx-medio"/, "marca as telas médias");
+    assert.match(op, /html\.cx-medio \.area\{[^}]*grid-template-areas:"k1 k2 k3 vend" "k1 k4 k5 vend" "tab tab prod vend" "tab tab pag tipos" "tab tab conv cx"/, "Vendedores na coluna da direita, do alto até a primeira linha das listas");
+    assert.match(op, /html\.cx-medio #kpis,html\.cx-medio \.grade\{display:contents\}/, "indicadores e grade viram células da grade única");
     // Os gráficos do Total (barra de tipos e barras por hora) trazem os valores na dica, sem o title nativo.
     assert.match(op, /data-dica2=/, "dados da dica dos gráficos do Total");
     assert.ok(!op.includes("title=\"'+esc(h)+'h") && !op.includes("title=\"'+esc(n)+'\""), "sem title nativo nos gráficos do Total e do resumo do dia");

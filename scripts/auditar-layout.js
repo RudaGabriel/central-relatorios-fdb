@@ -84,7 +84,7 @@ function medir(cfg) {
     const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
     // clip: o ancestral rolável/oculto mais próximo
     let anc = e.parentElement, clip = null;
-    while (anc && anc !== document.body) { const o = getComputedStyle(anc); if (/(hidden|auto|scroll|clip)/.test(o.overflowX)) { clip = anc; break; } anc = anc.parentElement; }
+    while (anc && anc !== document.body) { const o = getComputedStyle(anc); if (o.display !== "contents" && /(hidden|auto|scroll|clip)/.test(o.overflowX)) { clip = anc; break; } anc = anc.parentElement; }   // display:contents não tem caixa e não corta nada
     if (clip && e !== raiz && getComputedStyle(clip).textOverflow !== "ellipsis" && !cfg.ignorar.some(q => clip.matches(q) || e.matches(q))) {
       const c = clip.getBoundingClientRect(), pad = 1.5;
       if (/(hidden|clip)/.test(getComputedStyle(clip).overflowX) && !/(auto|scroll)/.test(getComputedStyle(clip).overflowX) && (r.right > c.right + pad || r.left < c.left - pad) && !e.closest("[data-aceita-corte]"))

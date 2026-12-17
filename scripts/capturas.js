@@ -531,14 +531,14 @@ async function principal() {
                 return await capturaEstavel(pagina, "painel-operacional-recolhido.png", avisos);
             } finally { await contexto.close(); }
         });
-        await capturar("painel-operacional-medio.png", "Painel \"Cockpit operacional\" em tela média (1280 px): Vendedores sobe para a faixa dos indicadores e a dica do gráfico do Total aparece ao passar o mouse", async () => {
+        await capturar("painel-operacional-medio.png", "Painel \"Cockpit operacional\" em tela média (1280 px): Vendedores na coluna da direita, do alto dos indicadores até a primeira linha das listas, e a dica do gráfico do Total ao passar o mouse", async () => {
             const contexto = await navegador.newContext({ viewport: { width: 1280, height: 863 }, deviceScaleFactor: 1.5, locale: "pt-BR" });
             try {
                 await contexto.addInitScript(() => { try { localStorage.setItem("fdb_oper_nav", "dock"); localStorage.setItem("fdb_oper_modo", "claro"); } catch (e) { /* sem armazenamento */ } });
                 const pagina = await novaPagina(contexto);
                 await pagina.goto(srv.base + "/painel/operacional/", { waitUntil: "load" });
                 await pagina.waitForSelector("#feed [data-id]");
-                await pagina.waitForSelector(".faixa .cx-vend");
+                await pagina.waitForSelector(".area .cx-vend");
                 await aguardarAnimacoes(pagina);
                 const barra = pagina.locator(".kp1 .spk i").nth(2);
                 const caixa = await barra.boundingBox();

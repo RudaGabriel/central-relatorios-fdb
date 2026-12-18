@@ -141,7 +141,8 @@ function verificarEmoji(arquivos) {
 
 // Arquivos e pastas que o próprio sistema cria na pasta de instalação (todos no .gitignore).
 const CRIADOS_PELO_SISTEMA = ["config.json", "relatorio.log", "hora-fixada-cache.json", "preferencias-aparelhos.json",
-    "favicon.png", "logo-painel.png", "pin-segredo.key", "fotos-vendedores/", "autoteste-estado.json", "grupos-descoberta.json"];
+    "favicon.png", "logo-painel.png", "pin-segredo.key", "fotos-vendedores/", "autoteste-estado.json", "grupos-descoberta.json",
+    "atualizacao-estado.json", "atualizacao/"];
 
 function verificarCriadosPeloSistema(arquivos) {
     for (const alvo of CRIADOS_PELO_SISTEMA) {

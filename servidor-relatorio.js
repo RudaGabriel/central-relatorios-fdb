@@ -5,13 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.42.0
+ * @version 2.43.0
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.42.0 - 2026-12-17 - Desempenho: a compressão gzip das respostas deixou de parar o servidor (assíncrona, com as últimas respostas em memória); abrir um painel não lê mais os 22 scripts do disco a cada vez; teto de caminhos por aparelho.
+ *   2.43.0 - 2026-12-17 - Atualização automática: procura uma versão nova no GitHub (padrão: uma vez por dia), botão "Procurar agora" e instalação silenciosa na mesma pasta, com cópia de segurança.
  */
 
 
@@ -19,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.42.0";
+const SERVER_VERSION = "2.43.0";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -5383,6 +5383,8 @@ var _buscaComum = function() {
                 "   analisar: function(v){ return _dgAnalisar(v); }, contar: function(){ return _dgContar(); }, resumo: function(){ return _dgResumo(); },\n" +
                 "   tip: function(a){ return _dgTip(a); }, textoItem: function(i){ return _dgTextoItem(i); }, svg: function(n){ return _dgSvg(n); },\n" +
                 "   fmtPct: function(n){ return _dgFmtPct(n); }, editor: function(r, l, o){ return _dgEditor(r, l, o); } } : null,\n" +
+                // v2.43.0: editor da atualização automática (janela de Configurações dos painéis).
+                " atualizacao: (typeof _atuEditor === \"function\") ? { editor: function(r, o){ return _atuEditor(r, o); } } : null,\n" +
                 " autoteste: (typeof executarAutoTesteCliente === \"function\") ? { tela: function(){ return executarAutoTesteCliente(); }, chaveVisto: LS_AUTOTESTE_VISTO } : null };\n})();";
         }
         _buscaCache = { mt: mt, js: js };
@@ -5701,6 +5703,58 @@ var _origemSuspeita = function(req, rota) {
     return false;
 };
 
+// ── Atualização automática (v2.43.0; módulo atualizador.js) ──────────────────────────────────────────────────────
+// Procura no GitHub, em intervalo configurável (padrão: uma vez por dia) ou sob pedido ("Procurar agora"), uma versão nova do sistema e,
+// por padrão, instala em silêncio: substitui os arquivos desta pasta (com cópia de segurança e desfazer em caso de falha) e reinicia o servidor
+// (o tray o inicia de novo). Nunca mexe no banco, no config.json, nos logs, nos ícones, nas fotos nem na chave do PIN.
+var _atu = null;
+try { _atu = require("./atualizador.js"); } catch (_eAtu) { _atu = null; }
+var _atuDesenvolvimento = function() { try { return fs.existsSync(path.join(__dirname, ".git")); } catch (_) { return false; } };
+var _atuConfig = function() { return _atu ? _atu.normalizarConfig(_config.atualizacao) : null; };
+var _atuEstadoPublico = function() {
+    var e = _atu.lerEstado(__dirname), c = _atuConfig();
+    return {
+        ok: true, config: c, intervalos: _atu.INTERVALOS_HORAS, ocupado: _atu.emAndamento(), desenvolvimento: _atuDesenvolvimento(),
+        atual: { servidor: SERVER_VERSION, gerador: _versaoGerador().replace(/^v/, "") },
+        estado: { ultimaVerificacao: e.ultimaVerificacao || "", resultado: e.resultado || "", erro: e.erro || "", encontrado: e.encontrado || null,
+                  ultimaInstalacao: e.ultimaInstalacao || "", versaoInstalada: e.versaoInstalada || null, avisos: Array.isArray(e.avisos) ? e.avisos : [] }
+    };
+};
+var _atuReiniciar = function(r) {
+    var v = r && r.encontrado ? ("servidor v" + (r.encontrado.servidor || "?") + ", gerador v" + (r.encontrado.gerador || "?")) : "nova versão";
+    try { broadcastSSE({ type: "aviso", msg: "Sistema atualizado (" + v + "). O servidor reinicia em instantes e a tela recarrega automaticamente.", segundos: 10 }); } catch (_) {}
+    setTimeout(function() { _encerrarServidor("atualização instalada (" + v + ")", 0, true); }, 1500);
+};
+var _atuExecutar = function(instalar, origem, cb) {
+    if (!_atu) { cb({ resultado: "erro", mensagem: "O atualizador (atualizador.js) não está nesta pasta." }); return; }
+    if (instalar && _atuDesenvolvimento()) {
+        logTs("Atualização: esta pasta é uma cópia de desenvolvimento (.git); só a procura foi feita, nada foi instalado.", "ATUALIZACAO");
+        instalar = false;
+    }
+    logTs("Atualização (" + origem + "): " + (instalar ? "procurando e instalando" : "procurando") + "...", "ATUALIZACAO");
+    _atu.verificar({ dir: __dirname, instalar: instalar }).then(function(r) {
+        if (r.resultado === "atualizado") logTs("Atualização instalada: servidor v" + (r.encontrado && r.encontrado.servidor || "?") + ", gerador v" + (r.encontrado && r.encontrado.gerador || "?") +
+            " (" + (r.instalacao && r.instalacao.trocados) + " arquivo(s); cópia em atualizacao/" + path.basename(r.instalacao && r.instalacao.pasta || "") + ").", "ATUALIZACAO");
+        else if (r.resultado === "disponivel") logTs("Atualização disponível: servidor v" + (r.encontrado && r.encontrado.servidor || "?") + ", gerador v" + (r.encontrado && r.encontrado.gerador || "?") + ".", "ATUALIZACAO");
+        else if (r.resultado === "erro") logTs("Atualização: falha — " + _textoSeguroLog(r.mensagem, 300), "ATUALIZACAO");
+        else logTs("Atualização: " + (r.resultado === "em-dia" ? "o sistema já está na versão mais recente." : r.resultado), "ATUALIZACAO");
+        cb(r);
+    }, function(e) { cb({ resultado: "erro", mensagem: String(e && e.message || e).slice(0, 300) }); });
+};
+// Verificação agendada: a cada 15 min confere se o intervalo configurado já passou desde a última procura.
+(function() {
+    if (!_atu || process.env.FDB_ATU_AGENDADOR === "0") return;
+    var tick = function() {
+        try {
+            var c = _atuConfig();
+            if (!c.ativa || _encerrando || _atu.emAndamento() || !_atu.vencida(_atu.lerEstado(__dirname), c)) return;
+            _atuExecutar(c.automatica, "agendada", function(r) { if (r.reiniciar) _atuReiniciar(r); });
+        } catch (_) { /* a procura nunca derruba o servidor */ }
+    };
+    var t1 = setTimeout(tick, 3 * 60 * 1000), t2 = setInterval(tick, 15 * 60 * 1000);
+    if (t1.unref) t1.unref(); if (t2.unref) t2.unref();
+})();
+
 var server=http.createServer(function(req,res){
     _comprimirResposta(req, res);
     // Cabeçalhos de proteção em toda resposta (não sobrescrevem os que a rota definir depois).
@@ -5827,6 +5881,36 @@ var server=http.createServer(function(req,res){
             _corr.length ? {correcoes: _corr} : {});
         res.writeHead(200,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-cache,no-store"});
         res.end(JSON.stringify(_statusPayload));return;
+    }
+
+    // /api/atualizacao[/config|/verificar|/instalar] — atualização automática (só no computador do servidor).
+    if (rota === "/api/atualizacao" || rota.indexOf("/api/atualizacao/") === 0) {
+        if (!_ehComputadorServidor(req)) { sendJson({ok:false, erro:"A atualização automática só pode ser usada no computador do servidor."}, 403); return; }
+        if (!_atu) { sendJson({ok:false, erro:"O atualizador (atualizador.js) não está nesta pasta."}, 503); return; }
+        var _subAtu = rota.slice("/api/atualizacao".length);
+        if (_subAtu === "" && req.method === "GET") { sendJson(_atuEstadoPublico()); return; }
+        if (req.method !== "POST" || (_subAtu !== "/config" && _subAtu !== "/verificar" && _subAtu !== "/instalar")) { sendJson({ok:false, erro:"Rota ou método não permitido."}, 405); return; }
+        lerBodySeguro(req, function(errAtu, corpoAtu) {
+            if (errAtu) { sendJson({ok:false, erro:errAtu.message}, 413); return; }
+            var pAtu = {}; try { pAtu = JSON.parse(corpoAtu || "{}") || {}; } catch(_) { sendJson({ok:false, erro:"Pedido inválido."}, 400); return; }
+            if (_subAtu === "/config") {
+                var antesAtu = _atuConfig(), novaAtu = _atu.normalizarConfig(Object.assign({}, antesAtu, pAtu));
+                if (pAtu.intervaloHoras !== undefined && _atu.INTERVALOS_HORAS.indexOf(Number(pAtu.intervaloHoras)) < 0) { sendJson({ok:false, erro:"Intervalo inválido. Use: " + _atu.INTERVALOS_HORAS.join(", ") + " horas."}, 400); return; }
+                updateConfigKey("atualizacao", novaAtu);
+                _config.atualizacao = novaAtu;
+                logTs("Atualização automática: " + (novaAtu.ativa ? "ligada, a cada " + novaAtu.intervaloHoras + " h, " + (novaAtu.automatica ? "instalando automaticamente" : "só avisando") : "desligada") + ".", "ATUALIZACAO");
+                sendJson(_atuEstadoPublico()); return;
+            }
+            if (_atu.emAndamento()) { sendJson({ok:false, erro:"Já existe uma procura em andamento. Aguarde um instante."}, 409); return; }
+            // "Procurar agora" instala automaticamente só quando a procura automática e a instalação automática estão ligadas; com a procura desligada, apenas procura.
+            var cfgAtu = _atuConfig(), instalarAtu = _subAtu === "/instalar" || (cfgAtu.ativa === true && cfgAtu.automatica === true);
+            _atuExecutar(instalarAtu, "pedido pela tela", function(r) {
+                var corpo = _atuEstadoPublico(); corpo.resultado = r.resultado; corpo.mensagem = r.mensagem || ""; corpo.reiniciando = !!r.reiniciar;
+                sendJson(corpo);
+                if (r.reiniciar) _atuReiniciar(r);
+            });
+        });
+        return;
     }
 
     // /api/restart

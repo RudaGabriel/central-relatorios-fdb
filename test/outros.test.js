@@ -16,7 +16,8 @@ test("padrão de fábrica: arquivos criados pelo sistema fora do repositório e 
     // IP, senha do Firebird) e nunca vêm no repositório. Assim, copiar uma versão nova por cima
     // da pasta não apaga as configurações da loja.
     const criados = ["config.json", "relatorio.log", "hora-fixada-cache.json", "preferencias-aparelhos.json",
-        "favicon.png", "logo-painel.png", "pin-segredo.key", "fotos-vendedores/", "autoteste-estado.json", "grupos-descoberta.json"];
+        "favicon.png", "logo-painel.png", "pin-segredo.key", "fotos-vendedores/", "autoteste-estado.json", "grupos-descoberta.json",
+        "atualizacao-estado.json", "atualizacao/"];
     const ignorados = fs.readFileSync(path.join(RAIZ_PROJETO, ".gitignore"), "utf8").split(/\r?\n/).map(l => l.trim());
     for (const f of criados) assert.ok(ignorados.includes(f), f + " deveria estar no .gitignore");
     const g = spawnSync("git", ["ls-files", "--", ...criados.map(f => f.replace(/\/$/, ""))], { cwd: RAIZ_PROJETO, encoding: "utf8", timeout: 15000 });

@@ -26,7 +26,7 @@ Versões em uso hoje:
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
 | [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.6.0 |
 | [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.1.0 |
-| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (23 arquivos; `20-descontos-analise.js` em 1.4.0, `55-renderizacao.js` em 1.2.0, `60-paineis-e-hud.js` em 1.1.0, `90-qr-code.js` em 1.1.0, `92-configuracoes.js` em 1.3.0, os demais em 1.0.0) | 1.0.0 |
+| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (23 arquivos; `20-descontos-analise.js` em 1.4.0, `55-renderizacao.js` em 1.2.0, `60-paineis-e-hud.js` em 1.1.0, `90-qr-code.js` em 1.1.0, `45-busca-filtros.js` em 1.1.0, `70-ajuda-e-importacao.js` em 1.1.0, `92-configuracoes.js` em 1.3.0, os demais em 1.0.0) | 1.0.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.1 |
 | [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.13.0 |
@@ -1791,6 +1791,10 @@ Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cad
 - `estilo.css`: todo o CSS do relatório (temas, tabelas, janelas, impressão e celular).
 - `pagina.html`: o HTML fixo (cabeçalho, barras, tabelas e janelas), com marcadores `{{NOME}}` que o gerador preenche.
 - `script/`: o script do navegador, em módulos por assunto `NN-nome.js` (juntados em ordem de nome), com marcadores `__GERADOR_NOME__`.
+
+### 1.11.0 — 2026-12-18
+
+**"Cartão" na busca vale para Crédito e Débito.** `script/45-busca-filtros.js` (1.1.0) e `script/70-ajuda-e-importacao.js` (1.1.0): o termo `cartao` (também `cartão`, `cartoes`, `cartões`, `cartao credito`, `cartao debito`, `pag:cartao`, dentro de `A|B`, de colchetes e de frase) passa a casar as vendas pagas em **Crédito ou Débito**: sem o `-` inclui, com o `-` (ou `[cartao]`) exclui. Antes o termo só achava o texto "cartao" em algum campo (por exemplo, um item), porque o nome da forma de pagamento chega sem a palavra "cartão". O sentido antigo continua valendo (o apelido só acrescenta vendas, nada some), "CREDIARIO" não é confundido com "CREDITO" e a lista de ajuda (Coringas, no clássico e nos painéis) ganha a linha do `cartao`. Teste novo em `test/busca.test.js`.
 
 ### 1.10.0 — 2026-12-17
 

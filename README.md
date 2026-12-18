@@ -87,6 +87,10 @@ Ela roda em segundo plano no Windows, com ícone na bandeja: inicia com o comput
 |---|
 | <img src="docs/capturas/descontos-grupos.png" alt="Janela Editar configurações com o campo Grupo de produtos como lista de escolha e o desconto máximo de cada grupo" width="520"> |
 
+| Busca "cartao": só as vendas pagas em Crédito ou Débito |
+|---|
+| <img src="docs/capturas/busca-cartao.png" alt="Relatório clássico com a palavra cartao na busca: a lista mostra só as vendas pagas em crédito ou débito, com o total delas no cabeçalho da lista" width="100%"> |
+
 | Atualização automática: intervalo da procura, instalação automática e botões Procurar agora e Instalar agora |
 |---|
 | <img src="docs/capturas/atualizacao.png" alt="Janela Editar configurações na seção Atualização automática, com o intervalo da procura, a instalação automática, a versão instalada, o aviso de versão nova e os botões Procurar agora e Instalar agora" width="520"> |

@@ -5,13 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.43.0
+ * @version 2.44.0
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.43.0 - 2026-12-17 - Atualização automática: procura uma versão nova no GitHub (padrão: uma vez por dia), botão "Procurar agora" e instalação silenciosa na mesma pasta, com cópia de segurança.
+ *   2.44.0 - 2026-12-18 - Quando mais de um arquivo de banco abre, vale o de atividade mais recente (data da última venda), medida só com SELECT; rota /api/fdb-atividade.
  */
 
 
@@ -19,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.43.0";
+const SERVER_VERSION = "2.44.0";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -1634,7 +1634,7 @@ var aguardarFDB = function(onPronto) {
 
     var _tryLocal = function(onLocalDone) {
         var _local = detectFdbLocal();
-        if (!_local || FDB_HOST === "127.0.0.1") {
+        if (_escolhaBancoAplicada || !_local || FDB_HOST === "127.0.0.1") {   // com a escolha pela atividade feita, vale o banco escolhido
             onLocalDone(false);
             return;
         }
@@ -1655,7 +1655,7 @@ var aguardarFDB = function(onPronto) {
         });
     };
 
-    _tryLocal(function(localOk) {
+    _escolherBancoNoInicio(function() { _tryLocal(function(localOk) {
         if (localOk) { onPronto(true); return; }
 
         testarFdb(FDB_HOST, FDB_PATH, function(okImediato, erroImediato) {
@@ -1675,7 +1675,7 @@ var aguardarFDB = function(onPronto) {
                 });
             }
         });
-    });
+    }); });
 };
 var detectSubnet=function(){
     var ifaces=os.networkInterfaces();
@@ -1753,6 +1753,139 @@ var testarFdb=function(host,dbPath,cb){
         try { db.detach(); } catch(_) {}
         cb(true,null);
     });
+};
+
+// ── Escolha do banco pela atividade mais recente (v2.44.0; módulo escolher-banco.js) ──────────────────────────────
+// Quando mais de um arquivo de banco abre (o em uso e cópias paradas: restos de migração, cópias de segurança, uma instalação
+// antiga), o primeiro que existe nem sempre é o que o PDV usa: a cópia parada abre, tem as mesmas tabelas e responde, mas com
+// dados velhos, sem nenhum erro. Aqui vale o de atividade mais recente (data mais nova de venda ou movimentação), medida só com
+// SELECT, pela mesma conexão somente leitura do restante do sistema. Sem como medir (frescor 0), vale o de sempre: o primeiro que abre.
+// Ajustes opcionais no config.json: colunaFrescor ("TABELA.COLUNA") e toleranciaFrescorDias (padrão 2).
+var _escBanco = null;
+try { _escBanco = require("./escolher-banco.js"); } catch (_eEsc) { _escBanco = null; }
+var _toleranciaFrescorMs = function() {
+    var bruto = cfg.toleranciaFrescorDias, d = (bruto === undefined || bruto === null || bruto === "") ? NaN : Number(bruto);
+    return (isFinite(d) && d >= 0 && d <= 365) ? d * 86400000 : (_escBanco ? _escBanco.TOLERANCIA_FRESCOR_MS : 172800000);
+};
+// Abre o banco só para leitura, confere que responde e mede a atividade mais recente. Nunca lança: sempre resolve.
+var _validarBancoFrescor = function(host, dbPath) {
+    return new Promise(function(resolve) {
+        if (!Firebird || !_escBanco) { resolve({ ok: false, motivo: "node-firebird nao disponivel" }); return; }
+        var opts = { host: host, port: FIREBIRD_PORT, database: dbPath, user: USER, password: PASS, role: null, charset: FB_CHARSET };
+        var respondeu = false;
+        var tAttach = setTimeout(function() { if (respondeu) return; respondeu = true; resolve({ ok: false, motivo: "Timeout 5s", inacessivel: true }); }, 5000);
+        try {
+            Firebird.attach(opts, function(err, db) {
+                if (respondeu) { if (!err && db) { try { db.detach(); } catch (_) {} } return; }   // o prazo já respondeu: só fecha a conexão
+                clearTimeout(tAttach);
+                if (err) {
+                    respondeu = true;
+                    var msg = String(err.message || err);
+                    resolve({ ok: false, motivo: msg.slice(0, 200), auth: /password|user name|login|authenticat|senha/i.test(msg),
+                              inacessivel: /ECONNREFUSED|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|ENOTFOUND|EAI_AGAIN|ECONNRESET/i.test(msg) });
+                    return;
+                }
+                var consultar = function(sql) {
+                    return new Promise(function(res, rej) { db.query(sql, [], function(e, linhas) { if (e) rej(e); else res(linhas || []); }); });
+                };
+                var fechar = function(r) { respondeu = true; try { db.detach(); } catch (_) {} resolve(r); };
+                _escBanco.lerFrescor(consultar, { colunaFrescor: cfg.colunaFrescor }).then(
+                    function(r) { fechar({ ok: true, frescor: r.frescor, coluna: r.coluna }); },
+                    function() { fechar({ ok: true, frescor: 0, coluna: "" }); });
+            });
+        } catch (e) {
+            if (!respondeu) { respondeu = true; clearTimeout(tAttach); resolve({ ok: false, motivo: String(e && e.message || e).slice(0, 200) }); }
+        }
+    });
+};
+// Bancos candidatos, na ordem de preferência: o escolhido pelo usuário (config.json) e os arquivos existentes nos locais conhecidos.
+var _combosDeBanco = function() {
+    var lista = [], vistos = {};
+    var add = function(host, caminho, origem) {
+        host = String(host || "").trim(); caminho = String(caminho || "").trim();
+        if (!host || !caminho) return;
+        var k = host.toLowerCase() + "|" + caminho.toLowerCase();
+        if (vistos[k]) return;
+        vistos[k] = true;
+        lista.push({ host: host, caminho: caminho, origem: origem });
+    };
+    var caminhoCfg = (cfg.fdbPath && String(cfg.fdbPath).trim()) ? String(cfg.fdbPath).trim() : "";
+    if (caminhoCfg) add((cfg.fbHost && String(cfg.fbHost).trim()) ? String(cfg.fbHost).trim() : "127.0.0.1", caminhoCfg, "config");
+    _fdbExistentes().forEach(function(c) { add("127.0.0.1", c, "local"); });
+    return lista;
+};
+var _escolhaBancoFeita = false, _escolhaBancoAplicada = false;
+// Antes da primeira conexão: com mais de um banco candidato, escolhe o de atividade mais recente. Com um só (o caso de quase todas as
+// lojas), nada muda e nada é aberto a mais. Qualquer falha mantém o banco de sempre. O argumento --fdb (escolha explícita) nunca é trocado.
+var _escolherBancoNoInicio = function(cb) {
+    var seguir = function() { try { cb(); } catch (_) {} };
+    if (!_escBanco || !Firebird || fdbArg || _escolhaBancoFeita) { seguir(); return; }
+    _escolhaBancoFeita = true;
+    var combos = [];
+    try { combos = _combosDeBanco(); } catch (_e) { combos = []; }
+    if (combos.length < 2) { seguir(); return; }
+    logTs("Há " + combos.length + " arquivos de banco candidatos: conferindo qual tem a atividade mais recente...", "BANCO");
+    _escolhaBancoAplicada = true;
+    _escBanco.melhorQueAbre(combos, _validarBancoFrescor, {
+        prazoMs: 45000, extraMs: 30000, toleranciaMs: _toleranciaFrescorMs(), log: function(m) { logTs(m, "BANCO"); }
+    }).then(function(r) {
+        (r.falhas || []).forEach(function(f) { logTs("Banco " + f.host + ":" + f.caminho + " não abriu" + (f.motivo ? " (" + String(f.motivo).slice(0, 120) + ")" : "") + ".", "BANCO"); });
+        if (r.combo && (String(r.combo.host).toLowerCase() !== String(FDB_HOST).toLowerCase() || String(r.combo.caminho).toLowerCase() !== String(FDB_PATH).toLowerCase())) {
+            logTs("Banco escolhido pela atividade mais recente: " + r.combo.host + ":" + r.combo.caminho + " (em vez de " + FDB_HOST + ":" + FDB_PATH + ").", "BANCO");
+            FDB_HOST = r.combo.host; FDB_PATH = r.combo.caminho; FDB = FDB_HOST + ":" + FDB_PATH;
+        }
+        seguir();
+    }, function(e) {
+        logTs("AVISO: não foi possível comparar os bancos (" + String(e && e.message || e).slice(0, 120) + "); vale o banco de sempre.", "BANCO");
+        seguir();
+    });
+};
+
+// Atividade mais recente de cada banco conhecido (o em uso, o escolhido pelo usuário e os dos locais conhecidos), para a página de seleção do banco.
+// Guarda o resultado por 60 s (várias abas não repetem as consultas) e nunca passa de 30 s no total. Só leitura.
+var _atividadeBancosCache = { t: 0, dados: null, rodando: null, chave: "" };
+var _atividadeDosBancos = function(cb) {
+    if (!_escBanco || !Firebird) { cb({ ok: false, erro: "A comparação de bancos não está disponível nesta pasta." }); return; }
+    var chaveAtual = String(FDB_HOST).toLowerCase() + "|" + String(FDB_PATH).toLowerCase();   // trocar de banco invalida o resultado guardado
+    if (_atividadeBancosCache.dados && _atividadeBancosCache.chave === chaveAtual && Date.now() - _atividadeBancosCache.t < 60000) { cb(_atividadeBancosCache.dados); return; }
+    if (_atividadeBancosCache.rodando) { _atividadeBancosCache.rodando.push(cb); return; }
+    _atividadeBancosCache.rodando = [cb];
+    var combos = [], vistos = {};
+    var add = function(host, caminho) {
+        var k = String(host).toLowerCase() + "|" + String(caminho).toLowerCase();
+        if (!host || !caminho || vistos[k]) return;
+        vistos[k] = true; combos.push({ host: String(host), caminho: String(caminho) });
+    };
+    try { add(FDB_HOST, FDB_PATH); _combosDeBanco().forEach(function(c) { add(c.host, c.caminho); }); } catch (_) {}
+    combos = combos.slice(0, 8);
+    var limite = Date.now() + 30000, bancos = [], inacessiveis = {};
+    var proximo = function(i) {
+        if (i >= combos.length || Date.now() > limite) { terminar(); return; }
+        var c = combos[i];
+        if (inacessiveis[c.host]) { bancos.push({ host: c.host, caminho: c.caminho, aberto: false, frescor: 0, frescorTexto: "", coluna: "", motivo: "Servidor inacessível." }); proximo(i + 1); return; }
+        _validarBancoFrescor(c.host, c.caminho).then(function(r) {
+            if (r.inacessivel) inacessiveis[c.host] = true;
+            bancos.push({ host: c.host, caminho: c.caminho, aberto: !!r.ok, frescor: r.frescor || 0, frescorTexto: r.frescor ? _escBanco.dataCurta(r.frescor) : "", coluna: r.coluna || "", motivo: r.ok ? "" : String(r.motivo || "").slice(0, 120) });
+            proximo(i + 1);
+        });
+    };
+    var terminar = function() {
+        var tol = _toleranciaFrescorMs(), maior = 0, iMaior = -1, atualFrescor = 0;
+        bancos.forEach(function(b, i) {
+            if (b.frescor > maior) { maior = b.frescor; iMaior = i; }
+            if (String(b.host).toLowerCase() === String(FDB_HOST).toLowerCase() && String(b.caminho).toLowerCase() === String(FDB_PATH).toLowerCase()) atualFrescor = b.frescor;
+        });
+        bancos.forEach(function(b, i) { b.maisRecente = (i === iMaior); });
+        var aviso = "";
+        if (atualFrescor > 0 && maior - atualFrescor > tol && iMaior >= 0) {
+            aviso = "O banco em uso tem a última atividade em " + _escBanco.dataCurta(atualFrescor) + ", mas " + bancos[iMaior].host + ":" + bancos[iMaior].caminho + " tem dados mais recentes (" + _escBanco.dataCurta(maior) + ").";
+        }
+        var dados = { ok: true, atual: { host: FDB_HOST, caminho: FDB_PATH }, bancos: bancos, aviso: aviso };
+        _atividadeBancosCache.dados = dados; _atividadeBancosCache.t = Date.now(); _atividadeBancosCache.chave = String(dados.atual.host).toLowerCase() + "|" + String(dados.atual.caminho).toLowerCase();
+        var fila = _atividadeBancosCache.rodando || []; _atividadeBancosCache.rodando = null;
+        fila.forEach(function(f) { try { f(dados); } catch (_) {} });
+    };
+    proximo(0);
 };
 
 var encontrarIPFirebird=function(ips,cb){
@@ -4291,6 +4424,17 @@ var paginaEscolherFdb = function() {
         "li.addEventListener('click',function(){document.getElementById('fdbPath').value=c;});" +
         "ul.appendChild(li);" +
         "});" +
+        // Última atividade registrada em cada banco (para não escolher uma cópia parada); falha em silêncio.
+        "fetch('/api/fdb-atividade',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){" +
+        "if(!d||!d.ok)return;var lis=ul.querySelectorAll('li');" +
+        "for(var i=0;i<lis.length;i++){(function(li,c){" +
+        "(d.bancos||[]).forEach(function(b){" +
+        "if(String(b.caminho).toLowerCase()!==String(c).toLowerCase()||b.host!=='127.0.0.1')return;" +
+        "var s=document.createElement('small');s.style.cssText='display:block;color:#a1a1aa;font-size:12px';" +
+        "s.textContent=(b.aberto?(b.frescorTexto?'Última atividade em '+b.frescorTexto:'Sem data de atividade'):'Não abriu')+(b.maisRecente?' (mais recente)':'');" +
+        "li.appendChild(s);});})(lis[i],cands[i]);}" +
+        "if(d.aviso){var av=document.createElement('p');av.style.cssText='font-size:12px;color:#f59e0b;margin:8px 0 0';av.textContent=d.aviso;document.getElementById('candsBox').appendChild(av);}" +
+        "}).catch(function(){});" +
         // Botão Procurar — chama /api/abrir-picker-fdb que spawna OpenFileDialog nativo
         "document.getElementById('btnPicker').addEventListener('click',function(){" +
         "var btn=this;" +
@@ -6720,6 +6864,13 @@ var server=http.createServer(function(req,res){
     // Valida existência do arquivo, testa conexão, persiste e limpa cache.
     // Responde: { ok:true } | { ok:false, erro:"..." }
     // -----------------------------------------------------------------------
+    // /api/fdb-atividade GET — última atividade registrada em cada banco conhecido (só no computador do servidor; leitura).
+    if(rota==="/api/fdb-atividade" && req.method==="GET"){
+        if (!_ehComputadorServidor(req)) { sendJson({ok:false, erro:"A comparação de bancos só pode ser consultada no computador do servidor."}, 403); return; }
+        _atividadeDosBancos(function(r) { sendJson(r, r && r.ok ? 200 : 503); });
+        return;
+    }
+
     if(rota==="/api/salvar-fdb" && req.method==="POST"){
         // v2.19.0: o banco vale para todos — só o computador do servidor troca.
         if (!_ehComputadorServidor(req)) { sendJson({ok:false, erro:"O banco de dados só pode ser alterado no computador do servidor (onde está o servidor-relatorio.js)."}, 403); return; }

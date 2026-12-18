@@ -33,7 +33,7 @@ const portaLivre = () => new Promise((resolve, reject) => {
 function montarPasta(config, estado, raiz) {
     const origem = raiz || RAIZ_PROJETO;
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "relatorio-teste-"));
-    for (const f of ["servidor-relatorio.js", "gerar-relatorio-html.js", "atualizador.js"]) { if (fs.existsSync(path.join(origem, f))) fs.copyFileSync(path.join(origem, f), path.join(dir, f)); }
+    for (const f of ["servidor-relatorio.js", "gerar-relatorio-html.js", "atualizador.js", "escolher-banco.js"]) { if (fs.existsSync(path.join(origem, f))) fs.copyFileSync(path.join(origem, f), path.join(dir, f)); }
     for (const sub of ["paineis", "relatorio"]) {
         if (fs.existsSync(path.join(origem, sub))) fs.cpSync(path.join(origem, sub), path.join(dir, sub), { recursive: true });
     }

@@ -17,7 +17,7 @@
 //  5. encerra os servidores e apaga as pastas temporárias, mesmo que algo falhe.
 //
 // Imagens geradas (docs/capturas/): classico-pc, classico-celular, painel-pc, painel-celular, painel-operacional, painel-operacional-lateral, painel-operacional-grupos, painel-operacional-escuro, painel-operacional-recolhido, painel-operacional-medio, painel-operacional-lateral-escuro, painel-operacional-comandos,
-// busca-coringas, descontos-classico, descontos-painel, descontos-grupos, atualizacao, pin e banner. O ícone do banner é lido de docs/marca/icone.svg.
+// busca-coringas, busca-cartao, descontos-classico, descontos-painel, descontos-grupos, atualizacao, pin e banner. O ícone do banner é lido de docs/marca/icone.svg.
 // Os dados são fictícios (Loja Exemplo, VENDEDOR A a C, PRODUTO A...); nada vem de um banco real.
 // Os únicos arquivos gravados no projeto ficam em docs/capturas/. A captura do PIN só é feita
 // quando a máquina tem endereço IP de rede (o PIN vale apenas para acessos pela rede).
@@ -592,6 +592,21 @@ async function principal() {
                 const x = Math.max(0, Math.floor(caixa.x - MARGEM_AJUDA));
                 const largura = Math.min(TELA_PC.width - x, Math.ceil(caixa.width + 2 * MARGEM_AJUDA));
                 return await capturaEstavel(pagina, "busca-coringas.png", avisos, { x, y: 0, width: largura, height: TELA_PC.height });
+            } finally { await contexto.close(); }
+        });
+
+        // Busca "cartao": mostra as vendas pagas em Crédito ou Débito (recorte do alto da tela, com a lista já filtrada).
+        await capturar("busca-cartao.png", "Relatório clássico com a busca \"cartao\": só as vendas pagas em Crédito ou Débito (recorte do alto da tela)", async () => {
+            const contexto = await contextoPc();
+            try {
+                const pagina = await abrirClassico(contexto);
+                await pagina.fill("#q", "cartao");
+                await pagina.waitForFunction(() => {
+                    const linhas = [...document.querySelectorAll("tbody tr")].filter(l => l.offsetParent !== null);
+                    return linhas.length > 0 && linhas.every(l => /cr[eé]dito|d[eé]bito/i.test(l.textContent));
+                }, null, { timeout: 8000 });
+                await aguardarAnimacoes(pagina);
+                return await capturaEstavel(pagina, "busca-cartao.png", avisos, { x: 0, y: 0, width: TELA_PC.width, height: 600 });
             } finally { await contexto.close(); }
         });
 

@@ -1,6 +1,6 @@
 /* paineis/base.css — Central de Relatórios FDB · estrutura comum dos painéis de tela única.
-   @version 1.14.7
-     1.14.7 - 2026-12-17 - A coluna do total da lista e a dos produtos aceitam valores grandes (largura reservada pelo script).
+   @version 1.14.8
+     1.14.8 - 2026-12-17 - Estilo da seção "Atualização automática" das Configurações.
    Histórico completo das versões: CHANGELOG.md no repositório.
    Cores e relevo vêm de cada tema (variáveis --bg, --pn, --tx, --mu, --ln, --ac, --hv, --sel). */
 *{box-sizing:border-box;margin:0;padding:0}
@@ -447,6 +447,11 @@ select.edIn{cursor:pointer;padding-right:8px}
 .dgDet{border:1px solid var(--ln);border-radius:12px;padding:8px 12px;background:var(--bg)}.dgDet>summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--mu)}
 .dgDetTxt{margin:8px 0;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-word;font:12px/1.5 ui-monospace,Consolas,monospace;color:var(--tx)}
 .dgDetBarra{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.dgDetAviso{font-size:12px;color:var(--mu)}
+.atuEd{display:flex;flex-direction:column;gap:10px}.atuIntro{font-size:12px;line-height:1.5;color:var(--mu)}
+.atuLinha{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.4;cursor:pointer;color:var(--tx)}.atuLinha input{margin-top:2px;flex:none}
+.atuCampo{display:flex;flex-direction:column;gap:4px;max-width:320px}.atuRot{font-size:12px;font-weight:600;color:var(--mu)}
+.atuStatus{display:flex;flex-direction:column;gap:2px;padding:8px 12px;font-size:12.5px;line-height:1.5;color:var(--mu);border:1px solid var(--ln);border-radius:10px;background:var(--bg)}
+.atuBotoes{display:flex;gap:8px;flex-wrap:wrap}.atuMsg{min-height:18px;font-size:12.5px;line-height:1.4;color:var(--mu)}.atuMsg.atuErro{color:var(--dsc,#e11d48)}
 /* Cabeçalho entre 821 e 1180 px (tablet, celular deitado): Atualizar só com o ícone e a busca cede espaço, para a barra caber na tela. */
 @media (max-width:1180px){#btnAtualizar .lkTxt{display:none}}
 @media (min-width:821px) and (max-width:1100px){.top .busca{min-width:96px}}

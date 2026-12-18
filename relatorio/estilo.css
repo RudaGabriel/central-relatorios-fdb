@@ -1,6 +1,6 @@
 /* relatorio/estilo.css — Central de Relatórios FDB · estilo (CSS) do relatório clássico, lido pelo gerar-relatorio-html.js.
-   @version 1.5.0
-     1.5.0 - 2026-12-17 - Coluna do total da lista reserva a largura do maior valor (antes o total era cortado, sem aviso, a partir de R$ 100 mil).
+   @version 1.6.0
+     1.6.0 - 2026-12-17 - Estilo da seção "Atualização automática" das Configurações.
    Histórico completo das versões: CHANGELOG.md no repositório. Este cabeçalho não vai para a página. */
 
 :root {
@@ -809,6 +809,18 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
 .dgDetTxt { margin: 8px 0; max-height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 12px/1.5 'JetBrains Mono', monospace; color: var(--text); }
 .dgDetBarra { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .dgDetAviso { font-size: 12px; color: var(--text-muted); }
+/* Atualização automática (editor da janela de Configurações) */
+.atuEd { display: flex; flex-direction: column; gap: 10px; }
+.atuIntro { font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+.atuLinha { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.4; cursor: pointer; }
+.atuLinha input { margin-top: 2px; flex: none; }
+.atuCampo { display: flex; flex-direction: column; gap: 4px; max-width: 320px; }
+.atuRot { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.atuStatus { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; font-size: 12.5px; line-height: 1.5; color: var(--text-muted); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-app); }
+.atuBotoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.atuBotoes .btn { gap: 8px; }
+.atuMsg { min-height: 18px; font-size: 12.5px; line-height: 1.4; color: var(--text-muted); }
+.atuMsg.atuErro { color: var(--danger, #e55); }
 .tdItemQtd { color: var(--accent); font-weight: 700; margin-right: 6px; font-family: 'JetBrains Mono', monospace; }
 .itensMini .itensChips { max-height: 220px; overflow-y: auto; padding-right: 4px; scroll-behavior: smooth; }
 .itensMini.big { height: 100%; display: flex; flex-direction: column; overflow: hidden; }

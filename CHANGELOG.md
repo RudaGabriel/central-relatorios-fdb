@@ -7,7 +7,8 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.42.0 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.43.0 |
+| [`atualizador.js`](#atualizadorjs) | 1.0.0 |
 | [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.49.0 |
 | [`api.ps1`](#apips1) | 1.8.2 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.3 |
@@ -23,13 +24,13 @@ Versões em uso hoje:
 | [`gerar_relatorio_por_data.bat`](#gerar_relatorio_por_databat) | 1.5.1 |
 | [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.1 |
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
-| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.5.0 |
+| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.6.0 |
 | [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.1.0 |
-| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (22 arquivos; `20-descontos-analise.js` em 1.4.0, `55-renderizacao.js` em 1.2.0, `60-paineis-e-hud.js` em 1.1.0, `90-qr-code.js` em 1.1.0, `92-configuracoes.js` em 1.2.0, os demais em 1.0.0) | 1.0.0 |
+| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (23 arquivos; `20-descontos-analise.js` em 1.4.0, `55-renderizacao.js` em 1.2.0, `60-paineis-e-hud.js` em 1.1.0, `90-qr-code.js` em 1.1.0, `92-configuracoes.js` em 1.3.0, os demais em 1.0.0) | 1.0.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.1 |
-| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.12.0 |
-| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.7 |
+| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.13.0 |
+| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.8 |
 | [`paineis/comum.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
 | [`paineis/corpo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.1 |
 | [`paineis/relevo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.3 |
@@ -45,6 +46,14 @@ Versões em uso hoje:
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.43.0 — 2026-12-17
+
+- **Atualização automática.** O servidor passa a procurar no GitHub uma versão nova do sistema (padrão: uma vez por dia; opções de 1 hora, 6 horas, 12 horas, 1 dia, 3 dias e 7 dias) e, por padrão, a instala sem perguntar na própria pasta de uso e reinicia (a bandeja o inicia de novo). Primeira procura 3 minutos após ligar; depois, uma conferência a cada 15 minutos para ver se o intervalo configurado já passou. O trabalho em si fica no novo `atualizador.js`.
+- Rotas novas, só no computador do servidor (recusadas pelo Tailscale, por proxy e por origem externa): `GET /api/atualizacao` (situação), `POST /api/atualizacao/config` (valida o intervalo; grava em `config.json` → `atualizacao`), `POST /api/atualizacao/verificar` ("Procurar agora": instala se a procura e a instalação automáticas estiverem ligadas) e `POST /api/atualizacao/instalar`.
+- Pasta de desenvolvimento (com `.git`) nunca instala: só procura. Se o `atualizador.js` não existir na pasta, o servidor funciona normalmente e as rotas respondem 503.
+- Os trechos do editor (`relatorio/script/22-atualizacao.js`) são exportados aos painéis em `window.BUSCA.atualizacao`.
+- Testes novos em `test/atualizacao.test.js` (9) e `test/paineis.test.js` (1); a variável `FDB_ATU_AGENDADOR=0` desliga o agendador nos testes.
 
 ### 2.42.0 — 2026-12-17
 
@@ -539,6 +548,16 @@ Antes o servidor gravava o número cru do banco ("061449") e o gerador "61449" �
 
 - A marca de início passa a terminar com "Servidor vX.Y.Z | Gerador vX.Y.Z". Os dois arquivos são atualizados juntos com frequência, e uma combinação incompatível já causou sintomas confusos antes (o marcador "CANCELADA" aparecendo na coluna de hora quando só o servidor tinha sido trocado). Ver as duas versões lado a lado na abertura do log torna esse desencontro imediato de identificar.
 - A versão do gerador é lida do @version no cabeçalho do próprio arquivo (só os primeiros 600 caracteres). Leitura de arquivo em vez de require(): o gerador é um script executável que abre conexão com o banco ao ser carregado, não um módulo. Se o arquivo faltar ou não for legível, registra "ausente" em vez de impedir o boot.
+
+---
+
+## `atualizador.js`
+
+Atualização automática: procura no GitHub, baixa o pacote, confere e troca os arquivos da pasta de uso. Sem dependências; também roda em linha de comando (`node atualizador.js [--procurar]`).
+
+### 1.0.0 — 2026-12-17
+
+**Primeira versão.** Consulta só `api.github.com` e `codeload.github.com` (HTTPS; redirecionamentos só para o GitHub), com limites de tempo e de tamanho. Leitor de zip próprio (deflate e armazenado, soma de verificação de cada arquivo, proteção contra caminhos fora da pasta, limites de quantidade e de tamanho). Troca somente os arquivos do sistema (programas da raiz, `relatorio/` e `paineis/`) e nunca toca em `config.json`, `relatorio.log`, caches, ícones, fotos, chave do PIN nem no estado da própria atualização. Antes de instalar, confere os arquivos essenciais, a sintaxe (`node --check`) e se as bibliotecas do `package.json` não mudaram; guarda uma cópia em `atualizacao/copia-AAAAMMDD-HHMMSS` (as três últimas), repete a troca de arquivos em uso (Windows) e desfaz tudo se algo falhar. Remove os arquivos de `relatorio/` e `paineis/` que não existem mais no pacote. Commit só de documentação ou de testes marca a versão como vista sem reiniciar o servidor. Estado em `atualizacao-estado.json`.
 
 ---
 
@@ -1773,6 +1792,10 @@ Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cad
 - `pagina.html`: o HTML fixo (cabeçalho, barras, tabelas e janelas), com marcadores `{{NOME}}` que o gerador preenche.
 - `script/`: o script do navegador, em módulos por assunto `NN-nome.js` (juntados em ordem de nome), com marcadores `__GERADOR_NOME__`.
 
+### 1.10.0 — 2026-12-17
+
+**Atualização automática nas Configurações.** `script/22-atualizacao.js` (novo, 1.0.0, trecho comum com os painéis), `script/92-configuracoes.js` (1.3.0) e `estilo.css` (1.6.0): nova seção **Atualização automática** (só no computador do servidor) com ligar/desligar a procura, intervalo (padrão: 1 dia), instalar automaticamente, situação (versão instalada, última procura, versão encontrada) e os botões **Procurar agora** e **Instalar agora**; cada mudança é salva na hora.
+
 ### 1.9.0 — 2026-12-17
 
 **Valores grandes na lista do clássico.** `estilo.css` (1.5.0) e `script/55-renderizacao.js` (1.2.0): a coluna do total passa a ter a largura do maior valor da lista. Antes, a largura fixa de 108 px **cortava o total sem aviso** (sem reticências) a partir de R$ 100 mil por venda; um relatório de período passa disso com facilidade.
@@ -1825,6 +1848,10 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.24.0 — 2026-12-17
+
+**Atualização automática nas Configurações dos painéis.** (1.24.0 é a versão da pasta; `painel.js` 1.13.0 e `base.css` 1.14.8.) A janela **Editar configurações** ganha o campo **Atualização automática**, o mesmo editor do relatório clássico (só no computador do servidor), com o estilo `.atuEd` e derivados.
 
 ### 1.23.16 — 2026-12-17
 

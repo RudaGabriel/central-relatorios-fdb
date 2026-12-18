@@ -123,6 +123,29 @@ test("servidor: painéis usam a MESMA busca e os mesmos proibidos do relatório 
     } finally { srv.parar(); }
 });
 
+test("paineis: Atualização automática — editor compartilhado com o clássico, nas Configurações dos dois", async () => {
+    const ler = a => fs.readFileSync(path.join(RAIZ_PROJETO, "paineis", a), "utf8");
+    const js = ler("painel.js"), css = ler("base.css");
+    for (const trecho of ["ATU()", "window.BUSCA.atualizacao", "edAtuRaiz", "ATU().editor("]) assert.ok(js.includes(trecho), "painel.js deveria conter " + trecho);
+    const classes = [".atuEd", ".atuIntro", ".atuLinha", ".atuCampo", ".atuRot", ".atuStatus", ".atuBotoes", ".atuMsg"];
+    for (const c of classes) assert.ok(css.includes(c), "base.css deveria conter " + c);
+    const estiloClassico = fs.readFileSync(path.join(RAIZ_PROJETO, "relatorio", "estilo.css"), "utf8");
+    for (const c of classes) assert.ok(estiloClassico.includes(c), "estilo.css deveria conter " + c);
+    // O clássico traz a seção nas Configurações; o texto não pode citar o repositório nem outros projetos.
+    const html = gerar(montarPasta());
+    for (const texto of ['id="cfgAtualizacao"', 'id="cfgAtuRaiz"', "Procurar atualizações automaticamente", "Procurar a cada", "Procurar agora", "Instalar agora"]) assert.ok(html.includes(texto), "o clássico deveria ter: " + texto);
+    // Nos painéis, o editor chega por window.BUSCA.atualizacao (servidor 2.43.0 ou mais novo).
+    const srv = await iniciarServidor(montarPasta());
+    try {
+        const pagina = await (await fetch(srv.base + "/painel/relevo/")).text();
+        const bloco = [...pagina.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(x => x.includes("window.BUSCA = {"));
+        assert.ok(bloco, "busca embutida no painel");
+        assert.match(bloco, /atualizacao: \(typeof _atuEditor === "function"\)/, "editor exportado para os painéis");
+        assert.ok(bloco.includes("const _atuEditor = "), "o editor vai junto da busca");
+        assert.ok(!bloco.includes("${") && !/<\/script/i.test(bloco), "o trecho embutido não pode ter interpolação nem fechar o script");
+    } finally { srv.parar(); }
+});
+
 test("gerador: menu Tema com duas categorias — temas clássicos intactos e painéis de tela única", () => {
     const html = gerar(montarPasta({}, { nfce: [{ numero: "500", hora: "10:00:00", modelo: 65, total: 30 }], pagGer: [{ numero: "500", forma: "03 PIX", valor: 30 }] }));
     const cat = JSON.parse(fs.readFileSync(path.join(RAIZ_PROJETO, "paineis", "temas.json"), "utf8"));

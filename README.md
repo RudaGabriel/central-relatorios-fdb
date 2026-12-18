@@ -12,10 +12,10 @@
 </p>
 
 <p align="center">
-  <img alt="servidor: v2.42.0" src="https://img.shields.io/badge/servidor-v2.42.0-2563EB?style=flat">
+  <img alt="servidor: v2.43.0" src="https://img.shields.io/badge/servidor-v2.43.0-2563EB?style=flat">
   <img alt="gerador: v3.49.0" src="https://img.shields.io/badge/gerador-v3.49.0-2563EB?style=flat">
   <img alt="bandeja: v1.9.3" src="https://img.shields.io/badge/bandeja-v1.9.3-2563EB?style=flat">
-  <img alt="testes: 74 passando" src="https://img.shields.io/badge/testes-74%20passando-22C55E?style=flat">
+  <img alt="testes: 84 passando" src="https://img.shields.io/badge/testes-84%20passando-22C55E?style=flat">
   <img alt="plataforma: Windows 10 | 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4?style=flat">
   <img alt="banco: somente leitura" src="https://img.shields.io/badge/banco-somente%20leitura-DC2626?style=flat">
   <a href="LICENSE"><img alt="licença: proprietária" src="https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-6B7280?style=flat"></a>
@@ -37,6 +37,7 @@
   <img alt="Tailscale: acesso de qualquer lugar" src="https://img.shields.io/badge/Tailscale-acesso%20de%20qualquer%20lugar-242424?style=flat&logo=tailscale&logoColor=white">
   <img alt="node:test" src="https://img.shields.io/badge/node%3Atest-testes%20nativos-5FA04E?style=flat&logo=nodedotjs&logoColor=white">
   <img alt="Playwright: capturas" src="https://img.shields.io/badge/Playwright-capturas-2EAD33?style=flat">
+  <img alt="Atualização automática: GitHub" src="https://img.shields.io/badge/Atualiza%C3%A7%C3%A3o-autom%C3%A1tica%20pelo%20GitHub-181717?style=flat&logo=github&logoColor=white">
   <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub%20Actions-testes%20e%20lint-2088FF?style=flat&logo=githubactions&logoColor=white">
 </p>
 
@@ -86,6 +87,10 @@ Ela roda em segundo plano no Windows, com ícone na bandeja: inicia com o comput
 |---|
 | <img src="docs/capturas/descontos-grupos.png" alt="Janela Editar configurações com o campo Grupo de produtos como lista de escolha e o desconto máximo de cada grupo" width="520"> |
 
+| Atualização automática: intervalo da procura, instalação automática e botões Procurar agora e Instalar agora |
+|---|
+| <img src="docs/capturas/atualizacao.png" alt="Janela Editar configurações na seção Atualização automática, com o intervalo da procura, a instalação automática, a versão instalada, o aviso de versão nova e os botões Procurar agora e Instalar agora" width="520"> |
+
 As capturas usam dados fictícios e são geradas pelo próprio projeto (`npm run capturas`).
 
 <a id="recursos"></a>
@@ -102,7 +107,8 @@ As capturas usam dados fictícios e são geradas pelo próprio projeto (`npm run
 - **Somente leitura, de verdade.** Nenhum `INSERT`, `UPDATE` ou `DELETE`: duas travas independentes impedem qualquer escrita no banco do caixa. Veja [Segurança](#leitura).
 - **PIN de acesso opcional.** Com um PIN, cada aparelho da rede precisa digitá-lo uma vez; o computador do servidor nunca pede.
 - **Fácil de ler e de usar.** Textos com contraste confortável, letras de no mínimo 12 px nos painéis, botões grandes o bastante para o toque no celular e navegação completa pelo teclado, com o foco sempre visível (leitores de tela também são atendidos).
-- **Funciona sem internet.** Gráficos, ícones e QR code são gerados pelo próprio sistema.
+- **Atualização automática.** O sistema procura no GitHub, uma vez por dia (você escolhe o intervalo), se há uma versão nova e, se houver, troca os arquivos da própria pasta e reinicia automaticamente, sem nada a fazer. Há também o botão **Procurar agora**. Veja [Atualização automática](#atualizacao).
+- **Funciona sem internet.** Gráficos, ícones e QR code são gerados pelo próprio sistema; só a procura de atualizações usa a internet (e pode ser desligada).
 - **Sempre no ar.** Inicialização automática, watchdog que reinicia o servidor se ele cair ou travar, reconexão automática com o banco e aviso na tela quando o servidor sai do ar.
 
 <a id="instalacao"></a>
@@ -150,6 +156,7 @@ Só são tocados processos `node`, `powershell`, `wscript` e `cscript` que citam
 | Ocultar as vendas com itens proibidos | Botão **Proibidos** ou a tecla `Insert` |
 | Tirar todos os filtros | Botão **Limpar filtros** |
 | Ver as vendas com desconto acima do permitido | Botão **Descontos** (só aparece quando há venda assim) ou o ícone de alerta na venda. Os limites ficam em **Configurações → Descontos por grupo** (veja [Descontos acima do permitido](#descontos)) |
+| Procurar uma versão nova do sistema | **Configurações → Atualização automática → Procurar agora** (só no computador do servidor); veja [Atualização automática](#atualizacao) |
 | Trocar o banco | Bandeja → *Configurações → Selecionar banco (FDB)*, ou `http://IP:7734/selecionar-fdb` |
 | Configurar o sistema | Botão **Configurações** no computador do servidor, ou `http://IP:7734/config` |
 | Ver quem está conectado ou editar um aparelho | Bandeja → *Dispositivos conectados* |
@@ -178,7 +185,7 @@ Para saber quando um vendedor deu mais desconto do que o permitido, você define
 
 Como o desconto de cada item é calculado: o PDV guarda o desconto numa linha própria. A linha logo abaixo de um item vale para **esse** item; a linha no fim da venda (com 2 ou mais itens) vale para **todos**, na mesma proporção. O percentual é o desconto dividido pelo valor do item sem desconto; **exatamente no limite é permitido**.
 
-> Os grupos de produto são lidos do banco só com consulta de leitura: o sistema procura na tabela de produtos a coluna do grupo (pelo nome, também variações como categoria, departamento, seção, setor ou família) e, se ela guardar só códigos, procura a tabela com os nomes (grupos, categorias etc.); sem essa tabela, a lista oferece "Grupo 12", "Grupo 15" e assim por diante. Quando a tabela de produtos não tem nenhuma coluna com nome de grupo, o sistema procura sozinho uma tabela de grupos (nome parecido com grupo, categoria, departamento, seção, setor, família, classe ou linha) e a coluna de produtos, de qualquer nome, cujos valores batem com a chave dessa tabela; a janela informa de onde saem os grupos, e o resultado fica guardado em `grupos-descoberta.json` para não repetir a procura a cada venda. O grupo é sempre escolhido na lista do banco, nunca digitado. Se o banco não informar nenhum grupo, o botão **Adicionar grupo** fica desativado e a janela explica o motivo e traz o quadro **Detalhes técnicos do banco**, com as colunas, as tabelas e o botão **Copiar detalhes** (só nomes, nunca dados); os grupos já salvos continuam editáveis. Quando há limites configurados e algum item fica sem grupo (banco sem a coluna do grupo, produto não cadastrado ou falha de leitura), o sistema avisa no auto-teste e no `relatorio.log`; esses itens não são alcançados pelo limite por grupo (valem só os limites dos demais itens, se houver). Veja também [Solução de problemas](#problemas).
+> Os grupos de produto são lidos do banco só com consulta de leitura: o sistema procura na tabela de produtos a coluna do grupo (pelo nome, também variações como categoria, departamento, seção, setor ou família) e, se ela guardar só códigos, procura a tabela com os nomes (grupos, categorias etc.); sem essa tabela, a lista oferece "Grupo 12", "Grupo 15" e assim por diante. Quando a tabela de produtos não tem nenhuma coluna com nome de grupo, o sistema procura automaticamente uma tabela de grupos (nome parecido com grupo, categoria, departamento, seção, setor, família, classe ou linha) e a coluna de produtos, de qualquer nome, cujos valores batem com a chave dessa tabela; a janela informa de onde saem os grupos, e o resultado fica guardado em `grupos-descoberta.json` para não repetir a procura a cada venda. O grupo é sempre escolhido na lista do banco, nunca digitado. Se o banco não informar nenhum grupo, o botão **Adicionar grupo** fica desativado e a janela explica o motivo e traz o quadro **Detalhes técnicos do banco**, com as colunas, as tabelas e o botão **Copiar detalhes** (só nomes, nunca dados); os grupos já salvos continuam editáveis. Quando há limites configurados e algum item fica sem grupo (banco sem a coluna do grupo, produto não cadastrado ou falha de leitura), o sistema avisa no auto-teste e no `relatorio.log`; esses itens não são alcançados pelo limite por grupo (valem só os limites dos demais itens, se houver). Veja também [Solução de problemas](#problemas).
 
 <a id="busca"></a>
 ## Busca e filtros
@@ -300,6 +307,32 @@ Cada celular ou computador tem as **suas** preferências; quando um muda, os out
 
 Só é guardado o que foi alterado; o resto segue o **padrão do servidor**, e **Voltar ao padrão do servidor** desfaz (o apelido fica). O **computador do servidor** é o único que muda o padrão de todos, as configurações do sistema e o banco; ele também pode aplicar o padrão a todos os aparelhos e editar ou restaurar um aparelho conectado. As preferências ficam em `preferencias-aparelhos.json`, na pasta do sistema, e cada aparelho é reconhecido por um cookie com um código aleatório (`fdb_ap`).
 
+<a id="atualizacao"></a>
+## Atualização automática
+
+Quando sai uma versão nova do sistema, ela chega à pasta de uso sem que ninguém precise baixar nem copiar arquivos. O sistema procura a versão nova no GitHub (o repositório do projeto), baixa o pacote, confere se ele está íntegro e **troca os arquivos na mesma pasta onde o sistema já roda**; em seguida o servidor reinicia (cerca de 10 segundos) e as telas abertas recarregam automaticamente.
+
+Em **Configurações → Atualização automática** (só no computador do servidor, tanto no relatório clássico quanto nos painéis):
+
+| Opção | Padrão | O que faz |
+|---|---|---|
+| **Procurar atualizações automaticamente** | Ligada | Liga ou desliga a procura periódica |
+| **Procurar a cada** | 1 dia | 1 hora, 6 horas, 12 horas, 1 dia, 3 dias ou 7 dias |
+| **Instalar automaticamente, sem perguntar** | Ligada | Instala assim que encontra; desligada, a tela só avisa que há versão nova e o botão **Instalar agora** aparece |
+| **Procurar agora** | (botão) | Procura na hora; com a instalação automática ligada, instala se houver versão nova |
+| **Instalar agora** | (botão) | Instala a versão nova encontrada (aparece só quando há uma) |
+
+Como a troca é feita com segurança:
+
+- **Nunca toca no banco do PDV, no `config.json`, no `relatorio.log`, nas fotos, nos ícones, na chave do PIN nem nos caches**: as configurações da loja continuam como estão.
+- **Antes de trocar, guarda uma cópia** dos arquivos substituídos em `atualizacao/copia-AAAAMMDD-HHMMSS` (as três últimas ficam guardadas). Se algo falhar no meio, os arquivos voltam ao que eram.
+- **Só instala um pacote íntegro:** confere a soma de verificação de cada arquivo, a sintaxe dos programas e a lista de bibliotecas; qualquer problema cancela a troca e fica registrado no `relatorio.log`.
+- **Só fala com o GitHub**, por conexão segura, e não envia nenhum dado da loja: só pergunta qual é a versão mais recente e baixa o pacote.
+- **Pasta de desenvolvimento (com `.git`)** nunca instala sozinha: use o próprio git.
+- **Mudanças só de documentação ou de testes** não reiniciam o servidor.
+
+O estado da última procura fica em `atualizacao-estado.json` (criado pelo sistema, fora do git). Quem ainda usa uma versão **anterior à 2.43.0** não tem essa tela e precisa da primeira atualização manual: copie a pasta nova por cima da antiga (como sempre) ou, só com o arquivo `atualizador.js` colocado na pasta do sistema, abra o Prompt de Comando nessa pasta e rode `node atualizador.js` (ele instala a versão nova; depois, reinicie o servidor pela bandeja). A partir daí, as próximas versões chegam automaticamente. Para só procurar, sem instalar, use `node atualizador.js --procurar`.
+
 <a id="configuracao"></a>
 ## Configuração
 
@@ -323,9 +356,10 @@ O `config.json` não vem com o sistema: ele é criado automaticamente na pasta d
 | `proibidos` | `[]` | Termos do filtro de proibidos; cada aparelho pode ter a sua lista |
 | `limitesDesconto` | `{ "padraoPct": vazio, "grupos": [] }` | Limites de desconto por grupo de produto, editados em Configurações → *Descontos por grupo* (só no computador do servidor; vale para todos os aparelhos). Cada grupo tem `nome` (grupo do sistema), `maxPct` (0 a 100) |
 | `teclasPersonalizadas` | `[]` | Atalhos: `{ "tecla": "F2", "comando": "[-proibidos]>150", "acao": "" }`; cada aparelho pode ter os seus |
+| `atualizacao` | `{ "ativa": true, "intervaloHoras": 24, "automatica": true }` | Atualização automática, editada em Configurações → *Atualização automática* (só no computador do servidor): liga/desliga a procura, intervalo (1, 6, 12, 24, 72 ou 168 horas) e instalação automática. Veja [Atualização automática](#atualizacao) |
 | `programas` | `[]` | Programas que a bandeja e o `api.ps1` podem abrir: `{ "nome": "Sistema do PDV", "caminho": "C:\\PDV\\PDV.exe", "args": "" }` (só editável neste arquivo) |
 
-O sistema cria e mantém automaticamente, fora do banco: `config.json`, `hora-fixada-cache.json`, `preferencias-aparelhos.json`, `autoteste-estado.json`, `grupos-descoberta.json`, `relatorio.log`, `favicon.png`, `logo-painel.png`, `fotos-vendedores/` e `pin-segredo.key` (chave do PIN de acesso). Nenhum deles vai para o git.
+O sistema cria e mantém automaticamente, fora do banco: `config.json`, `hora-fixada-cache.json`, `preferencias-aparelhos.json`, `autoteste-estado.json`, `grupos-descoberta.json`, `atualizacao-estado.json`, `atualizacao/` (cópias de segurança da última troca de arquivos), `relatorio.log`, `favicon.png`, `logo-painel.png`, `fotos-vendedores/` e `pin-segredo.key` (chave do PIN de acesso). Nenhum deles vai para o git.
 
 <a id="leitura"></a>
 ## Segurança e privacidade
@@ -337,7 +371,7 @@ O sistema **nunca escreve no banco do PDV**: nenhum `UPDATE`, `INSERT`, `DELETE`
 
 Verificado num Firebird 3 em uso: milhares de transações observadas em `MON$TRANSACTIONS`, **todas somente leitura**. O sistema também **não cria índices**: se faltarem, o log diz o que pedir ao suporte do PDV. A leitura dos grupos de produto (para os [limites de desconto](#descontos)) também é só `SELECT`.
 
-**Os dados ficam na loja.** Não há servidor externo, análise de uso nem rastreamento: o relatório é servido pelo computador da loja, e o acesso de fora passa só pela rede privada do Tailscale.
+**Os dados ficam na loja.** Não há servidor externo, análise de uso nem rastreamento: o relatório é servido pelo computador da loja, e o acesso de fora passa só pela rede privada do Tailscale. A única conexão com a internet feita pelo próprio sistema é a procura de atualizações no GitHub, que não envia dado nenhum da loja e pode ser desligada em *Configurações → Atualização automática*.
 
 <details>
 <summary><b>Demais proteções</b></summary>
@@ -419,6 +453,8 @@ Tudo responde na porta configurada (padrão `7734`). O **`api.ps1`** (PowerShell
 | `/api/navigate/aviso` | POST | Aviso nas telas abertas: `{ "msg": "texto", "segundos": 12 }` |
 | `/api/sse-clients` | GET | Número de telas conectadas |
 | `/api/itens-detalhe?data=AAAA-MM-DD&chave=PEDIDO` | GET | Itens de uma venda (descrição, quantidade, total e se foi cancelado), consultados no banco ao abrir o detalhe; no máximo 4 consultas ao mesmo tempo (acima disso, resposta 429 para tentar novamente em instantes) |
+| `/api/atualizacao` | GET | (Só no computador do servidor) situação da atualização automática: configuração, versão instalada, última procura e versão encontrada |
+| `/api/atualizacao/config` · `/verificar` · `/instalar` | POST | (Só no computador do servidor) salva a configuração (`{ "ativa": true, "intervaloHoras": 24, "automatica": true }`), procura agora (instala se a instalação automática estiver ligada) ou instala a versão encontrada |
 | `/api/info` | GET | Versões, máquina, banco, memória e tempo ligado |
 | `/api/log?linhas=N&filtro=texto` | GET | Últimas linhas do `relatorio.log` (rede local; pelo Tailscale, só com `gestaoViaTailscale`) |
 | `/api/dispositivos` | GET | Aparelhos com o relatório aberto: nome, apelido, IP, tipo e rotas; para o computador do servidor, também a chave e as preferências próprias (rede local; pelo Tailscale, só com `gestaoViaTailscale`) |
@@ -448,7 +484,7 @@ Tudo vai para o **`relatorio.log`**, na pasta do sistema, no formato `[DD-MM-AAA
 | `[DEBUG]` · `[SISTEMA]` | Detalhes (com `"logDebug": true`) · demais mensagens |
 
 ```
-[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.42.0 | Gerador v3.49.0
+[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.43.0 | Gerador v3.49.0
 [07-10-2026] [08:00:06] [BANCO] Índices: NFCE.DATA, PAGAMENT.DATA — ok (consultas rápidas).
 [07-10-2026] [12:43:31] [VENDAS] FastPoll: Gerencial: vendas 30 → 31 (↑ +1) ... → regerando.
 ```
@@ -466,6 +502,8 @@ Tudo vai para o **`relatorio.log`**, na pasta do sistema, no formato `[DD-MM-AAA
 ```
 
 ```
+atualizador.js            Atualização automática: procura a versão nova no GitHub, confere o pacote e troca os
+                          arquivos da pasta (com cópia de segurança). Também roda em linha de comando.
 servidor-relatorio.js     Servidor HTTP/SSE: detecta o banco, monitora as mudanças (fast-poll), mantém o
                           cache e as gerações, os aparelhos e suas preferências, o PIN, o Tailscale e o QR code.
 gerar-relatorio-html.js   Subprocesso que consulta o Firebird e monta o relatório: consultas, cálculos e
@@ -515,6 +553,7 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 | Servidor e gerador | **Node.js 18+** (módulos nativos `http`, `child_process`, `fs`, `crypto`, `dns`, `dgram`, `net`, `os`, `zlib`) | Servidor HTTP/SSE, compressão gzip, geração em subprocesso, cookies dos aparelhos e do PIN, nome dos aparelhos (mDNS/NetBIOS/DNS) e detecção do banco na rede |
 | Banco | **[node-firebird](https://www.npmjs.com/package/node-firebird)** 2.21.0, com a versão fixada no `package.json` e no `package-lock.json` e instalada automaticamente | Leitura do Firebird do PDV, só em transações somente leitura |
 | Tela do relatório | **HTML5, CSS e JavaScript** puros, sem framework | Interface, temas, busca, painel detalhado e atualização sem recarregar |
+| Atualização automática | **GitHub** (API pública e pacote do ramo principal), conexão **HTTPS** do Node.js e **leitor de zip próprio** (sem biblioteca) | Procurar e instalar a versão nova na própria pasta, com cópia de segurança |
 | Tempo real | **SSE** (Server-Sent Events) e polling HTTP de reserva | Aviso de venda nova em menos de um segundo |
 | Gráficos e ícones | **SVG** gerado pelo próprio sistema; ícones no estilo **Lucide** embutidos | Painel detalhado, botões e menu da bandeja |
 | QR code | **Gerador próprio** (ISO/IEC 18004, correção M) | QR do endereço na loja e fora dela |
@@ -545,6 +584,9 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 | Quero que todos os aparelhos digitem o PIN novamente | Apague o `pin-segredo.key` da pasta do sistema e reinicie o servidor (ou troque o PIN) |
 | A página do PIN diz que ele está configurado de forma inválida | Use de 4 a 12 dígitos em `pinAcesso` no `config.json` e reinicie o servidor |
 | Um aparelho mostra avisos ou proibidos diferentes dos outros | Ele tem preferências próprias: *Minhas preferências → Voltar ao padrão do servidor*, ou bandeja → *Dispositivos conectados → Voltar ao padrão* |
+| A atualização automática diz "Falha na última procura" | O computador do servidor precisa de internet e de acesso a `api.github.com` e `codeload.github.com` (firewall ou antivírus podem bloquear). Veja o motivo exato no `relatorio.log` (linhas `[ATUALIZACAO]`) e use **Procurar agora** para tentar de novo. O sistema segue funcionando normalmente na versão atual |
+| Quero desligar a atualização automática ou só ser avisado | *Configurações → Atualização automática*: desmarque **Procurar atualizações automaticamente** (desliga) ou **Instalar automaticamente, sem perguntar** (só avisa e deixa o botão **Instalar agora**) |
+| Uma atualização deu problema e quero voltar à versão anterior | Pare o servidor (bandeja → *Encerrar*), copie o conteúdo da pasta `atualizacao/copia-...` mais recente de volta para a pasta do sistema (mesmos caminhos) e inicie de novo. O `config.json` não é alterado pela atualização |
 | Quero que a página não recarregue a cada venda | *Configurações → Nesta tela → Atualização*: desligue "Recarregar relatório ao detectar mudanças" (as vendas continuam entrando) |
 | Quero que a tela volte limpa a cada venda | *Configurações → Nesta tela → Atualização*: ligue "Recarregar relatório ao detectar mudanças" (funciona como F5) |
 | O relatório sempre abre num painel e eu quero o de sempre | Em **Tema**, escolha um tema em **Temas clássicos** (ou abra `/?classico=1` só desta vez) |
@@ -555,7 +597,7 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 | "Erro ao gerar relatório — Falha ao iniciar node … ENOENT" | O Node.js foi atualizado com o servidor ligado. O servidor localiza o Node novamente e tenta outra vez; se ainda aparecer, use *Reiniciar servidor* na bandeja ou execute o instalador |
 | O sistema não inicia com o Windows | Abra o sistema uma vez e, depois de 30 segundos, procure no `relatorio.log` as linhas `[TRAY] Inicializacao automatica:`. Elas mostram a tarefa encontrada e o motivo (tarefa de outro usuário, de outra pasta, desabilitada ou nenhuma). Em todos os casos, execute `instalar-na-inicializacao.bat` novamente **nesta pasta** e veja a linha `[INSTALL] Usuario da tarefa:` |
 | O servidor reinicia a todo momento | Veja no `relatorio.log` as linhas `[TRAY]`: "demorou a responder" (máquina sobrecarregada; o servidor só é reiniciado após cerca de 60 s sem resposta) ou "o processo do servidor terminou (código de saída …)" (as linhas `[SERVIDOR]` logo antes mostram o motivo) |
-| Em Descontos por grupo a lista de grupos está vazia e o botão Adicionar grupo está desativado | O banco não informou os grupos de produto: confira no `relatorio.log` a linha `AVISO GRUPOS`. O sistema procura a coluna do grupo na tabela de produtos (`GRUPO`, `GRUPOPRODUTO`, `GRUPO_PRODUTO`, `NOMEGRUPO`, `CATEGORIA`, `DEPARTAMENTO`, `SECAO`, `SETOR`, `FAMILIA`, `SUBGRUPO` ou qualquer coluna de nome parecido) e, quando ela guarda só números, a tabela com os nomes. O sistema também procura sozinho uma tabela de grupos e a coluna de produtos que a liga (resultado guardado por 12 horas, ou por 20 minutos quando nada é achado). A própria janela mostra o motivo e o quadro **Detalhes técnicos do banco**: clique em **Copiar detalhes** e envie o texto (só nomes de colunas e tabelas) para o ajuste. Os grupos já salvos continuam valendo. |
+| Em Descontos por grupo a lista de grupos está vazia e o botão Adicionar grupo está desativado | O banco não informou os grupos de produto: confira no `relatorio.log` a linha `AVISO GRUPOS`. O sistema procura a coluna do grupo na tabela de produtos (`GRUPO`, `GRUPOPRODUTO`, `GRUPO_PRODUTO`, `NOMEGRUPO`, `CATEGORIA`, `DEPARTAMENTO`, `SECAO`, `SETOR`, `FAMILIA`, `SUBGRUPO` ou qualquer coluna de nome parecido) e, quando ela guarda só números, a tabela com os nomes. O sistema também procura automaticamente uma tabela de grupos e a coluna de produtos que a liga (resultado guardado por 12 horas, ou por 20 minutos quando nada é achado). A própria janela mostra o motivo e o quadro **Detalhes técnicos do banco**: clique em **Copiar detalhes** e envie o texto (só nomes de colunas e tabelas) para o ajuste. Os grupos já salvos continuam valendo. |
 | O botão Descontos não aparece | Ele só aparece quando há venda com item acima do limite. Confira se há limites salvos em Configurações e se os itens da venda têm desconto (a linha de desconto do PDV) |
 | Relatório de período longo não termina | Aumente `spawnTimeoutMs` (até 600000) |
 | Qualquer outro problema | O `relatorio.log` registra erros, avisos e a versão em uso |
@@ -583,14 +625,14 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 Os testes rodam **sem Firebird real**: um banco simulado em `test/mock-firebird` responde às consultas.
 
 ```bash
-npm test          # 74 testes (Node.js 22 ou superior)
+npm test          # 84 testes (Node.js 22 ou superior)
 npm run lint      # verificação estática, sem dependências
 npm run layout    # confere alinhamento e encaixe em 25 tamanhos de tela (celular, tablet e computador)
 npm run comparar  # compara o relatório e as páginas gerados agora com os de outra versão do projeto (padrão: a main do GitHub); serve de prova nas mudanças que só reorganizam o código
 npm run capturas  # refaz as imagens deste README com dados fictícios (requer o Playwright: npm install --no-save playwright && npx playwright install chromium)
 ```
 
-- **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso`, `contrato` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 74 testes cobrem a garantia de somente leitura, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip (inclusive com pedidos simultâneos), o PIN de acesso, a recusa de requisições de outros sites, o limite de tempo para um User-Agent hostil, o fluxo de eventos em tempo real com gzip, do ícone que não seja imagem de períodos acima de 366 dias o teto de consultas simultâneas dos itens da venda e os níveis de acesso pelo Tailscale, os painéis de tela única (inclusive o Cockpit nas telas médias e os valores de dinheiro grandes), o botão Atualizar (hoje e período), o detalhe da venda no celular, o layout do tablet na horizontal os limites de desconto por grupo (análise, grupos lidos do banco, tabela de grupos achada sozinha, aviso de itens sem grupo e validação) e o contrato entre o servidor e o gerador (versão, lista de temas, busca dos painéis e sintaxe de todos os scripts entregues ao navegador). Alguns testes de horário são pulados de propósito logo depois da meia-noite.
+- **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso`, `atualizacao`, `contrato` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 84 testes cobrem a garantia de somente leitura, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip (inclusive com pedidos simultâneos), o PIN de acesso, a recusa de requisições de outros sites, o limite de tempo para um User-Agent hostil, o fluxo de eventos em tempo real com gzip, do ícone que não seja imagem de períodos acima de 366 dias o teto de consultas simultâneas dos itens da venda e os níveis de acesso pelo Tailscale, os painéis de tela única (inclusive o Cockpit nas telas médias e os valores de dinheiro grandes), o botão Atualizar (hoje e período), o detalhe da venda no celular, o layout do tablet na horizontal os limites de desconto por grupo (análise, grupos lidos do banco, tabela de grupos achada sozinha, aviso de itens sem grupo e validação) e o contrato entre o servidor e o gerador (versão, lista de temas, busca dos painéis e sintaxe de todos os scripts entregues ao navegador). Alguns testes de horário são pulados de propósito logo depois da meia-noite.
 - **Lint** (`scripts/lint.js`): sintaxe de todo JavaScript, arquivos do Windows 100% ASCII, CRLF nos `.bat` e `.vbs`, ausência de emojis e nenhum arquivo criado automaticamente pelo sistema (`config.json`, logs, caches, ícones, fotos, chave do PIN) dentro do repositório.
 - **Automação:** a cada envio ao GitHub, o lint e os testes rodam no GitHub Actions (`.github/workflows/testes.yml`).
 - **Histórico:** cada arquivo traz no cabeçalho só a versão atual; o histórico completo fica no [`CHANGELOG.md`](CHANGELOG.md).

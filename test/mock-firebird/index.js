@@ -18,11 +18,29 @@ const lerEstado = () => {
 const registrar = linha => { try { fs.appendFileSync(LOG, linha + "\n"); } catch (_) {} };
 const hojeUTC = () => { const d = new Date(); return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); };
 
-function query(sql, params, cb) {
+function query(sql, params, cb, banco) {
     const st = lerEstado();
     const s = String(sql).replace(/\s+/g, " ").trim();
     setImmediate(() => {
         try {
+            // Escolha do banco pela atividade (servidor 2.44.0): catálogo das tabelas de movimento e MAX da data de cada coluna.
+            // estado.bancos = { "<caminho do banco>": { diasParado: N } }: dias sem atividade desse "arquivo" (a conexão guarda qual
+            // arquivo foi aberto). Sem a entrada, o banco abre, mas sem nenhuma coluna de data (frescor 0).
+            if (/AS TP FROM RDB\$RELATION_FIELDS/i.test(s)) {
+                const b = (st.bancos || {})[banco];
+                const cols = [{ T: "NFCE", C: "TOTAL", TP: 8 }, { T: "NFCE", C: "NUMERONF", TP: 37 }, { T: "NFCE", C: "VENDEDOR", TP: 37 }];
+                return cb(null, b ? cols.concat([{ T: "NFCE", C: "DATA", TP: 12 }, { T: "NFCE", C: "VENCIMENTO", TP: 12 }, { T: "PAGAMENT", C: "DATA", TP: 12 }]) : cols);
+            }
+            {
+                const mMax = /^SELECT MAX\("(\w+)"\) AS M FROM "(\w+)"/i.exec(s);
+                if (mMax) {
+                    registrar("FRESCOR " + mMax[2] + "." + mMax[1] + " :: " + banco);
+                    const b = (st.bancos || {})[banco];
+                    if (!b || mMax[1] === "VENCIMENTO") return cb(null, [{ M: null }]);
+                    const d = hojeUTC(); d.setUTCDate(d.getUTCDate() - Number(b.diasParado || 0));
+                    return cb(null, [{ M: d }]);
+                }
+            }
             if (/^UPDATE/i.test(s)) { registrar("UPDATE " + JSON.stringify(params) + " :: " + s.slice(0, 40)); return cb(null, []); }
             if (/AS VELHA FROM nfce/i.test(s))     return cb(null, (st.nfce || []).filter(r => (r.modelo || 65) !== 99).map(r => ({ NUMERO: r.numero, VELHA: r.hora < params[0] ? 1 : 0 })));
             if (/AS VELHA FROM pagament/i.test(s)) return cb(null, (st.pag || []).map(r => ({ NUMERO: r.numero, VELHA: r.hora < params[0] ? 1 : 0 })));
@@ -180,17 +198,18 @@ function query(sql, params, cb) {
 // Imita o node-firebird 1.x: db.connection.startTransaction(opções, cb). Toda
 // transação que NÃO for somente leitura (readOnly) é registrada em sql.log como
 // "TX_ESCRITA" — os testes exigem que isso nunca aconteça.
-const novaTransacao = opcoes => {
+const novaTransacao = (opcoes, banco) => {
     const ro = !!(opcoes && typeof opcoes === "object" && !Array.isArray(opcoes) && opcoes.readOnly);
     if (!ro) registrar("TX_ESCRITA " + JSON.stringify(opcoes));
-    return { query, execute: query, commit(c) { if (c) c(); }, rollback(c) { if (c) c(); } };
+    const consulta = (sql, params, cb) => query(sql, params, cb, banco);
+    return { query: consulta, execute: consulta, commit(c) { if (c) c(); }, rollback(c) { if (c) c(); } };
 };
-const novaConexao = () => {
-    const connection = { startTransaction(opcoes, cb) { if (typeof opcoes === "function") { cb = opcoes; opcoes = null; } setImmediate(() => cb(null, novaTransacao(opcoes))); } };
+const novaConexao = banco => {
+    const connection = { startTransaction(opcoes, cb) { if (typeof opcoes === "function") { cb = opcoes; opcoes = null; } setImmediate(() => cb(null, novaTransacao(opcoes, banco))); } };
     return {
         connection,
         // db.query direto (sem transação explícita) = transação padrão de ESCRITA no driver real.
-        query(sql, params, cb) { registrar("TX_ESCRITA db.query"); return query(sql, params, cb); },
+        query(sql, params, cb) { registrar("TX_ESCRITA db.query"); return query(sql, params, cb, banco); },
         detach(cb) { if (cb) cb(); },
         transaction(opcoes, cb) { connection.startTransaction(opcoes, cb); }
     };
@@ -202,7 +221,7 @@ module.exports = {
         if (opts.password !== esperada) return setImmediate(() => cb(new Error("senha incorreta")));
         if (/offline/.test(String(opts.database)) && !fs.existsSync(path.join(RAIZ, "online.flag")))
             return setImmediate(() => cb(new Error("offline")));
-        setImmediate(() => cb(null, novaConexao()));
+        setImmediate(() => cb(null, novaConexao(String(opts.database))));
     },
     ISOLATION_READ_UNCOMMITTED: [15, 17],
     ISOLATION_READ_COMMITTED: [15, 18],

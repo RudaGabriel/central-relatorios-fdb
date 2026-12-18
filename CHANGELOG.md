@@ -7,7 +7,8 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.43.0 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.44.0 |
+| [`escolher-banco.js`](#escolher-bancojs) | 1.0.0 |
 | [`atualizador.js`](#atualizadorjs) | 1.0.0 |
 | [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.49.0 |
 | [`api.ps1`](#apips1) | 1.8.2 |
@@ -46,6 +47,14 @@ Versões em uso hoje:
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.44.0 — 2026-12-18
+
+- **O banco em uso passa a ser o de atividade mais recente.** Antes, o servidor adotava o primeiro arquivo de banco que existisse nos locais conhecidos (e, com o endereço do Firebird salvo, ainda dava preferência ao arquivo local); uma cópia parada (resto de migração, cópia de segurança, instalação antiga) abre e responde, mas com preços, estoque e vendas antigos, sem nenhum erro. Agora, quando há mais de um candidato (o `fdbPath` escolhido pelo usuário e os arquivos existentes), cada um é aberto só para leitura, a data mais recente das vendas é medida pelo catálogo (módulo `escolher-banco.js`) e vale o mais novo, desde que passe da tolerância de 2 dias (`toleranciaFrescorDias`); dentro dela, vale o primeiro. Sem data em nenhum banco, ou com um candidato só, nada muda (o primeiro que abre vale e nada a mais é aberto). O `--fdb` informado na linha de comando nunca é trocado.
+- Registra no log a data de cada banco, a coluna medida (`NFCE.DATA`, por exemplo) e a escolha; bancos que não abrem (senha, servidor desligado) entram no log e são pulados, sem testar outros caminhos do mesmo servidor inacessível. Limites: 10 bancos que abrem, 45 s no total mais 30 s extras.
+- Rota nova `GET /api/fdb-atividade` (só no computador do servidor): última atividade de cada banco conhecido, o mais recente marcado e um aviso quando o banco em uso está parado; a página *Selecionar banco* mostra a data de cada arquivo.
+- Opções novas no `config.json`: `colunaFrescor` (`TABELA.COLUNA`, preferência sobre a descoberta) e `toleranciaFrescorDias` (padrão 2).
+- Testes novos em `test/banco.test.js` (11) e o Firebird simulado ganha o catálogo e o MAX da data por arquivo.
 
 ### 2.43.0 — 2026-12-17
 
@@ -548,6 +557,16 @@ Antes o servidor gravava o número cru do banco ("061449") e o gerador "61449" �
 
 - A marca de início passa a terminar com "Servidor vX.Y.Z | Gerador vX.Y.Z". Os dois arquivos são atualizados juntos com frequência, e uma combinação incompatível já causou sintomas confusos antes (o marcador "CANCELADA" aparecendo na coluna de hora quando só o servidor tinha sido trocado). Ver as duas versões lado a lado na abertura do log torna esse desencontro imediato de identificar.
 - A versão do gerador é lida do @version no cabeçalho do próprio arquivo (só os primeiros 600 caracteres). Leitura de arquivo em vez de require(): o gerador é um script executável que abre conexão com o banco ao ser carregado, não um módulo. Se o arquivo faltar ou não for legível, registra "ausente" em vez de impedir o boot.
+
+---
+
+## `escolher-banco.js`
+
+Escolha do banco pela atividade mais recente. Sem dependências; só leitura (SELECT).
+
+### 1.0.0 — 2026-12-18
+
+**Primeira versão.** `lerFrescor` mede a data mais recente de atividade de um banco: tenta as tabelas de movimento do PDV (vendas, pagamentos e itens) e, se nenhuma existir, descobre pelo catálogo a tabela cujas colunas mais se parecem com as de uma tabela de movimento; só colunas `DATE` e `TIMESTAMP` contam, pontuadas pelo nome (venda, saída, movimento, emissão e o próprio nome `DATA` primeiro; alteração e atualização depois; cadastro e compra só sem nada melhor; vencimento, validade, previsão, nascimento e agendamento nunca). Consulta `SELECT MAX("COLUNA") ... WHERE "COLUNA" <= CURRENT_DATE + 2` (ignora datas no futuro distante), com nomes entre aspas e prazo de 12 s por consulta, e devolve 0 diante de qualquer falha ou dúvida. `melhorQueAbre` testa os candidatos na ordem de preferência: o primeiro que abre sem data vale; com data, compara até 10 bancos (60 s extras) e só troca com diferença maior que a tolerância (2 dias), pulando servidor inacessível.
 
 ---
 

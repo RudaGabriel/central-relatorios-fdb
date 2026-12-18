@@ -12,10 +12,10 @@
 </p>
 
 <p align="center">
-  <img alt="servidor: v2.43.0" src="https://img.shields.io/badge/servidor-v2.43.0-2563EB?style=flat">
+  <img alt="servidor: v2.44.0" src="https://img.shields.io/badge/servidor-v2.44.0-2563EB?style=flat">
   <img alt="gerador: v3.49.0" src="https://img.shields.io/badge/gerador-v3.49.0-2563EB?style=flat">
   <img alt="bandeja: v1.9.3" src="https://img.shields.io/badge/bandeja-v1.9.3-2563EB?style=flat">
-  <img alt="testes: 85 passando" src="https://img.shields.io/badge/testes-85%20passando-22C55E?style=flat">
+  <img alt="testes: 96 passando" src="https://img.shields.io/badge/testes-96%20passando-22C55E?style=flat">
   <img alt="plataforma: Windows 10 | 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4?style=flat">
   <img alt="banco: somente leitura" src="https://img.shields.io/badge/banco-somente%20leitura-DC2626?style=flat">
   <a href="LICENSE"><img alt="licença: proprietária" src="https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-6B7280?style=flat"></a>
@@ -106,6 +106,7 @@ As capturas usam dados fictícios e são geradas pelo próprio projeto (`npm run
 - **Controle de descontos por grupo.** Você escolhe os grupos de produto do sistema e o desconto máximo de cada um; a venda com item acima do limite ganha um alerta e entra numa área só dela (botão **Descontos**, que só aparece quando há resultado). Veja [Descontos acima do permitido](#descontos).
 - **Somente leitura, de verdade.** Nenhum `INSERT`, `UPDATE` ou `DELETE`: duas travas independentes impedem qualquer escrita no banco do caixa. Veja [Segurança](#leitura).
 - **PIN de acesso opcional.** Com um PIN, cada aparelho da rede precisa digitá-lo uma vez; o computador do servidor nunca pede.
+- **Lê o banco certo.** Se a máquina guarda mais de um arquivo de banco (o do PDV e cópias paradas, de uma migração ou de uma cópia de segurança), o sistema compara a data da última venda de cada um e usa o de atividade mais recente, em vez de ficar com o primeiro que abre. Veja [Qual banco o sistema lê](#qual-banco).
 - **Fácil de ler e de usar.** Textos com contraste confortável, letras de no mínimo 12 px nos painéis, botões grandes o bastante para o toque no celular e navegação completa pelo teclado, com o foco sempre visível (leitores de tela também são atendidos).
 - **Atualização automática.** O sistema procura no GitHub, uma vez por dia (você escolhe o intervalo), se há uma versão nova e, se houver, troca os arquivos da própria pasta e reinicia automaticamente, sem nada a fazer. Há também o botão **Procurar agora**. Veja [Atualização automática](#atualizacao).
 - **Funciona sem internet.** Gráficos, ícones e QR code são gerados pelo próprio sistema; só a procura de atualizações usa a internet (e pode ser desligada).
@@ -157,7 +158,7 @@ Só são tocados processos `node`, `powershell`, `wscript` e `cscript` que citam
 | Tirar todos os filtros | Botão **Limpar filtros** |
 | Ver as vendas com desconto acima do permitido | Botão **Descontos** (só aparece quando há venda assim) ou o ícone de alerta na venda. Os limites ficam em **Configurações → Descontos por grupo** (veja [Descontos acima do permitido](#descontos)) |
 | Procurar uma versão nova do sistema | **Configurações → Atualização automática → Procurar agora** (só no computador do servidor); veja [Atualização automática](#atualizacao) |
-| Trocar o banco | Bandeja → *Configurações → Selecionar banco (FDB)*, ou `http://IP:7734/selecionar-fdb` |
+| Trocar o banco ou ver a data da última venda de cada banco | Bandeja → *Configurações → Selecionar banco (FDB)*, ou `http://IP:7734/selecionar-fdb` (a lista mostra a última atividade registrada em cada arquivo e marca o mais recente) |
 | Configurar o sistema | Botão **Configurações** no computador do servidor, ou `http://IP:7734/config` |
 | Ver quem está conectado ou editar um aparelho | Bandeja → *Dispositivos conectados* |
 | Reiniciar o servidor | Bandeja → *Reiniciar servidor*, ou `api.ps1 -Endpoint restart` |
@@ -308,6 +309,28 @@ Cada celular ou computador tem as **suas** preferências; quando um muda, os out
 
 Só é guardado o que foi alterado; o resto segue o **padrão do servidor**, e **Voltar ao padrão do servidor** desfaz (o apelido fica). O **computador do servidor** é o único que muda o padrão de todos, as configurações do sistema e o banco; ele também pode aplicar o padrão a todos os aparelhos e editar ou restaurar um aparelho conectado. As preferências ficam em `preferencias-aparelhos.json`, na pasta do sistema, e cada aparelho é reconhecido por um cookie com um código aleatório (`fdb_ap`).
 
+<a id="qual-banco"></a>
+## Qual banco o sistema lê
+
+Algumas máquinas guardam **mais de um arquivo de banco**: o que o PDV usa e cópias paradas (restos de uma migração, cópias de segurança, uma instalação antiga). A cópia parada abre normalmente e tem as mesmas tabelas, mas os preços, o estoque e as vendas estão antigos, sem nenhum aviso de erro.
+
+Por isso, ao iniciar, quando há **mais de um banco candidato** (o escolhido por você, se houver, e os arquivos existentes nos locais conhecidos), o sistema:
+
+1. abre cada candidato **só para leitura** e procura, pelo catálogo do próprio banco, a data mais recente registrada nas vendas (por padrão, a coluna de data da tabela de vendas; tabelas e colunas de vencimento ou de validade são ignoradas, assim como datas no futuro distante);
+2. **usa o de atividade mais recente**, mas só troca de banco se a diferença passar de **2 dias**: dentro desse prazo vale o primeiro da lista, para um banco escolhido por você não trocar à toa;
+3. registra no `relatorio.log` a data de cada banco, a coluna medida e a escolha (por exemplo, `Entre 2 bancos que abrem, vale 127.0.0.1:... (dados mais recentes: 17/12/2026)`).
+
+Se o sistema não encontra nenhuma data (ou há um só candidato, o caso da maioria das lojas), **nada muda**: vale o primeiro banco que abre, como sempre, e nenhum arquivo a mais é aberto. A medição usa apenas consultas de leitura, nunca escreve no banco e nunca cria índices.
+
+Ajustes opcionais no `config.json`, para quem precisar corrigir um caso que a descoberta automática não resolve:
+
+| Chave | Padrão | Para que serve |
+|---|---|---|
+| `colunaFrescor` | `""` | Coluna que indica a atividade do banco, no formato `TABELA.COLUNA` (por exemplo, `NFCE.DATA`) ou só `COLUNA`; tem preferência sobre a descoberta automática |
+| `toleranciaFrescorDias` | `2` | Diferença mínima, em dias, para trocar de banco (de 0 a 365) |
+
+Na página **Selecionar banco** (`/selecionar-fdb`), cada arquivo encontrado neste computador mostra a data da última atividade e o mais recente vem marcado; se o banco em uso estiver parado e outro tiver dados novos, a página avisa. Quem já usa uma cópia parada **não precisa fazer nada**: ao atualizar o sistema e reiniciar o servidor, a comparação roda sozinha.
+
 <a id="atualizacao"></a>
 ## Atualização automática
 
@@ -358,6 +381,7 @@ O `config.json` não vem com o sistema: ele é criado automaticamente na pasta d
 | `limitesDesconto` | `{ "padraoPct": vazio, "grupos": [] }` | Limites de desconto por grupo de produto, editados em Configurações → *Descontos por grupo* (só no computador do servidor; vale para todos os aparelhos). Cada grupo tem `nome` (grupo do sistema), `maxPct` (0 a 100) |
 | `teclasPersonalizadas` | `[]` | Atalhos: `{ "tecla": "F2", "comando": "[-proibidos]>150", "acao": "" }`; cada aparelho pode ter os seus |
 | `atualizacao` | `{ "ativa": true, "intervaloHoras": 24, "automatica": true }` | Atualização automática, editada em Configurações → *Atualização automática* (só no computador do servidor): liga/desliga a procura, intervalo (1, 6, 12, 24, 72 ou 168 horas) e instalação automática. Veja [Atualização automática](#atualizacao) |
+| `colunaFrescor` · `toleranciaFrescorDias` | `""` · `2` | Ajustes da escolha do banco pela atividade mais recente (opcionais). Veja [Qual banco o sistema lê](#qual-banco) |
 | `programas` | `[]` | Programas que a bandeja e o `api.ps1` podem abrir: `{ "nome": "Sistema do PDV", "caminho": "C:\\PDV\\PDV.exe", "args": "" }` (só editável neste arquivo) |
 
 O sistema cria e mantém automaticamente, fora do banco: `config.json`, `hora-fixada-cache.json`, `preferencias-aparelhos.json`, `autoteste-estado.json`, `grupos-descoberta.json`, `atualizacao-estado.json`, `atualizacao/` (cópias de segurança da última troca de arquivos), `relatorio.log`, `favicon.png`, `logo-painel.png`, `fotos-vendedores/` e `pin-segredo.key` (chave do PIN de acesso). Nenhum deles vai para o git.
@@ -456,6 +480,7 @@ Tudo responde na porta configurada (padrão `7734`). O **`api.ps1`** (PowerShell
 | `/api/itens-detalhe?data=AAAA-MM-DD&chave=PEDIDO` | GET | Itens de uma venda (descrição, quantidade, total e se foi cancelado), consultados no banco ao abrir o detalhe; no máximo 4 consultas ao mesmo tempo (acima disso, resposta 429 para tentar novamente em instantes) |
 | `/api/atualizacao` | GET | (Só no computador do servidor) situação da atualização automática: configuração, versão instalada, última procura e versão encontrada |
 | `/api/atualizacao/config` · `/verificar` · `/instalar` | POST | (Só no computador do servidor) salva a configuração (`{ "ativa": true, "intervaloHoras": 24, "automatica": true }`), procura agora (instala se a instalação automática estiver ligada) ou instala a versão encontrada |
+| `/api/fdb-atividade` | GET | (Só no computador do servidor) última atividade registrada em cada banco conhecido (o em uso, o escolhido por você e os dos locais conhecidos), com o mais recente marcado e um aviso quando o banco em uso está parado |
 | `/api/info` | GET | Versões, máquina, banco, memória e tempo ligado |
 | `/api/log?linhas=N&filtro=texto` | GET | Últimas linhas do `relatorio.log` (rede local; pelo Tailscale, só com `gestaoViaTailscale`) |
 | `/api/dispositivos` | GET | Aparelhos com o relatório aberto: nome, apelido, IP, tipo e rotas; para o computador do servidor, também a chave e as preferências próprias (rede local; pelo Tailscale, só com `gestaoViaTailscale`) |
@@ -485,7 +510,7 @@ Tudo vai para o **`relatorio.log`**, na pasta do sistema, no formato `[DD-MM-AAA
 | `[DEBUG]` · `[SISTEMA]` | Detalhes (com `"logDebug": true`) · demais mensagens |
 
 ```
-[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.43.0 | Gerador v3.49.0
+[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.44.0 | Gerador v3.49.0
 [07-10-2026] [08:00:06] [BANCO] Índices: NFCE.DATA, PAGAMENT.DATA — ok (consultas rápidas).
 [07-10-2026] [12:43:31] [VENDAS] FastPoll: Gerencial: vendas 30 → 31 (↑ +1) ... → regerando.
 ```
@@ -505,6 +530,7 @@ Tudo vai para o **`relatorio.log`**, na pasta do sistema, no formato `[DD-MM-AAA
 ```
 atualizador.js            Atualização automática: procura a versão nova no GitHub, confere o pacote e troca os
                           arquivos da pasta (com cópia de segurança). Também roda em linha de comando.
+escolher-banco.js         Escolha do banco pela atividade mais recente (data da última venda), só com leitura.
 servidor-relatorio.js     Servidor HTTP/SSE: detecta o banco, monitora as mudanças (fast-poll), mantém o
                           cache e as gerações, os aparelhos e suas preferências, o PIN, o Tailscale e o QR code.
 gerar-relatorio-html.js   Subprocesso que consulta o Firebird e monta o relatório: consultas, cálculos e
@@ -579,6 +605,7 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 |---|---|
 | "Banco de dados não encontrado" | Escolha o `xxx.FDB` na página ou pela bandeja; confira se o Firebird está rodando (porta 3050) |
 | "Falha ao conectar" / senha incorreta | Ajuste `fbUser` e `fbPass` no `config.json` e reinicie pela bandeja |
+| O relatório mostra vendas, preços ou estoque antigos, como se o sistema lesse uma cópia parada | O sistema compara a última venda de cada banco encontrado e usa o mais recente (veja [Qual banco o sistema lê](#qual-banco)); confira no `relatorio.log` as linhas `última atividade registrada em` e `Banco escolhido pela atividade mais recente`, ou abra a página *Selecionar banco*. Se o banco certo estiver em outra pasta, escolha-o ali, ou ajuste `colunaFrescor` / `toleranciaFrescorDias` no `config.json` |
 | Outro computador ou celular não abre | Está no mesmo Wi-Fi ou rede? A porta 7734 está liberada no firewall (execute o instalador como administrador)? Confira o IP em *Ferramentas → Informações* |
 | O celular não abre fora da loja | O app Tailscale está ligado e na mesma conta? No computador, o Tailscale está conectado (*Run unattended*)? Use o QR da aba *Fora da loja*; se o nome não abrir, tente o IP mostrado logo abaixo e confira se o MagicDNS está ligado no painel |
 | O celular ou outro computador pede um PIN | O `pinAcesso` está preenchido no `config.json`: digite o PIN (pergunte a quem administra o sistema). Para tirar o PIN, deixe `"pinAcesso": ""` e reinicie o servidor pela bandeja |
@@ -626,14 +653,14 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 Os testes rodam **sem Firebird real**: um banco simulado em `test/mock-firebird` responde às consultas.
 
 ```bash
-npm test          # 85 testes (Node.js 22 ou superior)
+npm test          # 96 testes (Node.js 22 ou superior)
 npm run lint      # verificação estática, sem dependências
 npm run layout    # confere alinhamento e encaixe em 25 tamanhos de tela (celular, tablet e computador)
 npm run comparar  # compara o relatório e as páginas gerados agora com os de outra versão do projeto (padrão: a main do GitHub); serve de prova nas mudanças que só reorganizam o código
 npm run capturas  # refaz as imagens deste README com dados fictícios (requer o Playwright: npm install --no-save playwright && npx playwright install chromium)
 ```
 
-- **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso`, `atualizacao`, `contrato` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 85 testes cobrem a garantia de somente leitura, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip (inclusive com pedidos simultâneos), o PIN de acesso, a recusa de requisições de outros sites, o limite de tempo para um User-Agent hostil, o fluxo de eventos em tempo real com gzip, do ícone que não seja imagem de períodos acima de 366 dias o teto de consultas simultâneas dos itens da venda e os níveis de acesso pelo Tailscale, os painéis de tela única (inclusive o Cockpit nas telas médias e os valores de dinheiro grandes), o botão Atualizar (hoje e período), o detalhe da venda no celular, o layout do tablet na horizontal os limites de desconto por grupo (análise, grupos lidos do banco, tabela de grupos achada sozinha, aviso de itens sem grupo e validação) e o contrato entre o servidor e o gerador (versão, lista de temas, busca dos painéis e sintaxe de todos os scripts entregues ao navegador). Alguns testes de horário são pulados de propósito logo depois da meia-noite.
+- **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso`, `atualizacao`, `banco`, `contrato` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 96 testes cobrem a garantia de somente leitura, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip (inclusive com pedidos simultâneos), o PIN de acesso, a recusa de requisições de outros sites, o limite de tempo para um User-Agent hostil, o fluxo de eventos em tempo real com gzip, do ícone que não seja imagem de períodos acima de 366 dias o teto de consultas simultâneas dos itens da venda e os níveis de acesso pelo Tailscale, os painéis de tela única (inclusive o Cockpit nas telas médias e os valores de dinheiro grandes), o botão Atualizar (hoje e período), o detalhe da venda no celular, o layout do tablet na horizontal os limites de desconto por grupo (análise, grupos lidos do banco, tabela de grupos achada sozinha, aviso de itens sem grupo e validação) e o contrato entre o servidor e o gerador (versão, lista de temas, busca dos painéis e sintaxe de todos os scripts entregues ao navegador). Alguns testes de horário são pulados de propósito logo depois da meia-noite.
 - **Lint** (`scripts/lint.js`): sintaxe de todo JavaScript, arquivos do Windows 100% ASCII, CRLF nos `.bat` e `.vbs`, ausência de emojis e nenhum arquivo criado automaticamente pelo sistema (`config.json`, logs, caches, ícones, fotos, chave do PIN) dentro do repositório.
 - **Automação:** a cada envio ao GitHub, o lint e os testes rodam no GitHub Actions (`.github/workflows/testes.yml`).
 - **Histórico:** cada arquivo traz no cabeçalho só a versão atual; o histórico completo fica no [`CHANGELOG.md`](CHANGELOG.md).

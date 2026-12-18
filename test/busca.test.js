@@ -90,6 +90,61 @@ test("busca: horário (08:26, 9:35, 0*:4*, 1?:00, faixas, >14:00, exclusões e h
     assert.ok(T.ajuda.some(([t, d]) => t === "" && d === "Horário (HH:MM)"), "seção Horário na ajuda");
 });
 
+test("busca: \"cartao\" (cartão, cartoes, cartões...) vale para Crédito e Débito — inclui, ou exclui com \"-\" e colchetes", () => {
+    const fonte = scriptDoRelatorio();
+    const blocos = [...fonte.matchAll(/\/\* ==BUSCA-COMUM==[^\n]*\n([\s\S]*?)\/\* ==\/BUSCA-COMUM== \*\//g)].map(m => m[1]);
+    const vm = require("node:vm"), mem = {};
+    const ctx = { window: {}, console, document: { getElementById: () => null }, localStorage: { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } } };
+    const js = "(function(){\nvar DADOS = { vendas: [] };\n" + blocos.join("\n") +
+        "\nwindow.__T = { ajuda: AJUDA_CORINGAS, indexar: function(d){ DADOS = d; _indexarVendas(); },\n" +
+        " ctx: function(q){ tipoBusca = 'todos'; vendAtual = ''; qAtual = String(q || ''); qInc = parseBusca(qAtual).inc;\n" +
+        "   var c = _construirCtxFiltro(qAtual, ''); if (c.ehSoma) { somaKey = ''; calcSomaSel(); } return c; },\n" +
+        " passa: function(x, i, c){ return passaFiltroFast(x, i, c); } };\n})();";
+    vm.createContext(ctx); vm.runInContext(js, ctx);
+    const T = ctx.window.__T;
+    // [numero, total, pagamentos, itens]: "r" = item cujo nome tem a palavra "cartão" (sentido antigo da busca).
+    const linhas = [
+        ["cre", 150, "CREDITO", "PRODUTO A"], ["deb", 90, "DEBITO", "PRODUTO A"], ["pix", 200, "PIX", "PRODUTO A"],
+        ["din", 120, "DINHEIRO", "PRODUTO A"], ["mix", 300, "CREDITO | PIX", "PRODUTO A"], ["crd", 80, "CREDIARIO", "PRODUTO A"],
+        ["r", 60, "DINHEIRO", "CARTAO DE VISITA"], ["ag", 70, "aguardando autorização", "PRODUTO A"], ["dbm", 130, "DEBITO | DINHEIRO", "PRODUTO A"]
+    ];
+    const dados = linhas.map(([numero, total, pag, itens]) => ({
+        numero, hora: "10:00:00", total, vendedor: "A", tipo: "", pagamentos: pag, itens, caixa: "001",
+        cliente: "", natureza: "", modelo: 99, is_recebimento: false, dt: "2026-12-18", _dtKey: "2026-12-18"
+    }));
+    T.indexar({ vendas: dados });
+    const ids = q => { const c = T.ctx(q); return dados.filter((x, i) => T.passa(x, i, c)).map(x => x.numero); };
+    const exp = (q, esperado) => assert.deepStrictEqual(ids(q), esperado, "busca: " + q);
+    const cartao = ["cre", "deb", "mix", "r", "dbm"];                 // Crédito, Débito e o item que cita "cartão" (sentido antigo)
+    // Inclusão: todas as grafias valem o mesmo; CREDIARIO e o aguardando autorização não entram.
+    for (const q of ["cartao", "cartão", "CARTAO", "Cartão", "\"cartao\""]) exp(q, cartao);
+    exp("~cartao", ["cre", "deb", "mix", "dbm"]); exp(">0+=cartao", ["cre", "deb", "mix", "r", "dbm"]); exp(">0+~cartao", ["cre", "deb", "mix", "r", "dbm"]);
+    // No plural não há sentido antigo (nenhum item se chama "cartões"): só as formas de pagamento.
+    for (const q of ["cartoes", "cartões", "CARTÕES"]) exp(q, ["cre", "deb", "mix", "dbm"]);
+    // No campo de pagamento, só as formas (o item que cita "cartão" não entra).
+    for (const q of ["pag:cartao", "forma:cartão", "pagamento:CARTAO"]) exp(q, ["cre", "deb", "mix", "dbm"]);
+    // Só crédito ou só débito.
+    exp("cartao credito", ["cre", "mix"]); exp("cartão de crédito", ["cre", "mix"]); exp("\"cartao de debito\"", ["deb", "dbm"]); exp("cartao debito", ["deb", "dbm"]);
+    // Exclusão: "-cartao", "[cartao]" e "A-cartao" escondem as vendas pagas em Crédito ou Débito (e o item que cita "cartão", como antes).
+    const semCartao = ["pix", "din", "crd", "ag"];
+    exp("-cartao", semCartao); exp("-cartão", semCartao); exp("[cartao]", semCartao);
+    exp("-cartoes", ["pix", "din", "crd", "r", "ag"]);
+    exp("-cartao credito", ["deb", "pix", "din", "crd", "r", "ag", "dbm"]);
+    // Combinações: valor, OR, exclusão embutida, outro termo e frase.
+    exp(">100+cartao", ["cre", "mix", "dbm"]);
+    exp("cartao|pix", ["cre", "deb", "pix", "mix", "r", "dbm"]);
+    exp("pix|cartao", ["cre", "deb", "pix", "mix", "r", "dbm"]);
+    exp("cartao-pix", ["cre", "deb", "r", "dbm"]);                  // inclui cartão, exclui Pix (o "mix" tem Pix)
+    exp("-cartao+-pix", ["din", "crd", "ag"]);
+    exp("dinheiro-cartao", ["din"]);
+    exp("cartao+dinheiro", ["r", "dbm"]);
+    // Termos parecidos que NÃO são o apelido seguem como antes.
+    exp("cart", ["r"]);   // pedaço de palavra: só o texto, como sempre
+     exp("credito", ["cre", "mix"]); exp("debito", ["deb", "dbm"]); exp("crediario", ["crd"]);
+    // A ajuda explica o apelido.
+    assert.ok(T.ajuda.some(([t, d]) => t === "cartao" && /Cr[ée]dito/.test(d) && /D[ée]bito/.test(d)), "ajuda do apelido cartao");
+});
+
 test("busca: teto da soma (@5000) — as maiores vendas filtradas que cabem no limite, depois dos filtros comuns", () => {
     // Mesmo método do servidor: carrega os trechos ==BUSCA-COMUM== do script do relatório e roda a busca real.
     const fonte = scriptDoRelatorio();

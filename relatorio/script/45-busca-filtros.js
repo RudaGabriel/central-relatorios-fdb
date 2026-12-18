@@ -1,6 +1,6 @@
 /* relatorio/script/45-busca-filtros.js — Central de Relatórios FDB · script do relatório clássico: filtros da busca: horário, coringas, campos e soma (trecho comum com os painéis).
-   @version 1.0.0
-     1.0.0 - 2026-12-10 - Trecho tirado do script único (divisão do gerador, fase 2, parte 2); o conteúdo é o mesmo de antes.
+   @version 1.1.0
+     1.1.0 - 2026-12-18 - "cartao" (também cartão, cartoes, cartões, cartao credito, cartao debito) vale para as formas Crédito e Débito: inclui ou, com "-", exclui.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 /* ==BUSCA-COMUM== (trecho compartilhado com os painéis de tela única: o servidor o embute em /painel/<id>/; manter sem interpolação do template) */
@@ -241,6 +241,33 @@ const matchCampo = (alias, valor, x) => {
     return matchGlobAncorado(v, c);
 };
 
+// ── APELIDO "CARTÃO" ─────────────────────────────────────────────────────
+// "cartao", "cartão", "cartoes", "cartões" (e "cartao credito", "cartao de debito") valem para as formas de pagamento
+// Crédito e Débito: "cartao" mostra as vendas pagas em cartão e "-cartao" (ou [cartao]) as esconde. O sentido antigo
+// (o texto "cartao" em qualquer campo) continua valendo; o apelido só ACRESCENTA as vendas pagas em Crédito ou Débito.
+// Funciona também em "pag:cartao", em "frase", em ~cartao, em =cartao e dentro de OR (cartao|pix).
+const _APELIDOS_FORMA = {
+    "CARTAO": ["CREDITO", "DEBITO"], "CARTOES": ["CREDITO", "DEBITO"],
+    "CARTAO CREDITO": ["CREDITO"], "CARTAO DE CREDITO": ["CREDITO"], "CARTOES DE CREDITO": ["CREDITO"],
+    "CARTAO DEBITO": ["DEBITO"], "CARTAO DE DEBITO": ["DEBITO"], "CARTOES DE DEBITO": ["DEBITO"]
+};
+// Formas de pagamento a que o termo se refere, ou null quando o termo não é um apelido.
+const _formasDoApelido = raw => {
+    let t = String(raw == null ? "" : raw).trim();
+    if (!t) return null;
+    const mc = /^(?:pagamento|pag|forma):(.*)$/i.exec(t);
+    if (mc) t = mc[1].trim();
+    if (t.length >= 2 && t[0] === '"' && t[t.length - 1] === '"') t = t.slice(1, -1);
+    else if (t[0] === "~" || t[0] === "=") t = t.slice(1).trim();
+    const k = normP(t);
+    return Object.prototype.hasOwnProperty.call(_APELIDOS_FORMA, k) ? _APELIDOS_FORMA[k] : null;
+};
+// A venda foi paga em alguma das formas (comparação por palavra inteira: "CREDITO" não casa com "CREDIARIO").
+const _vendaPagaEm = (x, formas) => {
+    const palavras = normP(x && x.pagamentos || "").split(/[^A-Z0-9]+/);
+    return formas.some(f => palavras.indexOf(f) >= 0);
+};
+
 // ── SPLIT RESPEITANDO ASPAS ───────────────────────────────────────────────
 // Divide pelo separador sep, mas ignora separadores dentro de "…"
 // Ex: splitRespeitandoAspas('"ração gato"+vendedor:fulano', '+')
@@ -269,7 +296,7 @@ const splitRespeitandoAspas = (str, sep) => {
 //   6. Glob textual     ( *RACAO* , RACAO* )
 //   7. Exato / Contém / Token  (comportamento original)
 // getHay/getToks são funções lazy para não computar quando desnecessário.
-const _testTerm = (raw, x, totalNum, getHay, getToks) => {
+const _testTermBase = (raw, x, totalNum, getHay, getToks) => {
     const it0 = String(raw || "").trim(); if (!it0) return true;
 
     // 1. OR — qualquer sub-termo satisfazendo = true
@@ -323,6 +350,13 @@ const _testTerm = (raw, x, totalNum, getHay, getToks) => {
     }
     if (modo === "cont") return getHay().indexOf(term) >= 0;
     return getToks().includes(term); // tok padrão
+};
+
+// Termo de inclusão/exclusão: o apelido "cartão" (Crédito ou Débito) soma-se ao teste de sempre (superconjunto: nada deixa de ser achado).
+const _testTerm = (raw, x, totalNum, getHay, getToks) => {
+    const formas = _formasDoApelido(raw);
+    if (formas && _vendaPagaEm(x, formas)) return true;
+    return _testTermBase(raw, x, totalNum, getHay, getToks);
 };
 
 const valorOk=(q,total)=>{
@@ -536,6 +570,8 @@ const passaFiltroFast = (x, i, ctx) => {
     if (ign.length) {
         for (const o of ign) {
             const term = normP(o?.t || ""); if (!term) continue;
+            const formasIgn = _formasDoApelido(o.t);
+            if (formasIgn && _vendaPagaEm(x, formasIgn)) return false;
             // Horário em colchetes ([08:26], [0*:4*], [08:00-12:00]) vale para qualquer modo
             if (term.indexOf(":") >= 0) {
                 const rh = _casaHorario(term, x, true);
@@ -581,6 +617,9 @@ const passaFiltroFast = (x, i, ctx) => {
             const cx = q1.match(/^caixa\s*(\d{1,3})$/i);
             return cx ? String(x.caixa||"").padStart(3,"0") === String(cx[1]).padStart(3,"0") : false;
         }
+        // Apelido "cartão" (Crédito ou Débito): soma-se ao teste de sempre, que segue valendo logo abaixo.
+        const formasFP = _formasDoApelido(q1);
+        if (formasFP && _vendaPagaEm(x, formasFP)) return true;
         // Verifica se o termo usa features novas: OR, campo:, glob*, "frase"
         const cIdxFP = q1.indexOf(":");
         const temFeatureNova =

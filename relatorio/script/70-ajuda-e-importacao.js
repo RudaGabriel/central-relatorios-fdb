@@ -1,6 +1,6 @@
 /* relatorio/script/70-ajuda-e-importacao.js — Central de Relatórios FDB · script do relatório clássico: ajuda dos coringas e importação de proibidos.
-   @version 1.0.0
-     1.0.0 - 2026-12-10 - Trecho tirado do script único (divisão do gerador, fase 2, parte 2); o conteúdo é o mesmo de antes.
+   @version 1.1.0
+     1.1.0 - 2026-12-18 - Ajuda do apelido "cartao" (Crédito e Débito).
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 /* ==BUSCA-COMUM== (trecho compartilhado com os painéis de tela única: o servidor o embute em /painel/<id>/; manter sem interpolação do template) */
@@ -38,6 +38,7 @@ const AJUDA_CORINGAS=[
     ["cliente:NOME","Filtra pelo nome do cliente. Alias: cli:FULANO*"],
     ["hora:14","Filtra pela hora, em qualquer minuto. Ex: hora:14*  hora:08  (também aceita horário: hora:08:26)"],
     ["pag:PIX","Filtra pela forma de pagamento. Aliases: pagamento:DINHEIRO  forma:CREDITO"],
+    ["cartao","Vendas pagas em cartão (Crédito ou Débito). Também vale cartão, cartoes, cartao credito e cartao debito. Ex: cartao  -cartao  >100-cartao  cartao|pix  pag:cartao"],
     ["nat:VENDA","Filtra pela natureza da operação. Alias: natureza:*VENDA*"],
     ["tipo:ger","Filtra pelo tipo de documento. Valores: ger / nfce / nfe"],
     ["","Horário (HH:MM)"],
@@ -53,7 +54,7 @@ const AJUDA_CORINGAS=[
     ['"ND CAES"+>50',"Combina a frase exata com outros filtros usando +"],
     ["","Combinações (E, com +)"],
     ["+ (opcional)","Múltiplos filtros: a venda deve atender a todos (E). Ex: >50+dinheiro+-entrega"],
-    ["A-B-C","Inclusão A com exclusões B e C (sem +). Ex: carto-credito-debito"],
+    ["A-B-C","Inclusão A com exclusões B e C (sem +). Ex: dinheiro-pix-cartao"],
     ["> ou < + exclusão","Ex: >100-pix-credito  <200-granel-gerencia-cartao"],
     ["Tipo ao lado da busca","Escolha Todos, Gerencial, NFC-e ou NF-e para restringir a pesquisa ao tipo"]
 ];

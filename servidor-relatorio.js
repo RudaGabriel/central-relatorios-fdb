@@ -5,13 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.45.0
+ * @version 2.45.1
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.45.0 - 2026-12-23 - PIN de acesso definido nas Configurações (só no computador do servidor), com a opção de pedir só no acesso de fora.
+ *   2.45.1 - 2026-12-23 - O selo de atualização automática usa o balão próprio; sem title nativo.
  */
 
 
@@ -19,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.45.0";
+const SERVER_VERSION = "2.45.1";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -2575,7 +2575,7 @@ var gerarEmBackground=function(inicio,fim,chave,_pollTriggered){
             // Badge visual confirma que auto-reload está ativo
             "try{var _badge=document.createElement('div');" +
             "_badge.id='__srv_badge';_badge.setAttribute('aria-hidden','true');" +
-            "_badge.title='Auto-atualização ativa — detecta vendas em ~200ms';" +
+            "_badge.setAttribute('data-tip','Auto-atualização ativa — detecta vendas em ~200ms');" +
             "_badge.style.cssText='position:fixed;bottom:8px;left:8px;z-index:2147483646;" +
             "background:rgba(4,48,22,.92);border:1px solid rgba(74,222,128,.55);border-radius:6px;" +
             "padding:3px 8px;font-size:12px;color:#86efac;font-family:monospace;" +
@@ -4402,7 +4402,7 @@ var paginaEscolherFdb = function() {
         "<label>Caminho do arquivo xxx.FDB</label>" +
         "<div class=\"row-inp\">" +
         "<input type=\"text\" id=\"fdbPath\" placeholder=\"Ex: C:\\Pasta do PDV\\xxx.FDB\">" +
-        "<button class=\"btn btn-sec\" id=\"btnPicker\" title=\"Abrir seletor de arquivos do Windows\">" + SVG_FOLDER + "Procurar</button>" +
+        "<button class=\"btn btn-sec\" id=\"btnPicker\">" + SVG_FOLDER + "Procurar</button>" +
         "</div>" +
         "<p class=\"hint\">Cole o caminho completo ou use o botão <strong>Procurar</strong> para abrir o explorador de arquivos do Windows.</p>" +
         "<button class=\"btn btn-full\" id=\"btnSalvar\" onclick=\"salvar()\">Conectar ao banco de dados</button>" +
@@ -4420,7 +4420,6 @@ var paginaEscolherFdb = function() {
         "cands.forEach(function(c){" +
         "var li=document.createElement('li');" +
         "li.textContent=c;" +
-        "li.title='Clique para usar este caminho';" +
         "li.addEventListener('click',function(){document.getElementById('fdbPath').value=c;});" +
         "ul.appendChild(li);" +
         "});" +
@@ -6712,7 +6711,7 @@ var server=http.createServer(function(req,res){
               "<label>Ícone (favicon)</label>"+
               "<div style=\"display:flex;gap:2px;align-items:center;flex-wrap:wrap\">"+
                 "<input type=\"text\" id=\"favicon\" placeholder=\"Caminho do arquivo (deixe em branco para usar o favicon da pasta do sistema)\" value=\""+_fv+"\" style=\"flex:1;min-width:0\">"+
-                "<button class=\"btn btn-sec\" type=\"button\" id=\"favPick\" style=\"white-space:nowrap;height:38px;padding:0 14px\" title=\"Selecionar arquivo do computador\">" + SVG_FOLDER + "Procurar</button>"+
+                "<button class=\"btn btn-sec\" type=\"button\" id=\"favPick\" style=\"white-space:nowrap;height:38px;padding:0 14px\">" + SVG_FOLDER + "Procurar</button>"+
                 "<input type=\"file\" id=\"favFile\" accept=\".png,.ico,.jpg,.jpeg\" style=\"display:none\">"+
               "</div>"+
               "<p class=\"hint\" id=\"favHint\">"+(_fv?"Atual: "+_fv:"Utilizando o favicon.png padrão da pasta do sistema.")+"</p>"+

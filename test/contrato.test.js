@@ -141,3 +141,13 @@ test("contrato: cada arquivo de relatorio/script tem nome NN-nome.js, cabeçalho
     }
     assert.ok(abertos >= 4, "trechos da busca esperados em relatorio/script: " + abertos);
 });
+
+test("contrato: o relatório clássico usa o balão próprio (data-tip), nunca o title nativo do navegador", () => {
+    const fs = require("node:fs"), path = require("node:path"), { RAIZ_PROJETO } = require("./apoio");
+    const pasta = path.join(RAIZ_PROJETO, "relatorio");
+    const arquivos = [path.join(pasta, "pagina.html"), ...fs.readdirSync(path.join(pasta, "script")).map(n => path.join(pasta, "script", n)), path.join(RAIZ_PROJETO, "servidor-relatorio.js"), path.join(RAIZ_PROJETO, "gerar-relatorio-html.js")];
+    for (const a of arquivos) {
+        const achado = /<[a-z][^<>]*\stitle=|\.title\s*=[^=]|setAttribute\(\s*["']title["']/.exec(fs.readFileSync(a, "utf8").replace(/document\.title/g, "documentoTitulo"));
+        assert.ok(!achado, path.basename(a) + " usa o title nativo: " + (achado && achado[0].slice(0, 80)));
+    }
+});

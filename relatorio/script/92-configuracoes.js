@@ -1,6 +1,6 @@
 /* relatorio/script/92-configuracoes.js — Central de Relatórios FDB · script do relatório clássico: janela de configurações.
-   @version 1.4.0
-     1.4.0 - 2026-12-23 - Seção "PIN de acesso" (só no computador do servidor).
+   @version 1.4.1
+     1.4.1 - 2026-12-23 - Dicas no balão próprio do sistema (data-tip), sem o title nativo do navegador.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── Modal de configurações (acionado via botão Editar configurações ou tray → SSE navigate-hash:config) ───
@@ -235,7 +235,7 @@ var __abrirModalConfig = function(opcoes) {
             inpTecla.placeholder = "Clique → pressione";
             inpTecla.value = t.tecla || "";
             inpTecla.className = "input cfgTecla";
-            inpTecla.title = "Clique aqui e pressione a tecla de atalho";
+            inpTecla.setAttribute("data-tip", "Clique aqui e pressione a tecla de atalho");
 
             var btnGravar = document.createElement("button");
             btnGravar.className = "btn";
@@ -248,12 +248,12 @@ var __abrirModalConfig = function(opcoes) {
             inpCmd.placeholder = "ex: [-proibidos,dinheiro]>150";
             inpCmd.value = t.comando || "";
             inpCmd.className = "input cfgTeclaCmd";
-            inpCmd.title = "Comando executado na caixa de busca ao pressionar a tecla (opcional se houver ação)";
+            inpCmd.setAttribute("data-tip", "Comando executado na caixa de busca ao pressionar a tecla (opcional se houver ação)");
 
             var selAcao = document.createElement("select");
             selAcao.className = "input";
             selAcao.className = "input cfgTeclaAcao";
-            selAcao.title = "Ação opcional disparada antes do comando";
+            selAcao.setAttribute("data-tip", "Ação opcional disparada antes do comando");
             ACOES_DISPONIVEIS.forEach(function(a) {
                 var opt = document.createElement("option");
                 opt.value = a.value; opt.textContent = a.label;
@@ -268,7 +268,7 @@ var __abrirModalConfig = function(opcoes) {
             btnRem.className = "btn";
             btnRem.type = "button";
             btnRem.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
-            btnRem.title = "Remover este atalho";
+            btnRem.setAttribute("data-tip", "Remover este atalho");
             btnRem.classList.add("cfgTeclaRem");
 
             // Atualiza teclasArr ao editar comando

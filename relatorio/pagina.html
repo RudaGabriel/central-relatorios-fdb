@@ -1,6 +1,6 @@
 <!-- relatorio/pagina.html — Central de Relatórios FDB · parte fixa (HTML) do relatório clássico, lida pelo gerar-relatorio-html.js.
-   @version 1.1.0
-     1.1.0 - 2026-12-16 - Teclado e leitor de tela: 11 botões que eram "div" (Limpar filtros, Copiar, Proibidos e os Fechar) viram "button"; janelas e campos de busca com nome acessível.
+   @version 1.1.1
+     1.1.1 - 2026-12-23 - Dicas no balão próprio do sistema (data-tip), sem o title nativo do navegador.
    Cada {{NOME}} é trocado pelo gerador (o {{ESTILO}} recebe o estilo.css). Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. -->
 <!doctype html><!-- gerar-relatorio-html.js v{{VERSAO}} --><html lang="pt-br" data-report-version="{{VERSAO}}"><head><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" href="/favicon.png"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Relatório de vendas do dia: totais, vendas, formas de pagamento e descontos."><title>Relatório {{NOME_LOJA}} {{DATA_BR}}</title>
@@ -247,7 +247,7 @@
 <div class="mobileBar" id="mobileBar">
 <button class="btn mbBtn" id="mbCopiar" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copiar</button>
 <button class="btn mbBtn" id="mbVendas" type="button" aria-label="Ir para a lista de vendas do dia"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="4" x2="12" y2="18"/><polyline points="6 12 12 18 18 12"/><line x1="5" y1="21" x2="19" y2="21"/></svg>Vendas</button>
-<button class="btnTopo" id="btnTopo" type="button" aria-label="Voltar ao topo" title="Voltar ao topo" aria-hidden="true" tabindex="-1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button>
+<button class="btnTopo" id="btnTopo" type="button" aria-label="Voltar ao topo" data-tip="Voltar ao topo" aria-hidden="true" tabindex="-1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button>
 <button class="btn mbBtn mbMais" id="mbMais" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>Mais</button>
 </div>
 <script id="dados" type="application/json">{{DADOS_JSON}}</script>

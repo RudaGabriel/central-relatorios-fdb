@@ -46,6 +46,8 @@
   `stroke="currentColor"`, traço 2, pontas arredondadas; no CSS, máscara com SVG). Onde SVG
   não é possível (`<option>`, bandeja do Windows, log), use só texto. Setas em frases
   ("Configurações → Nesta tela") e no log continuam permitidas.
+- **Dicas na tela:** usar sempre o balão próprio do sistema (`data-tip` no relatório clássico; nos painéis, o
+  `painel.js` converte para ele), nunca o `title` nativo do navegador.
 - **Alinhamento:** o usuário sente conforto ao ver tudo alinhado. Em tabelas, listas e
   painéis: rótulos curtos e etiquetas centralizados (título e conteúdo da coluna), valores em
   dinheiro à direita, textos longos à esquerda; colunas da direita juntas, sem espaços vazios

@@ -1,6 +1,6 @@
 /* relatorio/script/10-opcoes-da-tela.js — Central de Relatórios FDB · script do relatório clássico: opções da tela e menu Tema.
-   @version 1.0.0
-     1.0.0 - 2026-12-10 - Trecho tirado do script único (divisão do gerador, fase 2, parte 2); o conteúdo é o mesmo de antes.
+   @version 1.0.1
+     1.0.1 - 2026-12-23 - Dicas no balão próprio do sistema (data-tip), sem o title nativo do navegador.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── Opções da tela (v3.24.0) ────────────────────────────────────────────────
@@ -109,7 +109,7 @@ const _tmConstruir = () => {
     const cardPainel = (p) => {
         const c = p.prev || {}, bg = cor(c.bg), pn = cor(c.pn), ac = cor(c.ac), tx = cor(c.tx), ln = cor(c.ln || c.tx);
         const bl = (cls, n) => '<span class="' + cls + '" style="background:' + pn + ';border-color:' + ln + '">' + new Array(n + 1).join('<i style="background:' + tx + '"></i>') + '</span>';
-        return '<button type="button" class="tmCard tmCardP" role="menuitemradio" aria-checked="false" tabindex="-1" data-painel="' + esc(p.id) + '" title="' + esc(p.descricao || p.nome) + '">'
+        return '<button type="button" class="tmCard tmCardP" role="menuitemradio" aria-checked="false" tabindex="-1" data-painel="' + esc(p.id) + '" data-tip="' + esc(p.descricao || p.nome) + '">'
             + '<span class="tmPrev tmPrevP" aria-hidden="true" style="background:' + bg + ';border-color:' + ln + '">'
             +   '<span class="tmPPh" style="background:' + pn + ';border-color:' + ln + '"><i style="background:' + ac + '"></i></span>'
             +   '<span class="tmPPk">' + ['<b style="background:' + ac + '"></b>', '', '', ''].map(x => '<span style="background:' + pn + ';border-color:' + ln + '">' + x + '</span>').join("") + '</span>'

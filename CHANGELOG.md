@@ -7,7 +7,7 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.45.0 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.45.1 |
 | [`escolher-banco.js`](#escolher-bancojs) | 1.0.0 |
 | [`atualizador.js`](#atualizadorjs) | 1.0.0 |
 | [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.50.0 |
@@ -26,8 +26,8 @@ Versões em uso hoje:
 | [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.1 |
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
 | [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.6.2 |
-| [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.1.0 |
-| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (24 arquivos; `20-descontos-analise.js` em 1.4.1, `55-renderizacao.js` em 1.2.1, `60-paineis-e-hud.js` em 1.1.0, `90-qr-code.js` em 1.1.0, `45-busca-filtros.js` em 1.1.0, `70-ajuda-e-importacao.js` em 1.1.0, `92-configuracoes.js` em 1.4.0, os demais em 1.0.0) | 1.0.0 |
+| [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.1.1 |
+| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (24 arquivos; `20-descontos-analise.js` em 1.4.2, `55-renderizacao.js` em 1.2.2, `60-paineis-e-hud.js` em 1.1.0, `90-qr-code.js` em 1.1.0, `45-busca-filtros.js` em 1.1.0, `70-ajuda-e-importacao.js` em 1.1.0, `92-configuracoes.js` em 1.4.1, `10-opcoes-da-tela.js` em 1.0.1, os demais em 1.0.0) | 1.0.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.1 |
 | [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.15.0 |
@@ -47,6 +47,10 @@ Versões em uso hoje:
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.45.1 — 2026-12-23
+
+- O selo de atualização automática usa o balão próprio do sistema, e a página *Selecionar banco* deixa de usar o `title` nativo do navegador.
 
 ### 2.45.0 — 2026-12-23
 
@@ -1819,6 +1823,10 @@ Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cad
 - `estilo.css`: todo o CSS do relatório (temas, tabelas, janelas, impressão e celular).
 - `pagina.html`: o HTML fixo (cabeçalho, barras, tabelas e janelas), com marcadores `{{NOME}}` que o gerador preenche.
 - `script/`: o script do navegador, em módulos por assunto `NN-nome.js` (juntados em ordem de nome), com marcadores `__GERADOR_NOME__`.
+
+### 1.15.0 — 2026-12-23
+
+`pagina.html`, `script/10-opcoes-da-tela.js`, `script/20-descontos-analise.js`, `script/55-renderizacao.js` e `script/92-configuracoes.js`: todas as dicas passam a usar o balão próprio do sistema (`data-tip`), sem o `title` nativo do navegador. Teste novo impede que ele volte.
 
 ### 1.14.0 — 2026-12-23
 

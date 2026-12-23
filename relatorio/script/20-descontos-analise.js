@@ -1,6 +1,6 @@
 /* relatorio/script/20-descontos-analise.js — Central de Relatórios FDB · script do relatório clássico: análise de descontos acima do permitido por grupo (trecho comum com os painéis).
-   @version 1.4.1
-     1.4.1 - 2026-12-23 - "Adicionar grupo" nasce desativado quando o banco não informa os grupos.
+   @version 1.4.2
+     1.4.2 - 2026-12-23 - Dicas no balão próprio do sistema (data-tip), sem o title nativo do navegador.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 /* ==BUSCA-COMUM== (trecho compartilhado com os painéis de tela única: o servidor o embute em /painel/<id>/; manter sem interpolação do template) */
@@ -208,7 +208,7 @@ const _dgEditor = (raiz, lim, op) => {
     raiz.appendChild(lista);
     const linhas = [];
     const add = el("button", cBtn + " dgAdd", "Adicionar grupo"); add.type = "button";
-    if (!comLista) add.title = "Indisponível: o banco não informou os grupos de produto.";
+    if (!comLista) add.setAttribute("data-tip", "Indisponível: o banco não informou os grupos de produto.");
     const renumerar = () => { linhas.forEach((l, i) => { l.titulo.textContent = "Grupo " + (i + 1); }); add.disabled = !comLista || linhas.length >= _DG_MAX_GRUPOS; };
     const novaLinha = g => {
         g = g || {};

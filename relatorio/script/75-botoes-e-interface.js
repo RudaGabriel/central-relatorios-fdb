@@ -1,6 +1,6 @@
 /* relatorio/script/75-botoes-e-interface.js — Central de Relatórios FDB · script do relatório clássico: editor de proibidos, cabeçalho, busca e botões das ações.
-   @version 1.0.0
-     1.0.0 - 2026-12-10 - Trecho tirado do script único (divisão do gerador, fase 2, parte 2); o conteúdo é o mesmo de antes.
+   @version 1.0.1
+     1.0.1 - 2026-12-23 - Limpar filtros logo após digitar não deixa mais a busca antiga voltar.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── Botões do mesmo tamanho (v3.28.0) ─────────────────────────────────────
@@ -251,7 +251,8 @@ document.querySelectorAll('input[name="tipoBusca"]').forEach(el=>el.addEventList
     }
     calcSomaSel(); renderTabela();
 }); }));
-const _fnLimpar=()=>_movTransicao(()=>{vendAtual="";qAtual="";qInc="";tipoBusca="todos";_invalidarCtxCache();qs("#q").value="";const rb=qs('input[name="tipoBusca"][value="todos"]');if(rb)rb.checked=true;calcSomaSel();renderTabela();atualizarSelecaoVendedores();_atualizarXLimpar();toast("Filtro removido","Exibindo todas as vendas.");});
+// A digitação que ainda espera o intervalo é cancelada antes: sem isso, a busca recém-limpa voltava a ser aplicada.
+const _fnLimpar=()=>(clearTimeout(debounceBusca),_movTransicao(()=>{vendAtual="";qAtual="";qInc="";tipoBusca="todos";_invalidarCtxCache();qs("#q").value="";const rb=qs('input[name="tipoBusca"][value="todos"]');if(rb)rb.checked=true;calcSomaSel();renderTabela();atualizarSelecaoVendedores();_atualizarXLimpar();toast("Filtro removido","Exibindo todas as vendas.");}));
 qs("#limpar").addEventListener("click",_fnLimpar);
 const _btnLimTab=qs("#limparTabela");if(_btnLimTab)_btnLimTab.addEventListener("click",_fnLimpar);
 

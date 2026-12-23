@@ -7,7 +7,7 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.44.0 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.45.0 |
 | [`escolher-banco.js`](#escolher-bancojs) | 1.0.0 |
 | [`atualizador.js`](#atualizadorjs) | 1.0.0 |
 | [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.50.0 |
@@ -27,10 +27,10 @@ Versões em uso hoje:
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
 | [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.6.1 |
 | [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.1.0 |
-| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (23 arquivos; `20-descontos-analise.js` em 1.4.1, `55-renderizacao.js` em 1.2.1, `60-paineis-e-hud.js` em 1.1.0, `90-qr-code.js` em 1.1.0, `45-busca-filtros.js` em 1.1.0, `70-ajuda-e-importacao.js` em 1.1.0, `92-configuracoes.js` em 1.3.0, os demais em 1.0.0) | 1.0.0 |
+| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (24 arquivos; `20-descontos-analise.js` em 1.4.1, `55-renderizacao.js` em 1.2.1, `60-paineis-e-hud.js` em 1.1.0, `90-qr-code.js` em 1.1.0, `45-busca-filtros.js` em 1.1.0, `70-ajuda-e-importacao.js` em 1.1.0, `92-configuracoes.js` em 1.4.0, os demais em 1.0.0) | 1.0.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.1 |
-| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.0 |
+| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.15.0 |
 | [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.15.0 |
 | [`paineis/comum.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
 | [`paineis/corpo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.1 |
@@ -47,6 +47,11 @@ Versões em uso hoje:
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.45.0 — 2026-12-23
+
+- **PIN de acesso nas Configurações.** Só o computador do servidor define, troca ou remove o PIN (`/api/pin`); vale na hora, sem reiniciar. A seção não aparece nos outros aparelhos, o campo começa sempre vazio e o PIN nunca é devolvido pelo servidor nem escrito no log.
+- **Onde pedir** (`pinEscopo`): em todos os aparelhos da rede (como antes) ou só no acesso de fora (Tailscale, proxy ou internet).
 
 ### 2.44.0 — 2026-12-18
 
@@ -1815,6 +1820,10 @@ Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cad
 - `pagina.html`: o HTML fixo (cabeçalho, barras, tabelas e janelas), com marcadores `{{NOME}}` que o gerador preenche.
 - `script/`: o script do navegador, em módulos por assunto `NN-nome.js` (juntados em ordem de nome), com marcadores `__GERADOR_NOME__`.
 
+### 1.13.0 — 2026-12-23
+
+`script/23-pin.js` (novo, 1.0.0, trecho comum com os painéis) e `script/92-configuracoes.js` (1.4.0): seção **PIN de acesso** nas Configurações, só no computador do servidor.
+
 ### 1.12.0 — 2026-12-23
 
 `estilo.css` (1.6.1) e `script/55-renderizacao.js` (1.2.1): o nome longo do vendedor escolhido fica em uma linha com reticências, sem cobrir o título "Vendedores" nem a lista. `script/20-descontos-analise.js` (1.4.1): **Adicionar grupo** nasce desativado quando o banco não informa os grupos (antes abria um campo de texto livre).
@@ -1879,6 +1888,10 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.26.0 — 2026-12-23
+
+`painel.js` 1.15.0: a janela **Editar configurações** ganha a seção **PIN de acesso** (só no computador do servidor).
 
 ### 1.25.0 — 2026-12-23
 

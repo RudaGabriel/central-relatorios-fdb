@@ -17,7 +17,7 @@
 //  5. encerra os servidores e apaga as pastas temporárias, mesmo que algo falhe.
 //
 // Imagens geradas (docs/capturas/): classico-pc, classico-celular, painel-pc, painel-celular, painel-operacional, painel-operacional-lateral, painel-operacional-grupos, painel-operacional-escuro, painel-operacional-recolhido, painel-operacional-medio, painel-operacional-lateral-escuro, painel-operacional-comandos,
-// busca-coringas, busca-cartao, descontos-classico, descontos-painel, descontos-grupos, atualizacao, pin e banner. O ícone do banner é lido de docs/marca/icone.svg.
+// busca-coringas, busca-cartao, descontos-classico, descontos-painel, descontos-grupos, atualizacao, pin-configuracoes, pin e banner. O ícone do banner é lido de docs/marca/icone.svg.
 // Os dados são fictícios (Loja Exemplo, VENDEDOR A a C, PRODUTO A...); nada vem de um banco real.
 // Os únicos arquivos gravados no projeto ficam em docs/capturas/. A captura do PIN só é feita
 // quando a máquina tem endereço IP de rede (o PIN vale apenas para acessos pela rede).
@@ -663,6 +663,25 @@ async function principal() {
                 const largura = Math.min(TELA_PC.width - x, Math.ceil(caixa.width + 96));
                 const altura = Math.min(TELA_PC.height - y, Math.ceil(caixa.height + 112));
                 return await capturaEstavel(pagina, "atualizacao.png", avisos, { x, y, width: largura, height: altura });
+            } finally { await contexto.close(); }
+        });
+        // Seção "PIN de acesso" (Configurações): só no computador do servidor; o campo nasce vazio.
+        await capturar("pin-configuracoes.png", "Janela \"Editar configurações\" do painel Relevo, na seção PIN de acesso", async () => {
+            const contexto = await contextoPc();
+            try {
+                const pagina = await abrirPainel(contexto);
+                await pagina.getByText(/^\s*Configurações\s*$/).first().click({ timeout: 8000 });
+                await pagina.locator("[data-ed-abrir]").first().click({ timeout: 8000 });
+                await pagina.waitForFunction(() => { const s = document.querySelector("#edPinRaiz .atuStatus"); return s && s.textContent !== ""; }, null, { timeout: 8000 });
+                await pagina.locator("#edPinRaiz").scrollIntoViewIfNeeded();
+                await aguardarAnimacoes(pagina);
+                const caixa = await pagina.locator("#edPinRaiz").boundingBox();
+                if (!caixa) throw new Error("o editor do PIN não apareceu");
+                const x = Math.max(0, Math.floor(caixa.x - 48));
+                const y = Math.max(0, Math.floor(caixa.y - 64));
+                const largura = Math.min(TELA_PC.width - x, Math.ceil(caixa.width + 96));
+                const altura = Math.min(TELA_PC.height - y, Math.ceil(caixa.height + 112));
+                return await capturaEstavel(pagina, "pin-configuracoes.png", avisos, { x, y, width: largura, height: altura });
             } finally { await contexto.close(); }
         });
         await capturar("descontos-painel.png", "Painel \"Relevo\" com a janela \"Descontos acima do permitido\" aberta (celular)", async () => {

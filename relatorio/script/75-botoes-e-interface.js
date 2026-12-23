@@ -1,6 +1,6 @@
 /* relatorio/script/75-botoes-e-interface.js — Central de Relatórios FDB · script do relatório clássico: editor de proibidos, cabeçalho, busca e botões das ações.
-   @version 1.0.1
-     1.0.1 - 2026-12-23 - Limpar filtros logo após digitar não deixa mais a busca antiga voltar.
+   @version 1.0.2
+     1.0.2 - 2026-12-23 - Exemplo curto no campo de busca.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── Botões do mesmo tamanho (v3.28.0) ─────────────────────────────────────
@@ -280,9 +280,8 @@ qs("#copiarGerencial").addEventListener("click",()=>{
 });
 
 qs("#editarProibidos").addEventListener("click",abrirEditorProibidos);
-const PH_DESK="Buscar... Excluir: -termo (1) ou [termo,~contém,=igual,proibidos,-proibidos] (múltiplos)  |  Valor: >100, 10-20, 12*3, 12/3, 12?  |  Múltiplos: +  |  Soma: =151 ou =151*2";
-const PH_MOB="Buscar... (ex: >50+CARTAO+-VENDEDOR+[-proibidos])";
-const ajustarPlaceholder=()=>{const q=qs("#q");if(!q)return;q.placeholder=window.matchMedia("(max-width:680px)").matches?PH_MOB:PH_DESK;};
+// Exemplo curto, que cabe no campo; a sintaxe completa está no balão do campo e na Ajuda.
+const ajustarPlaceholder=()=>{const q=qs("#q");if(q)q.placeholder="Buscar vendedor, item, número, valor…";};
 ajustarPlaceholder(); window.addEventListener("resize",ajustarPlaceholder);
 
 const clicar=sel=>{const el=qs(sel);if(el)el.dispatchEvent(new MouseEvent("click",{bubbles:true}));};

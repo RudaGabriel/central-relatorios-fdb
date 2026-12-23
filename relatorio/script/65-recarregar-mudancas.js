@@ -1,6 +1,6 @@
 /* relatorio/script/65-recarregar-mudancas.js — Central de Relatórios FDB · script do relatório clássico: recarregar ao detectar mudanças.
-   @version 1.0.0
-     1.0.0 - 2026-12-10 - Trecho tirado do script único (divisão do gerador, fase 2, parte 2); o conteúdo é o mesmo de antes.
+   @version 1.0.1
+     1.0.1 - 2026-12-23 - Desconto abaixo do item e formas de pagamento com acento no detalhe.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── Recarregar ao detectar mudanças (v3.23.0) ──────────────────────────────

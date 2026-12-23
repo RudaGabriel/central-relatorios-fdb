@@ -1,6 +1,6 @@
 /* relatorio/script/70-ajuda-e-importacao.js — Central de Relatórios FDB · script do relatório clássico: ajuda dos coringas e importação de proibidos.
-   @version 1.1.0
-     1.1.0 - 2026-12-18 - Ajuda do apelido "cartao" (Crédito e Débito).
+   @version 1.1.1
+     1.1.1 - 2026-12-23 - Ajuda da barra "/" corrigida.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 /* ==BUSCA-COMUM== (trecho compartilhado com os painéis de tela única: o servidor o embute em /painel/<id>/; manter sem interpolação do template) */

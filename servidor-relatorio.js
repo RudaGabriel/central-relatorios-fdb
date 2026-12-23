@@ -5,13 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.45.1
+ * @version 2.45.2
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.45.1 - 2026-12-23 - O selo de atualização automática usa o balão próprio; sem title nativo.
+ *   2.45.2 - 2026-12-23 - Selo de atualização automática no título da tabela, sem cobrir as vendas.
  */
 
 
@@ -19,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.45.1";
+const SERVER_VERSION = "2.45.2";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -2582,8 +2582,11 @@ var gerarEmBackground=function(inicio,fim,chave,_pollTriggered){
             "pointer-events:none;transition:opacity .5s;opacity:1';" +
             "window.__icoRecarga='<svg width=\\\"10\\\" height=\\\"10\\\" viewBox=\\\"0 0 24 24\\\" fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"2.6\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\" aria-hidden=\\\"true\\\" style=\\\"vertical-align:-1px;margin-right:4px\\\"><path d=\\\"M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8\\\"/><path d=\\\"M21 3v5h-5\\\"/></svg>';" +
             "_badge.innerHTML=window.__icoRecarga+((typeof window.__recargaAutoDesligada==='function'&&window.__recargaAutoDesligada())?'ao vivo':'auto');" +
-            "document.body.appendChild(_badge);" +
-            "setTimeout(function(){_badge.style.opacity='0.18';},3000);" +
+            // No computador e no tablet o selo fica no canto do título da tabela, sem cobrir linhas.
+            "var _bx=document.querySelector('.tableTop');" +
+            "if(_bx&&_bx.offsetParent&&innerWidth>680){_badge.style.cssText+=';position:absolute;top:14px;right:14px;left:auto;bottom:auto;z-index:2';_bx.appendChild(_badge);}" +
+            "else{document.body.appendChild(_badge);" +
+            "setTimeout(function(){_badge.style.opacity='0.18';},3000);}" +
             "}catch(_){}" +
             // Estado interno — _loadTs marca quando esta página foi carregada
             // RELÓGIO (v2.24.2): changeTs vem do relógio do SERVIDOR; comparar com o

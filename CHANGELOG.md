@@ -7,7 +7,7 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.45.1 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.45.2 |
 | [`escolher-banco.js`](#escolher-bancojs) | 1.0.0 |
 | [`atualizador.js`](#atualizadorjs) | 1.0.0 |
 | [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.50.1 |
@@ -25,9 +25,9 @@ Versões em uso hoje:
 | [`gerar_relatorio_por_data.bat`](#gerar_relatorio_por_databat) | 1.5.1 |
 | [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.1 |
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
-| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.6.3 |
-| [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.1.1 |
-| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (24 arquivos; `20-descontos-analise.js` em 1.4.2, `55-renderizacao.js` em 1.2.2, `60-paineis-e-hud.js` em 1.1.0, `90-qr-code.js` em 1.1.0, `45-busca-filtros.js` em 1.1.0, `70-ajuda-e-importacao.js` em 1.1.0, `92-configuracoes.js` em 1.4.1, `10-opcoes-da-tela.js` em 1.0.1, `50-copia.js` em 1.0.1, `80-atualizar-sem-recarregar.js` em 1.0.1, `85-atalhos.js` em 1.0.1, os demais em 1.0.0) | 1.0.0 |
+| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.7.0 |
+| [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.1.2 |
+| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (24 arquivos; `20-descontos-analise.js` em 1.4.3, `55-renderizacao.js` em 1.2.2, `60-paineis-e-hud.js` em 1.1.0, `90-qr-code.js` em 1.1.0, `45-busca-filtros.js` em 1.2.0, `70-ajuda-e-importacao.js` em 1.1.1, `92-configuracoes.js` em 1.4.1, `10-opcoes-da-tela.js` em 1.0.1, `50-copia.js` em 1.0.1, `80-atualizar-sem-recarregar.js` em 1.0.1, `85-atalhos.js` em 1.0.1, `30-duplicatas.js` em 1.0.1, `40-preferencias.js` em 1.0.1, `65-recarregar-mudancas.js` em 1.0.1, `75-botoes-e-interface.js` em 1.0.2, os demais em 1.0.0) | 1.0.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.2 |
 | [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.15.1 |
@@ -47,6 +47,10 @@ Versões em uso hoje:
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.45.2 — 2026-12-23
+
+- O selo **auto** / **ao vivo** passa para o canto do título da tabela no computador e no tablet, sem cobrir as vendas.
 
 ### 2.45.1 — 2026-12-23
 
@@ -1831,6 +1835,12 @@ Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cad
 ### 1.16.0 — 2026-12-23
 
 - Período: a data aparece junto da hora na lista e nos cartões.
+- Busca: `nfc-e`, `nfce`, `nf-e`, `nfe` e `tipo:nfce` passam a achar pelo tipo do documento (o `-e` não é mais lido como exclusão), também em colchetes.
+- Busca: `/15/` acha 15,00, 115,90 e 151,30; `=151` procura uma combinação que some exatamente o valor.
+- A NF-e aparece em `[proibidos]`; **Sem dinheiro** também retira "Dinheiro NFC-e", inclusive em venda com mais de uma forma.
+- Desconto com fração mostra as casas (5,02%); no detalhe, a linha de desconto fica abaixo do item e sem quantidade.
+- Formas de pagamento com o mesmo padrão e com acento; "1 único".
+- Telas médias: busca e tipos na mesma linha, itens lado a lado, exemplo curto na busca, tipos em partes iguais, tema claro com o tipo selecionado destacado, avisos no canto inferior e nomes longos de itens sem corte.
 - **Débito** e **Crédito** com acento na tela (a busca e a cópia seguem iguais).
 - Cabeçalhos **Hora / Cliente** e **Forma / Natureza** quebram em duas linhas em vez de serem cortados.
 - **Gerar por período** com data final anterior à inicial mostra o aviso dentro da janela.

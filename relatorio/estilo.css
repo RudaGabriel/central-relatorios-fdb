@@ -1,6 +1,6 @@
 /* relatorio/estilo.css — Central de Relatórios FDB · estilo (CSS) do relatório clássico, lido pelo gerar-relatorio-html.js.
-   @version 1.6.1
-     1.6.1 - 2026-12-23 - Nome longo do vendedor escolhido não cobre mais o título nem a lista.
+   @version 1.6.2
+     1.6.2 - 2026-12-23 - O contorno de foco dos botões acima da lista deixa de ser cortado.
    Histórico completo das versões: CHANGELOG.md no repositório. Este cabeçalho não vai para a página. */
 
 :root {
@@ -681,7 +681,9 @@ html, body { height: 100%; margin: 0; background: var(--bg-app); color: var(--te
 .tableTop { display: flex; flex-direction: column; gap: 6px; padding: 19px 23px; border-bottom: 1px solid var(--border); background: var(--bg-panel); }
 .tableTitle { font-size: 20px; font-weight: 700; color: var(--text-main); letter-spacing: -0.02em; }
 .count { font-size: 13px; color: var(--text-muted); font-weight: 500; margin: 7px 4px; }
-.btns { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; padding-top: 6px; }
+/* A faixa rola na horizontal e por isso recorta o que sai dela: a folga em volta (maior em cima, porque o botão sobe sob o ponteiro) deixa o contorno do foco
+   (3 px, a 2 px do botão) inteiro; a margem negativa mantém o alinhamento com o título. */
+.btns { display: flex; gap: 10px; overflow-x: auto; padding: 9px 6px 7px; margin: -3px -6px -1px; }
 /* Sem espaço para todos, os botões mantêm o tamanho e a fileira rola (antes eles encolhiam e cortavam o texto). */
 .btns > .btn { flex: none; white-space: nowrap; }
 .mBtns > .btn { justify-content: center; box-sizing: border-box; max-width: 100%; }
@@ -932,7 +934,7 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
   .tableTop { padding: 10px 16px; gap: 2px; }
   .tableTitle { font-size: 17px; }
   .count { margin: 2px 4px; }
-  .btns { padding-top: 2px; padding-bottom: 2px; }
+  .btns { padding-top: 8px; padding-bottom: 6px; }
   thead th:nth-child(1), tbody td:nth-child(1) { width: 19%; }
   tbody td:nth-child(1) { white-space: nowrap; text-overflow: ellipsis; }
   tbody td { padding: 9px 8px; }

@@ -25,7 +25,7 @@ Versões em uso hoje:
 | [`gerar_relatorio_por_data.bat`](#gerar_relatorio_por_databat) | 1.5.1 |
 | [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.1 |
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
-| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.6.1 |
+| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.6.2 |
 | [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.1.0 |
 | [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (24 arquivos; `20-descontos-analise.js` em 1.4.1, `55-renderizacao.js` em 1.2.1, `60-paineis-e-hud.js` em 1.1.0, `90-qr-code.js` em 1.1.0, `45-busca-filtros.js` em 1.1.0, `70-ajuda-e-importacao.js` em 1.1.0, `92-configuracoes.js` em 1.4.0, os demais em 1.0.0) | 1.0.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
@@ -1819,6 +1819,10 @@ Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cad
 - `estilo.css`: todo o CSS do relatório (temas, tabelas, janelas, impressão e celular).
 - `pagina.html`: o HTML fixo (cabeçalho, barras, tabelas e janelas), com marcadores `{{NOME}}` que o gerador preenche.
 - `script/`: o script do navegador, em módulos por assunto `NN-nome.js` (juntados em ordem de nome), com marcadores `__GERADOR_NOME__`.
+
+### 1.14.0 — 2026-12-23
+
+`estilo.css` (1.6.2): o contorno de foco dos botões acima da lista (**Limpar filtros**, **Copiar tudo** e os demais) deixa de ser cortado pela faixa que os contém. `script/75-botoes-e-interface.js` (1.0.1): **Limpar filtros** acionado logo após digitar não deixa mais a busca antiga voltar.
 
 ### 1.13.0 — 2026-12-23
 

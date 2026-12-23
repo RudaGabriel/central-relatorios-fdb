@@ -1,11 +1,11 @@
 /**
  * gerar-relatorio-html.js
- * @version 3.50.1
+ * @version 3.51.0
  * @author Ruda Gabriel
  * @description Gerador de relatório HTML (subprocesso spawnado pelo servidor). SOMENTE LEITURA.
  * @changelog (único, exclusivo desta versão — sem acumular histórico de versões anteriores)
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   3.50.1 - 2026-12-23 - Relatório por período ordenado por data e hora.
+ *   3.51.0 - 2026-12-23 - Venda convertida no mesmo dia mantém a hora da gerencial.
  */
 
 (function() {
@@ -13,7 +13,7 @@
     // Embutida no HTML gerado (comentário + atributo data-*) para rastreabilidade:
     // suporte técnico consegue identificar qual versão do script gerou um relatório
     // específico sem precisar abrir o gerar-relatorio-html.js.
-    const SCRIPT_VERSION = "3.50.1";
+    const SCRIPT_VERSION = "3.51.0";
     // Lista-mestra dos temas. id = valor de data-theme no HTML e de "fdb_theme" salvo no navegador;
     // ordem = ordem no menu e no "próximo tema". O CSS de cada id é o bloco [data-theme="id"] do relatorio/estilo.css
     // (variáveis) mais, nos temas de estilo, as regras html[data-theme="id"] (forma: cantos, bordas,
@@ -488,7 +488,7 @@
                 for (let i = 0; i < docsFiscais.length; i++) {
                     const d = docsFiscais[i];
                     const dm = minutos(d.hora);
-                    if (usados.has(i) || dm === null || d._dtKey !== g._dtKey) continue;
+                    if (d.temGerencial || usados.has(i) || dm === null || d._dtKey !== g._dtKey) continue;
                     if (Math.abs(Number(d.total) - Number(g.total)) > 0.01 || dm - gm < 0 || dm - gm > toleranciaMin) continue;
                     if (vendedoresDiferentes(g.vendedor, d.vendedor)) continue; // ex.: VENDEDOR A × VENDEDOR B — vendas distintas
                     if (itensIncompativeis(g, d)) continue; // itens sem nada em comum — vendas distintas
@@ -1197,6 +1197,18 @@
 			// Documento Fiscal" (o PDV deixa TOTAL = 0 até emitir a nota) — ver o Pass 2 e a
 			// reclassificação logo depois dos itens do ALTERACA.
 			const _gerenciaisTotalZero = new Map(); // "dt|numero" → {hora, caixa, vendedor, cliente, natureza}
+			// VENDA CONVERTIDA (v3.51.0): a hora da venda é a da gerencial, não a da emissão da nota.
+			// Sem isso, a conversão feita horas depois deslocava a venda na lista e no pico de vendas.
+			const _horaGerencialPorId = new Map(); // "dt|numero" → {hora, chave do cache de hora}
+			for (const n of rNfce.rows) {
+				if (Number(n.MODELO || 0) !== 99 || !String(n.HORA || "").trim()) continue;
+				const _idsG = validCols.map(c => String(n["VAL_" + c] || "").trim().replace(/^0+/, "")).filter(Boolean);
+				const _origem = { hora: String(n.HORA).trim(), chave: toISO(n.DATA) + "|" + _idsG[0] };
+				for (const id of _idsG) {
+					const k = toISO(n.DATA) + "|" + id;
+					if (!_horaGerencialPorId.has(k)) _horaGerencialPorId.set(k, _origem);
+				}
+			}
 			for (const n of rNfce.rows) {
 				if (n.CANC === 'S' || n.CANC === 'T' || n.SIT === 'C' || n.EMI === 'C') continue; 
 				const totalNum = Number(n.TOTAL || 0);
@@ -1303,6 +1315,8 @@
 					numero: primaryId,
 					caixa: caixa,
 					hora: _horaNf,
+					// Só pelo vínculo do próprio banco (coluna GERENCIAL) e no mesmo dia.
+					origem_gerencial: _ehDocFiscal ? (_horaGerencialPorId.get(dt + "|" + String(n.VAL_GERENCIAL || "").trim().replace(/^0+/, "")) || null) : null,
 					cliente: _cliNf,
 					natureza: _natNf,
 					total_nfce: totalNum,
@@ -1530,6 +1544,7 @@
 					if (!alvo.vendedor && gerVenda.vendedor) alvo.vendedor = gerVenda.vendedor;
 					if (!alvo.cliente  && gerVenda.cliente)  alvo.cliente  = gerVenda.cliente;
 					alvo._gerencialOrigemNumero = gerVenda.numero;
+					if (!alvo.origem_gerencial && gerVenda.hora) alvo.origem_gerencial = { hora: gerVenda.hora, chave: gerKey };
 					_nfeJaAbsorveu.add(escolhida.key);
 					_docsQueAbsorveram.add(escolhida.key);
 					// CORREÇÃO (v3.0.0) — recebimento duplicado: antes, o idIndex da gerencial
@@ -2107,6 +2122,7 @@
 
 			const linhas = [];
 			const _chaveLinha = new Map(); // linha -> chave do mapVendas ("dt|número"), uso interno
+			const _linhasComHoraGerencial = new Set(); // documentos que já mostram a hora da gerencial
 
 
 			// _normForma fora do loop — evita recriar a função a cada iteração
@@ -2175,7 +2191,25 @@
 				// servidor-relatorio.js — se os dois divergirem, existe uma faixa em
 				// que um lado corrige e o outro não, e a venda parece "pular" de
 				// horário conforme quem processou por último.
-				if (finalHora && v._dtKey === _hojeISO) {
+				// Venda convertida: vale a hora da gerencial (a já fixada no cache, quando houver). Hora
+				// no futuro sem hora fixada não é aproveitada e segue a regra de relógio abaixo.
+				let _horaOrigem = "";
+				if (v.origem_gerencial && v.modelo !== 99) {
+					const _bruto = v._dtKey === _hojeISO ? _horaCache[v.origem_gerencial.chave] : undefined;
+					const _fixada = _bruto !== undefined ? _normalizarEntradaHoraCache(_bruto) : null;
+					const _temFixada = !!(_fixada && /^\d{2}:\d{2}/.test(_fixada.hora));
+					const _h = _temFixada ? _fixada.hora : String(v.origem_gerencial.hora || "");
+					if (/^\d{2}:\d{2}/.test(_h) && (_temFixada || v._dtKey !== _hojeISO || _h.substring(0, 5) <= horaGeradaBR)) _horaOrigem = _h;
+				}
+				if (_horaOrigem) {
+					finalHora = _horaOrigem;
+					// A venda continua registrada no cache de hora (sem buraco na numeração).
+					if (v._dtKey === _hojeISO && _horaCache[key] === undefined) {
+						_definirHoraCache(key, { tipo: _tipoDoModelo(v.modelo), hora: HORA_CACHE_OK });
+					}
+				}
+
+				if (!_horaOrigem && finalHora && v._dtKey === _hojeISO) {
 					const _hh5 = String(finalHora).substring(0, 5);
 					if (/^\d{2}:\d{2}$/.test(_hh5)) {
 						const _toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + (m || 0); };
@@ -2282,12 +2316,15 @@
 						  )
 						: {},
 					// Preservado para impedir reclassificação indevida como NF-e
-					is_recebimento: !!v.is_recebimento
+					is_recebimento: !!v.is_recebimento,
+					// Documento que já tem a sua gerencial: o auto-teste não procura outro par para ele.
+					temGerencial: _docsComVinculo.has(key) || _docsQueAbsorveram.has(key)
 				});
 				_chaveLinha.set(linhas[linhas.length - 1], key);
+				if (_horaOrigem) _linhasComHoraGerencial.add(linhas[linhas.length - 1]);
 			}
 			
-			linhas.sort((a, b) => {
+			const _ordemDaLista = (a, b) => {
 				// Num período, primeiro o dia (mais recente no alto); depois a hora.
 				const dA = String(a._dtKey || ""), dB = String(b._dtKey || "");
 				if (dA > dB) return -1; if (dA < dB) return 1;
@@ -2299,7 +2336,8 @@
 				if (a.modelo < b.modelo) return -1; if (a.modelo > b.modelo) return 1;
 				if (a.numero > b.numero) return -1; if (a.numero < b.numero) return 1;
 				return 0;
-			});
+			};
+			linhas.sort(_ordemDaLista);
 
 			// Reclassifica como NF-e (55) entradas com modelo incorreto no banco.
 			//
@@ -2408,6 +2446,8 @@
 					const { d, diff } = _cands[0];
 					_docUsado.add(d);
 					_remover.add(g);
+					if (_horaParaMinutos(g.hora) !== null) { d.hora = g.hora; _linhasComHoraGerencial.add(d); }
+					d.temGerencial = true;
 					// Dado fiscal presente no documento prevalece; da gerencial só entra
 					// o que o documento não tem (vendedor, cliente, pagamento, itens).
 					if (!_vendConhecido(d.vendedor) && _vendConhecido(g.vendedor)) d.vendedor = g.vendedor;
@@ -2501,7 +2541,8 @@
 					_removerNfce.add(nf);
 					if (!_vendConhecido(doc.vendedor) && _vendConhecido(nf.vendedor)) doc.vendedor = nf.vendedor;
 					if (!String(doc.cliente || "").trim() && nf.cliente) doc.cliente = nf.cliente;
-					if (_horaParaMinutos(doc.hora) === null && nf.hora) doc.hora = nf.hora;
+					// NFC-e que veio de gerencial: a NF-e herda a hora da venda original.
+					if (nf.hora && (_horaParaMinutos(doc.hora) === null || (_linhasComHoraGerencial.has(nf) && !_linhasComHoraGerencial.has(doc)))) doc.hora = nf.hora;
 					const _docTemForma = doc.formasValores && Object.keys(doc.formasValores).length > 0;
 					if (!_docTemForma && nf.formasValores && Object.keys(nf.formasValores).length > 0) doc.formasValores = { ...nf.formasValores };
 					const _nfceKey = _chaveLinha.get(nf);
@@ -2534,6 +2575,9 @@
 
 			const totaisDia = { ok: true, gerencial: 0, nfce: 0, nfe: 0, geral: 0, selecionado: 0, qtd_gerencial: 0, qtd_nfce: 0, qtd_nfe: 0, modelos: [] };
 			const mpVend = new Map();
+
+			// As reconciliações finais podem trocar a hora de um documento: a lista é reordenada.
+			linhas.sort(_ordemDaLista);
 
 			for (const x of linhas) {
 				if (!mpVend.has(x.vendedor)) {

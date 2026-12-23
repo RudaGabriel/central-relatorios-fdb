@@ -13,9 +13,9 @@
 
 <p align="center">
   <img alt="servidor: v2.45.2" src="https://img.shields.io/badge/servidor-v2.45.2-2563EB?style=flat">
-  <img alt="gerador: v3.50.1" src="https://img.shields.io/badge/gerador-v3.50.1-2563EB?style=flat">
+  <img alt="gerador: v3.51.0" src="https://img.shields.io/badge/gerador-v3.51.0-2563EB?style=flat">
   <img alt="bandeja: v1.9.3" src="https://img.shields.io/badge/bandeja-v1.9.3-2563EB?style=flat">
-  <img alt="testes: 102 passando" src="https://img.shields.io/badge/testes-102%20passando-22C55E?style=flat">
+  <img alt="testes: 104 passando" src="https://img.shields.io/badge/testes-104%20passando-22C55E?style=flat">
   <img alt="plataforma: Windows 10 | 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4?style=flat">
   <img alt="banco: somente leitura" src="https://img.shields.io/badge/banco-somente%20leitura-DC2626?style=flat">
   <a href="LICENSE"><img alt="licença: proprietária" src="https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-6B7280?style=flat"></a>
@@ -105,7 +105,7 @@ As capturas usam dados fictícios e são geradas pelo próprio projeto (`npm run
 ## Recursos
 
 - **Tempo real.** Venda nova aparece na tela em cerca de 0,3 s, sem apertar nada. O servidor percebe vendas, cancelamentos, trocas de vendedor ou de pagamento e autorizações de NFC-e, e avisa as telas abertas na hora.
-- **Hoje, uma data ou um período.** Totais por tipo e por vendedor, detalhe de cada venda (itens, descontos, pagamentos, cliente, natureza e hora) e reconciliação automática: uma gerencial convertida em NFC-e ou NF-e não é contada duas vezes, e NF-e rejeitada pela SEFAZ é descartada.
+- **Hoje, uma data ou um período.** Totais por tipo e por vendedor, detalhe de cada venda (itens, descontos, pagamentos, cliente, natureza e hora) e reconciliação automática: uma gerencial convertida em NFC-e ou NF-e não é contada duas vezes e, quando convertida no mesmo dia, mantém a hora da gerencial; NF-e rejeitada pela SEFAZ é descartada.
 - **Dois jeitos de ver.** Sete **temas clássicos** (a tabela completa, com visualização simples ou detalhada com gráficos) e sete **painéis de tela única**, em que tudo cabe numa tela e só a lista de vendas rola. Veja [Painéis](#paineis).
 - **Busca poderosa.** Filtros por valor, intervalo, soma de vendas, teto da soma (`@5000`), horário, campo, "ou", "e" e exclusões, que podem ser combinados. Veja [Busca e filtros](#busca).
 - **Computador e celular.** Layout próprio para cada tela. O celular abre o relatório com um QR code, e as páginas saem compactadas (gzip) para gastar menos dados.
@@ -435,6 +435,7 @@ Relógios de PDV adiantados ou atrasados embaralham a ordem do relatório. O sis
 |---|---|
 | **Venda nova** | Hora no futuro, ou entre 3 min e a janela de correção atrás: exibida com a hora em que apareceu. Até 3 min: aceita. Mais antiga que a janela: mantida. Padrão: **3 horas**. |
 | **Venda que já existia** ao ligar ou reconectar | Exibida como está (só a hora no futuro é ajustada). |
+| **Venda convertida** | Gerencial convertida em NFC-e ou NF-e no mesmo dia mantém a hora da gerencial, e não a da conversão. |
 | **Exibição** | A hora decidida fica em `hora-fixada-cache.json` (fora do banco), para a venda não mudar de posição. |
 
 A janela fica em *Configurações → Janela de correção de horário* ou em `janelaCorrecaoHoraMin` (5 a 720 min) e vale na hora. Perto da meia-noite, começa às 00:00.
@@ -521,7 +522,7 @@ Tudo vai para o **`relatorio.log`**, na pasta do sistema, no formato `[DD-MM-AAA
 | `[DEBUG]` · `[SISTEMA]` | Detalhes (com `"logDebug": true`) · demais mensagens |
 
 ```
-[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.45.2 | Gerador v3.50.1
+[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.45.2 | Gerador v3.51.0
 [07-10-2026] [08:00:06] [BANCO] Índices: NFCE.DATA, PAGAMENT.DATA — ok (consultas rápidas).
 [07-10-2026] [12:43:31] [VENDAS] FastPoll: Gerencial: vendas 30 → 31 (↑ +1) ... → regerando.
 ```
@@ -664,7 +665,7 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 Os testes rodam **sem Firebird real**: um banco simulado em `test/mock-firebird` responde às consultas.
 
 ```bash
-npm test          # 102 testes (Node.js 22 ou superior)
+npm test          # 104 testes (Node.js 22 ou superior)
 npm run lint      # verificação estática, sem dependências
 npm run layout    # confere alinhamento e encaixe em 25 tamanhos de tela (celular, tablet e computador)
 npm run comparar  # compara o relatório e as páginas gerados agora com os de outra versão do projeto (padrão: a main do GitHub); serve de prova nas mudanças que só reorganizam o código

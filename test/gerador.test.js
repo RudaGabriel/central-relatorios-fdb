@@ -221,6 +221,7 @@ test("gerador: gerencial convertida sem vínculo é absorvida pelo documento fis
     const doc = dados.vendas.find(v => num(v) === "306");
     assert.ok(doc, "o documento fiscal tem que continuar");
     assert.ok(Math.abs(doc.total - 1215.51) < 0.001);
+    assert.strictEqual(String(doc.hora).substring(0, 5), "10:00", "a venda convertida mantém a hora da gerencial");
     const par = dados.duplicatas.provaveis.find(d => String(d.gerencial).replace(/^0+/, "") === "62418");
     assert.ok(par, "o par vai para o painel Duplicatas");
     assert.strictEqual(String(par.docNumero).replace(/^0+/, ""), "306");
@@ -547,8 +548,47 @@ test("gerador: grupos de produto — tabela de grupos achada sozinha quando ESTO
 test("período: a lista ordena pelo dia (mais recente primeiro) e só depois pela hora", () => {
     const fs2 = require("node:fs"), path2 = require("node:path");
     const fonte = fs2.readFileSync(path2.join(__dirname, "..", "gerar-relatorio-html.js"), "utf8");
-    const corpo = /linhas\.sort\((\(a, b\) => \{[\s\S]*?\})\);\r?\n/.exec(fonte)[1];
+    const corpo = /const _ordemDaLista = (\(a, b\) => \{[\s\S]*?\});\r?\n/.exec(fonte)[1];
     const linhas = [{ _dtKey: "2026-12-22", hora: "18:00:00" }, { _dtKey: "2026-12-23", hora: "08:00:00" }, { _dtKey: "2026-12-23", hora: "09:00:00" }];
     linhas.sort(new Function("return " + corpo)());
     assert.deepStrictEqual(linhas.map(l => l._dtKey.slice(8) + " " + l.hora.slice(0, 2)), ["23 09", "23 08", "22 18"]);
+});
+
+test("gerador: venda convertida mantém a hora da gerencial (vínculo do banco e hora já fixada)", () => {
+    // Horários no começo do dia: nunca ficam no futuro, seja qual for a hora do teste.
+    const dir = montarPasta({ janelaCorrecaoHoraMin: 5 }, {
+        nfce: [
+            { numero: "400", hora: "00:00:01", modelo: 99, total: 10, canc: "T" },
+            { numero: "126000", hora: horaHaMin(1), modelo: 65, total: 10, gerencial: "400" },
+            { numero: "401", hora: "00:00:30", modelo: 99, total: 20, canc: "T" },
+            { numero: "126001", hora: horaHaMin(1), modelo: 65, total: 20, gerencial: "401" },
+            { numero: "126002", hora: horaHaMin(1), modelo: 65, total: 30 }
+        ]
+    });
+    // A gerencial 401 já tinha a hora corrigida pelo sistema: a corrigida é a que vale.
+    fs.writeFileSync(path.join(dir, "hora-fixada-cache.json"), JSON.stringify({ [hojeISO() + "|401"]: { tipo: "gerencial", hora: "00:05" } }));
+    const dados = JSON.parse(gerar(dir).match(/<script id="dados" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+    const hora = n => String((dados.vendas.find(v => String(v.numero).replace(/^0+/, "") === n) || {}).hora || "").substring(0, 5);
+    assert.strictEqual(hora("126000"), "00:00", "hora da gerencial, não a da conversão");
+    assert.strictEqual(hora("126001"), "00:05", "hora fixada da gerencial");
+    const ordem = dados.vendas.map(v => String(v.hora));
+    assert.deepStrictEqual(ordem, [...ordem].sort().reverse(), "lista ordenada pela hora exibida");
+    const cache = JSON.parse(fs.readFileSync(path.join(dir, "hora-fixada-cache.json"), "utf8"));
+    assert.ok(cache[hojeISO() + "|126000"], "a venda convertida continua registrada no cache de hora");
+    assert.notStrictEqual(hora("126002"), "", "nota sem gerencial de origem mantém a própria hora");
+});
+
+test("gerador: gerencial de mesmo valor perto da hora da venda convertida continua na lista", () => {
+    const dir = montarPasta({ janelaCorrecaoHoraMin: 5 }, {
+        nfce: [
+            { numero: "500", hora: "00:00:20", modelo: 99, total: 50, canc: "T", vendedor: "VENDEDOR A" },
+            { numero: "127000", hora: "00:30:00", modelo: 65, total: 50, gerencial: "500", vendedor: "VENDEDOR A" },
+            { numero: "501", hora: "00:00:10", modelo: 99, total: 50, vendedor: "VENDEDOR A" }
+        ]
+    });
+    const dados = JSON.parse(gerar(dir).match(/<script id="dados" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+    const numeros = dados.vendas.map(v => String(v.numero).replace(/^0+/, "")).sort();
+    assert.deepStrictEqual(numeros, ["127000", "501"]);
+    assert.ok(Math.abs(dados.totaisDia.geral - 100) < 0.001);
+    assert.ok(!dados.autoteste.achados.some(a => a.codigo === "POSSIVEL_DUPLICIDADE"));
 });

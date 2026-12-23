@@ -25,22 +25,22 @@ Versões em uso hoje:
 | [`gerar_relatorio_por_data.bat`](#gerar_relatorio_por_databat) | 1.5.1 |
 | [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.1 |
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
-| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.7.0 |
+| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.8.0 |
 | [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.1.2 |
 | [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (24 arquivos; `20-descontos-analise.js` em 1.4.3, `55-renderizacao.js` em 1.2.2, `60-paineis-e-hud.js` em 1.1.0, `90-qr-code.js` em 1.1.0, `45-busca-filtros.js` em 1.2.0, `70-ajuda-e-importacao.js` em 1.1.1, `92-configuracoes.js` em 1.4.1, `10-opcoes-da-tela.js` em 1.0.1, `50-copia.js` em 1.0.1, `80-atualizar-sem-recarregar.js` em 1.0.1, `85-atalhos.js` em 1.0.1, `30-duplicatas.js` em 1.0.1, `40-preferencias.js` em 1.0.1, `65-recarregar-mudancas.js` em 1.0.1, `75-botoes-e-interface.js` em 1.0.2, os demais em 1.0.0) | 1.0.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
-| [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.2 |
-| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.15.1 |
-| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.15.1 |
+| [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.0 |
+| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.16.0 |
+| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.16.0 |
 | [`paineis/comum.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
-| [`paineis/corpo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.1 |
+| [`paineis/corpo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.5.0 |
 | [`paineis/relevo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.3 |
 | [`paineis/relevo-escuro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.3 |
 | [`paineis/comando.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.4 |
 | [`paineis/vidro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.4 |
 | [`paineis/nitido.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.4 |
 | [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.6 |
-| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.1 |
+| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.3.0 |
 
 ---
 
@@ -1832,6 +1832,13 @@ Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cad
 - `pagina.html`: o HTML fixo (cabeçalho, barras, tabelas e janelas), com marcadores `{{NOME}}` que o gerador preenche.
 - `script/`: o script do navegador, em módulos por assunto `NN-nome.js` (juntados em ordem de nome), com marcadores `__GERADOR_NOME__`.
 
+### 1.17.0 — 2026-12-23
+
+- O tipo selecionado tem o mesmo preenchimento sólido nos sete temas.
+- Tema claro: selo de desconto com contraste mínimo de 4,5:1.
+- Nome do vendedor na lateral em até duas linhas, sem corte.
+- Telas de 1101 a 1500 px: busca e tipos em uma linha, sem botão isolado.
+
 ### 1.16.0 — 2026-12-23
 
 - Período: a data aparece junto da hora na lista e nos cartões.
@@ -1921,6 +1928,15 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.28.0 — 2026-12-23
+
+- O cartão Vendedores acompanha a busca e os demais filtros.
+- Nomes de vendedor, cliente e forma de pagamento, além dos títulos das colunas, quebram em vez de serem cortados.
+- Desconto inferior a 0,1% aparece como <0,1%.
+- Conversões sem horário não reservam a coluna de hora.
+- Botões de ícone com 32 px e nomes acessíveis.
+- Avisos no canto inferior direito, acima das barras do rodapé.
 
 ### 1.27.0 — 2026-12-23
 

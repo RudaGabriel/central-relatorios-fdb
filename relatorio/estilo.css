@@ -1,6 +1,6 @@
 /* relatorio/estilo.css — Central de Relatórios FDB · estilo (CSS) do relatório clássico, lido pelo gerar-relatorio-html.js.
-   @version 1.7.0
-     1.7.0 - 2026-12-23 - Busca e tipos na mesma linha nas telas médias, itens lado a lado, contraste e tema claro.
+   @version 1.8.0
+     1.8.0 - 2026-12-23 - Tipo selecionado sólido nos sete temas, contraste no tema claro, nomes sem corte e topo sem botão isolado.
    Histórico completo das versões: CHANGELOG.md no repositório. Este cabeçalho não vai para a página. */
 
 :root {
@@ -1267,3 +1267,20 @@ thead th { white-space: normal; overflow: visible; text-overflow: clip; line-hei
 /* O selo de desconto fica em uma linha; o campo de busca tem largura para o exemplo. */
 .tdItemChip.tdItemDesc { white-space: nowrap; }
 .top .right .inputWrap { min-width: min(200px, 100%); }
+/* Tipo selecionado: o mesmo preenchimento sólido nos sete temas, com texto de contraste alto. */
+html[data-theme] .radioBusca .radio:has(input:checked) { background: var(--accent); box-shadow: none; }
+html[data-theme] .radioBusca .radio:has(input:checked) span { color: var(--on-accent); }
+html[data-theme="ultra-dark"] .radioBusca .radio:has(input:checked) span { color: #02121c; }
+html[data-theme="light"] .radioBusca .radio:has(input:checked) span { color: #fff; }
+html[data-theme="executivo"] .radioBusca .radio:has(input:checked) span { color: #1d0f07; }
+/* Tema claro: selo de desconto com contraste mínimo de 4,5:1. */
+html[data-theme="light"] .tdItemDesc, html[data-theme="light"] tbody tr:hover .tdItemDesc, html[data-theme="light"] .tdItemAlerta { color: #991b1b; }
+/* Nome do vendedor na lateral em até duas linhas. */
+.item .nome, .sbResumo .rv .n { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+/* Telas de 1101 a 1500 px: busca e tipos em uma linha, botões na outra, sem botão isolado. */
+@media (min-width: 1101px) and (max-width: 1500px) {
+  .top .right { gap: 7px; row-gap: 8px; }
+  .top .right .inputWrap { flex: 1 1 calc(100% - 340px); }
+  .top .right .radioBusca { flex: 0 0 auto; }
+  .top .right .btnLabel { padding: 8px 10px; }
+}

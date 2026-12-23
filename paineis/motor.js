@@ -1,6 +1,6 @@
 /* paineis/motor.js — Central de Relatórios FDB · motor dos painéis de tela única (dados reais, somente leitura).
- * @version 1.6.2
- *   1.6.2 - 2026-12-23 - Conversão em nota não é anunciada como venda nova.
+ * @version 1.7.0
+ *   1.7.0 - 2026-12-23 - O ranking de vendedores acompanha a busca.
  * Histórico completo das versões: CHANGELOG.md no repositório.
  * Nada aqui escreve no banco: as páginas só leem o que o servidor já entrega ao relatório. */
 (function(){
@@ -169,8 +169,10 @@
     numero($("[data-n=ticket]"), r.q ? r.tot / r.q : 0);
     T.forEach(t => { numero($('[data-n="t-' + t + '"]'), r.tipo[t].tot); $$('[data-q="t-' + t + '"]').forEach(q => q.textContent = pl(r.tipo[t].q)); });
     const vl = $("#vends"); if (vl && PAINEL.vend) {
-      const base = resumo(vendas.filter(x => st.tipo === "todos" || x.t === st.tipo));
-      vl.innerHTML = PAINEL.vend({v: null, q: base.q, tot: base.tot}, !st.vend, base.tot, -1) + base.vendL.map((v, k) => PAINEL.vend(v, st.vend === v.v, base.tot, k)).join("");
+      // O ranking acompanha a busca e os demais filtros; só o filtro de vendedor fica de fora, para permitir a troca.
+      const escolhido = st.vend; let doFiltro; st.vend = null; try { doFiltro = filtradas(); } finally { st.vend = escolhido; }
+      const base = resumo(doFiltro);
+      vl.innerHTML = PAINEL.vend({v: null, q: base.q, tot: base.tot}, !st.vend, base.tot, -1, doFiltro) + base.vendL.map((v, k) => PAINEL.vend(v, st.vend === v.v, base.tot, k)).join("");
     }
     const ch = $("#chart"); if (ch && PAINEL.chart) PAINEL.chart(ch, r);
     $$("[data-hoje]").forEach(e => e.textContent = dataBR(dataISO));

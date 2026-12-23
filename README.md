@@ -15,7 +15,7 @@
   <img alt="servidor: v2.45.2" src="https://img.shields.io/badge/servidor-v2.45.2-2563EB?style=flat">
   <img alt="gerador: v3.50.1" src="https://img.shields.io/badge/gerador-v3.50.1-2563EB?style=flat">
   <img alt="bandeja: v1.9.3" src="https://img.shields.io/badge/bandeja-v1.9.3-2563EB?style=flat">
-  <img alt="testes: 101 passando" src="https://img.shields.io/badge/testes-101%20passando-22C55E?style=flat">
+  <img alt="testes: 102 passando" src="https://img.shields.io/badge/testes-102%20passando-22C55E?style=flat">
   <img alt="plataforma: Windows 10 | 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4?style=flat">
   <img alt="banco: somente leitura" src="https://img.shields.io/badge/banco-somente%20leitura-DC2626?style=flat">
   <a href="LICENSE"><img alt="licença: proprietária" src="https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-6B7280?style=flat"></a>
@@ -242,7 +242,7 @@ Em todos eles:
 
 - **Indicadores:** total vendido, ticket médio, itens vendidos, maior venda (vendedor e hora), média por hora, última venda e quanto saiu em documento fiscal.
 - **Tabela compacta de vendas:** hora com segundos, tipo, número, caixa, vendedor, cliente ou natureza, itens, desconto (percentual, com o valor na dica), pagamento e total. Clique no título da coluna para ordenar; o rodapé mostra quantidade, soma e ticket do que está na lista.
-- **Painéis em volta:** por tipo, formas de pagamento e caixas (um clique filtra a tabela), ranking de vendedores, vendas por hora (com o pico em destaque e uma dica por barra), produtos mais vendidos e conversões em nota fiscal.
+- **Painéis em volta:** por tipo, formas de pagamento e caixas (um clique filtra a tabela), ranking de vendedores (que acompanha a busca e os demais filtros), vendas por hora (com o pico em destaque e uma dica por barra), produtos mais vendidos e conversões em nota fiscal.
 - **As mesmas ferramentas do relatório clássico:** botão **Atualizar** no topo (lê o banco novamente sem recarregar a página; o ícone gira até os dados chegarem), busca com todos os coringas, **Copiar** (tudo, com itens, sem dinheiro, só gerencial), **Coringas**, **Proibidos**, **Limpar filtros**, teclas de atalho, **Gerar por período**, **Abrir no celular**, **Duplicatas**, **Auto-teste** e **Descontos** (ícone de alerta na venda, botão que só aparece com resultado e a mesma área do clássico).
 - **Sempre em dia, como o clássico:** além da conexão em tempo real, o painel confere o servidor a cada 2,5 segundos (venda nova aparece mesmo em redes que bloqueiam o tempo real), mostra os avisos de correção de horário, exibe uma faixa quando o servidor sai do ar e busca os dados assim que ele volta. Erros da tela vão para o `relatorio.log`.
 - **Detalhe da venda:** tipo, número, caixa, hora, vendedor, cliente, natureza, itens, desconto e cada forma de pagamento com o valor, além das cópias da venda.
@@ -664,7 +664,7 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 Os testes rodam **sem Firebird real**: um banco simulado em `test/mock-firebird` responde às consultas.
 
 ```bash
-npm test          # 101 testes (Node.js 22 ou superior)
+npm test          # 102 testes (Node.js 22 ou superior)
 npm run lint      # verificação estática, sem dependências
 npm run layout    # confere alinhamento e encaixe em 25 tamanhos de tela (celular, tablet e computador)
 npm run comparar  # compara o relatório e as páginas gerados agora com os de outra versão do projeto (padrão: a main do GitHub); serve de prova nas mudanças que só reorganizam o código

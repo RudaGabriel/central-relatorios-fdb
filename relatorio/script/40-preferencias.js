@@ -152,7 +152,8 @@ const MAX_ITENS_TD = 3; // Máximo de chips visíveis na célula da tabela
 // conta como desconto, só que sem %. null = venda sem desconto.
 const _fmtPctDesc=p=>{
     if(!(p>0))return"0";
-    if(p>=1)return String(Math.round(p));
+    // Perto de um número inteiro (ex.: 5,02%), mostra as casas: "5%" esconderia que passou do limite de 5%.
+    if(p>=1)return Math.abs(p-Math.round(p))>=0.005&&Math.abs(p-Math.round(p))<0.1?String(Math.round(p*100)/100).replace(".",","):String(Math.round(p));
     const d=Math.round(p*10)/10;
     return d>0?String(d).replace(".",","):"<0,1";
 };

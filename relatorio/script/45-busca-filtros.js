@@ -169,9 +169,11 @@ const matchDentroInteiro=(pat,inteiro)=>{
     const s=String(inteiro||""); const memo=new Map();
     const rec=(pi,si)=>{
         const key=pi+"|"+si; if(memo.has(key))return memo.get(key);
-        if(pi>=toks.length)return true; if(si>=s.length)return false;
+        if(pi>=toks.length)return true;
         const ch=toks[pi]; let ok=false;
-        if(ch==="/"){ let end=si; for(;end<s.length&&isDig(s[end]);end++){} for(let e=si+1;e<=end;e++)if(rec(pi+1,e)){ok=true;break;} }
+        const ponta=ch==="/"&&(pi===0||pi===toks.length-1);   // /15/ acha 115 e 151: nas pontas, "/" pode não consumir dígito
+        if(si>=s.length&&!ponta)return false;
+        if(ch==="/"){ let end=si; for(;end<s.length&&isDig(s[end]);end++){} for(let e=ponta?si:si+1;e<=end;e++)if(rec(pi+1,e)){ok=true;break;} }
         else if(ch==="?"){ ok=isDig(s[si])?rec(pi+1,si+1):false; }
         else{ ok=s[si]===ch?rec(pi+1,si+1):false; }
         memo.set(key,ok); return ok;
@@ -238,7 +240,18 @@ const matchCampo = (alias, valor, x) => {
     if (chave === "hora") { const rh = _casaHorario(String(valor || "").trim(), x, false); if (rh !== null) return rh; }
     const v = normP(String(valor || ""));
     const c = normP(String(x[chave] || ""));
+    if (chave === "tipo") return matchGlobAncorado(v.replace(/-/g, ""), c.replace(/-/g, ""));   // tipo:nfce e tipo:nfc-e
     return matchGlobAncorado(v, c);
+};
+
+// ── TIPO DE DOCUMENTO COMO TERMO ─────────────────────────────────────────
+// "nfce", "nfc-e", "nfe" e "nf-e" valem pelo TIPO do documento (e não pelo texto: "nfe" também está em "ENFEITE").
+const _modeloDoApelido = raw => {
+    let t = String(raw == null ? "" : raw).trim();
+    if (t.length >= 2 && t[0] === '"' && t[t.length - 1] === '"') t = t.slice(1, -1);
+    else if (t[0] === "~" || t[0] === "=") t = t.slice(1).trim();
+    const k = normP(t).replace(/-/g, "");
+    return k === "NFCE" ? 65 : k === "NFE" ? 55 : null;
 };
 
 // ── APELIDO "CARTÃO" ─────────────────────────────────────────────────────
@@ -354,6 +367,8 @@ const _testTermBase = (raw, x, totalNum, getHay, getToks) => {
 
 // Termo de inclusão/exclusão: o apelido "cartão" (Crédito ou Débito) soma-se ao teste de sempre (superconjunto: nada deixa de ser achado).
 const _testTerm = (raw, x, totalNum, getHay, getToks) => {
+    const modelo = _modeloDoApelido(raw);
+    if (modelo !== null) return Number(x && x.modelo || 0) === modelo;
     const formas = _formasDoApelido(raw);
     if (formas && _vendaPagaEm(x, formas)) return true;
     return _testTermBase(raw, x, totalNum, getHay, getToks);
@@ -457,6 +472,22 @@ const calcTetoSel=teto=>{
     for(const it of itens)if(soma+it.v<=lim){soma+=it.v;sel.add(it.i);}
     somaSel={alvo:teto,tol:0,soma,sel,modo:"ate"};
 };
+// Combinação de vendas que soma o alvo: primeiro um par; depois, qualquer quantidade (em centavos). Sem combinação exata,
+// devolve a maior soma que não passe de alvo+tolerância; null quando o alvo é grande demais para a procura completa.
+const _somaExata=(itens,alvo,tol)=>{
+    const alvoC=Math.round(alvo*100), tetoC=Math.round((alvo+tol)*100);
+    if(!(alvoC>0)||tetoC>3000000)return null;
+    const c=itens.map(it=>Math.round(it.v*100)), visto=new Map();
+    for(let i=0;i<c.length;i++){ const j=visto.get(alvoC-c[i]); if(j!==undefined)return [itens[j],itens[i]]; visto.set(c[i],i); }
+    const de=new Int32Array(tetoC+1); de[0]=-1;   // de[s] = índice (+1) da última venda usada para chegar à soma s
+    for(let i=0;i<c.length&&!de[alvoC];i++){
+        const v=c[i]; if(v<=0||v>tetoC)continue;
+        for(let s=tetoC;s>=v;s--)if(!de[s]&&de[s-v])de[s]=i+1;
+    }
+    let s=de[alvoC]?alvoC:tetoC; while(s>0&&!de[s])s--;
+    const sel=[]; while(s>0){ const i=de[s]-1; sel.push(itens[i]); s-=c[i]; }
+    return sel.length?sel:null;
+};
 const calcSomaSel=()=>{
     const tetoQ=parseBusca(qAtual).teto;
     if(tetoQ!==null){ calcTetoSel(tetoQ); return; }
@@ -482,7 +513,11 @@ const calcSomaSel=()=>{
     const sel=new Set(); let soma=0;
     const ex=itens.find(it=>Math.abs(it.v-p.alvo)<0.005);
     if(ex){sel.add(ex.i);soma=ex.v;}
-    else{ const lim=p.alvo+p.tol+0.005; for(const it of itens)if(soma+it.v<=lim){soma+=it.v;sel.add(it.i);} }
+    else{
+        const achado=_somaExata(itens,p.alvo,p.tol);
+        if(achado){ for(const it of achado){soma+=it.v;sel.add(it.i);} }
+        else{ const lim=p.alvo+p.tol+0.005; for(const it of itens)if(soma+it.v<=lim){soma+=it.v;sel.add(it.i);} }
+    }
     somaSel={alvo:p.alvo,tol:p.tol,soma,sel};
 };
 
@@ -519,7 +554,9 @@ const _construirCtxFiltro = (rawQuery, vend, semTeto) => {
     if (ctx.ehSoma) return ctx; // soma não usa incParts/excParts
 
     // ── Divide por + respeitando "frases entre aspas" ────────────────────
-    const parts = splitRespeitandoAspas(q, "+").map(v => String(v || "").trim()).filter(Boolean);
+    // O hífen de "nfc-e" e "nf-e" faz parte do nome: não é o sinal de exclusão.
+    const qTipos = q.replace(/(^|[^a-z0-9])nf(c?)-e(?![a-z0-9])/gi, "$1nf$2e");
+    const parts = splitRespeitandoAspas(qTipos, "+").map(v => String(v || "").trim()).filter(Boolean);
     const incParts = [], excParts = [];
     for (const part of parts) {
         if (part[0] === "-" && part.length > 1) {
@@ -555,7 +592,7 @@ const passaFiltroFast = (x, i, ctx) => {
     if (!ctx.tipoOk(x)) return false;
     if (ctx.vend && x.vendedor !== ctx.vend) return false;
     const pm = ctx.pm;
-    if (pm !== 0 && Number(x && x.modelo || 0) === 55) return false;
+    if (pm === 2 && Number(x && x.modelo || 0) === 55) return false;   // NF-e não tem item proibido: aparece em [proibidos], nunca em [-proibidos]
     if (pm === 1 && vendaTemProibido(x)) return false;
     if (pm === 2 && !vendaTemProibido(x)) return false;
 
@@ -617,6 +654,8 @@ const passaFiltroFast = (x, i, ctx) => {
             const cx = q1.match(/^caixa\s*(\d{1,3})$/i);
             return cx ? String(x.caixa||"").padStart(3,"0") === String(cx[1]).padStart(3,"0") : false;
         }
+        const modeloFP = _modeloDoApelido(q1);
+        if (modeloFP !== null) return Number(x.modelo || 0) === modeloFP;
         // Apelido "cartão" (Crédito ou Débito): soma-se ao teste de sempre, que segue valendo logo abaixo.
         const formasFP = _formasDoApelido(q1);
         if (formasFP && _vendaPagaEm(x, formasFP)) return true;

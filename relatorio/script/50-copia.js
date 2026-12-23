@@ -6,7 +6,7 @@
 /* ==BUSCA-COMUM== (trecho compartilhado com os painéis de tela única: o servidor o embute em /painel/<id>/; manter sem interpolação do template) */
 const limparPagamentoCopia=p=>String(p||"").split("|").map(s=>s.trim().replace(/^cartao(?: +|$)/i,"").trim()).filter(Boolean).join(" | ");
 const formasDe=x=>limparPagamentoCopia(x.pagamentos||"").split("|").map(s=>normP(s)).filter(Boolean);
-const temDinheiro=x=>formasDe(x).includes("DINHEIRO");
+const temDinheiro=x=>formasDe(x).some(f=>/(^|[^A-Z])DINHEIRO([^A-Z]|$)/.test(f));   // inclui "Dinheiro NFC-e"
 // v3.29.0: venda com 2+ formas de pagamento -> cada forma com o próprio valor,
 // na ordem da coluna Pagamentos: "175,00 CREDITO | 181,50 DEBITO". Mesmo
 // critério do modal (formasValores com 2+ valores > 0; NF-e fica como está,
@@ -123,8 +123,10 @@ const _tipoLabel = x => {
 let _variosDiasCache = null;
 const _variosDias = () => { if (_variosDiasCache === null) _variosDiasCache = new Set(DADOS.vendas.map(v => v._dtKey || "")).size > 1; return _variosDiasCache; };
 const _diaMes = x => /^\d{4}-\d{2}-\d{2}$/.test(x._dtKey || "") ? x._dtKey.slice(8) + "/" + x._dtKey.slice(5, 7) : "";
-// Só para exibir: o nome da forma ganha acento (a busca e a cópia seguem com o texto do banco).
-const _acentoPag = s => String(s || "").replace(/\bDEBITO\b/g, "DÉBITO").replace(/\bCREDITO\b/g, "CRÉDITO");
+// Só para exibir: nomes das formas conhecidas com o mesmo padrão e com acento (a busca e a cópia seguem com o texto do banco).
+const _NOMES_FORMA = { "CREDITO": "Crédito", "DEBITO": "Débito", "DINHEIRO": "Dinheiro", "PIX": "Pix", "BOLETO": "Boleto", "CHEQUE": "Cheque",
+    "PRAZO": "A prazo", "A PRAZO": "A prazo", "CREDIARIO": "Crediário", "VALE": "Vale", "VENDA A VISTA": "Venda à vista", "VENDA A PRAZO": "Venda a prazo" };
+const _acentoPag = s => String(s || "").split("|").map(p => { const t = p.trim(); return _NOMES_FORMA[normP(t)] || t; }).join(" | ");
 const _buildRowTb = x => {
     if(!x) return "";
     if(!_tdHtmlCache.has(x._idx)){

@@ -200,3 +200,30 @@ test("busca: teto da soma (@5000) — as maiores vendas filtradas que cabem no l
     exp(">150@0", []);
     exp("=1000@500", []);
 });
+
+test("busca: nfc-e e nf-e não são exclusão, tipo:nfce, /15/, soma exata por combinação e NF-e nos filtros de proibidos", () => {
+    const fonte = scriptDoRelatorio();
+    const blocos = [...fonte.matchAll(/\/\* ==BUSCA-COMUM==[^\n]*\n([\s\S]*?)\/\* ==\/BUSCA-COMUM== \*\//g)].map(m => m[1]);
+    const vm = require("node:vm"), mem = {};
+    const ctx = { window: {}, console, document: { getElementById: () => null }, localStorage: { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } } };
+    const js = "(function(){\nvar DADOS = { vendas: [] };\n" + blocos.join("\n") +
+        "\nwindow.__T = { indexar: function(d){ DADOS = d; _indexarVendas(); },\n" +
+        " ctx: function(q){ tipoBusca = 'todos'; vendAtual = ''; somaKey = ''; qAtual = String(q || ''); qInc = parseBusca(qAtual).inc;\n" +
+        "   var c = _construirCtxFiltro(qAtual, ''); if (c.ehSoma) { calcSomaSel(); } return c; },\n" +
+        " passa: function(x, i, c){ return passaFiltroFast(x, i, c); }, dinheiro: function(x){ return temDinheiro(x); } };\n})();";
+    vm.createContext(ctx); vm.runInContext(js, ctx);
+    const T = ctx.window.__T;
+    const venda = (numero, total, modelo, tipo, itens, pag) => ({ numero, hora: "10:00:00", total, vendedor: "A", tipo, pagamentos: pag || "PIX", itens: itens || "", caixa: "001",
+        cliente: "", natureza: "", modelo, is_recebimento: false, dt: "2026-12-23", _dtKey: "2026-12-23" });
+    const dados = [venda("g1", 150, 99, "gerencial", "ENFEITE"), venda("c1", 118, 65, "nfc-e"), venda("c2", 33, 65, "nfc-e"), venda("e1", 115, 55, "nf-e"), venda("g2", 151.3, 99, "gerencial")];
+    T.indexar({ vendas: dados });
+    const ids = q => { const c = T.ctx(q); return dados.filter((x, i) => T.passa(x, i, c)).map(x => x.numero); };
+    const exp = (q, esperado) => assert.deepStrictEqual(ids(q), esperado, "busca: " + q);
+    for (const q of ["nfc-e", "nfce", "NFC-e", "tipo:nfce", "tipo:nfc-e"]) exp(q, ["c1", "c2"]);
+    for (const q of ["nf-e", "nfe", "tipo:nfe"]) exp(q, ["e1"]);
+    exp("-nfc-e", ["g1", "e1", "g2"]); exp("nfc-e+>100", ["c1"]); exp("tipo:ger", ["g1", "g2"]);
+    exp("/15/", ["g1", "e1", "g2"]);
+    exp("=151", ["c1", "c2"]);
+    exp("[proibidos]", ["g1", "c1", "c2", "e1", "g2"]); exp("[-proibidos]", []);
+    assert.ok(T.dinheiro({ pagamentos: "Dinheiro NFC-e" }) && T.dinheiro({ pagamentos: "PIX | DINHEIRO" }) && !T.dinheiro({ pagamentos: "PIX" }), "sem dinheiro reconhece Dinheiro NFC-e");
+});

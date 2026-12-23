@@ -24,7 +24,7 @@ const _dgNum = v => {
     return Number.isFinite(n) ? n : null;
 };
 const _dgPct2 = n => Math.round(Number(n || 0) * 100) / 100;
-const _dgFmtPct = n => String(Math.round(Number(n || 0) * 10) / 10).replace(".", ",");
+const _dgFmtPct = n => String(Math.round(Number(n || 0) * 100) / 100).replace(".", ",");
 const _dgNorm = s => normP(String(s == null ? "" : s));
 const _dgConfigurar = lim => {
     const grupos = [];

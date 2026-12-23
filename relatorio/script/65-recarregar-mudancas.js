@@ -69,8 +69,8 @@ const abrirModal=x=>{
     const _fv = x.formasValores || {};
     const _fvEntries = Object.entries(_fv).filter(([,v]) => Number(v) > 0);
     const _formasStr = (_fvEntries.length > 1 && x.modelo !== 55)
-        ? _fvEntries.map(([f, v]) => f + ": " + fmtN(v)).join("  |  ")
-        : String(x.pagamentos || "");
+        ? _fvEntries.map(([f, v]) => _acentoPag(f) + ": " + fmtN(v)).join("  |  ")
+        : _acentoPag(x.pagamentos);
     kvGrid.appendChild(mk("Formas", _formasStr));
     // Desconto acima do permitido (v3.43.0): faixa no alto, com os itens e os limites dos grupos.
     const _anModal=_dgAnalisar(x);
@@ -95,9 +95,12 @@ const abrirModal=x=>{
             (it.total !== null && Number.isFinite(it.total) && it.total > 0)
                 ? acc + it.total : acc, 0);
         const _marcaDg = new Set(((_anModal && _anModal.acima) || []).map(i => i.idx));
-        let _iDg = 0;
-        for (const it of _det) {
-            const _linhaAcima = _marcaDg.has(_iDg++);
+        // Desconto lançado antes do primeiro item aparece abaixo dele, sem quantidade (não é um item vendido).
+        const _ordem = _det.map((it, i) => ({ it, i }));
+        const _iItem = _ordem.findIndex(o => !(o.it.total !== null && o.it.total < 0));
+        if (_iItem > 0) _ordem.splice(0, _iItem + 1, _ordem[_iItem], ..._ordem.slice(0, _iItem));
+        for (const { it, i: _iDg } of _ordem) {
+            const _linhaAcima = _marcaDg.has(_iDg);
             const _isDesc = it.total !== null && it.total < 0;
             if (it.total !== null && Number.isFinite(it.total)) { somaFinal += it.total; temPreco = true; }
             // Percentual de desconto relativo ao total dos itens positivos
@@ -109,7 +112,7 @@ const abrirModal=x=>{
                 : '<td class="ipreco" style="color:var(--text-muted)">—</td>';
             // data-tip NÃO é definido aqui — só será adicionado via JS se o texto realmente truncar
             rows += '<tr'+(_linhaAcima?' class="iacima"':'')+'>'
-                + '<td class="iqtd">'+esc(it.qtd)+'×</td>'
+                + '<td class="iqtd">'+(_isDesc?'':esc(it.qtd)+'×')+'</td>'
                 + '<td class="idesc" data-fulldesc="'+esc(it.desc)+'">'+(_linhaAcima?'<span class="dgIcoLinha" data-tip="Desconto acima do permitido">'+_dgSvg(12)+'</span>':'')+esc(it.desc)+'</td>'
                 + _precoCell
                 + '</tr>';

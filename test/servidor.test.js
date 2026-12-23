@@ -494,13 +494,17 @@ test("servidor: sem suporte à consulta completa, o fast-poll segue no modo bás
     const srv = await iniciarServidor(dir);
     const log = () => { try { return fs.readFileSync(path.join(dir, "relatorio.log"), "utf8"); } catch (_) { return ""; } };
     try {
-        await esperar(7000);
+        // O fast-poll só começa alguns segundos depois de o servidor iniciar: aguarda a mensagem (até 30 s), em vez de uma espera fixa
+        // que falhava em máquina lenta.
+        const aguardar = async regex => { for (let i = 0; i < 150 && !regex.test(log()); i++) await esperar(200); };
+        await aguardar(/consulta completa indisponível neste banco .*modo básico/);
+        await aguardar(/AVISO índices: sem índice em NFCE\.DATA, PAGAMENT\.DATA/);
         assert.match(log(), /consulta completa indisponível neste banco .*modo básico/);
         assert.match(log(), /AVISO índices: sem índice em NFCE\.DATA, PAGAMENT\.DATA/, "deveria avisar a falta de índice");
         const st = JSON.parse(fs.readFileSync(path.join(dir, "estado.json"), "utf8"));
         st.nfce.push({ numero: "102", hora: horaHaMin(0.1) });
         gravarEstado(dir, st);
-        await esperar(3000);
+        await aguardar(/FastPoll: vendas 2 > 1/);
         assert.match(log(), /FastPoll: vendas 2 > 1/, "o modo básico ainda deve detectar venda nova");
     } finally { srv.parar(); }
 });

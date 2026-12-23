@@ -543,3 +543,12 @@ test("gerador: grupos de produto — tabela de grupos achada sozinha quando ESTO
     fs.writeFileSync(arq, JSON.stringify({ em: Date.now(), assinatura: "CLASSIF,CODIGO,DESCRICAO", achado: { campo: "CLASSIF", tabela: "GRUPOS; drop table X", chave: "CODIGO", nome: "NOME" } }));
     assert.deepStrictEqual(dadosDoHtml(gerar(dirC)).gruposProduto, ["Brinquedos", "Rações"]);
 });
+
+test("período: a lista ordena pelo dia (mais recente primeiro) e só depois pela hora", () => {
+    const fs2 = require("node:fs"), path2 = require("node:path");
+    const fonte = fs2.readFileSync(path2.join(__dirname, "..", "gerar-relatorio-html.js"), "utf8");
+    const corpo = /linhas\.sort\((\(a, b\) => \{[\s\S]*?\})\);\r?\n/.exec(fonte)[1];
+    const linhas = [{ _dtKey: "2026-12-22", hora: "18:00:00" }, { _dtKey: "2026-12-23", hora: "08:00:00" }, { _dtKey: "2026-12-23", hora: "09:00:00" }];
+    linhas.sort(new Function("return " + corpo)());
+    assert.deepStrictEqual(linhas.map(l => l._dtKey.slice(8) + " " + l.hora.slice(0, 2)), ["23 09", "23 08", "22 18"]);
+});

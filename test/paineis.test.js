@@ -326,10 +326,9 @@ test("painel Cockpit operacional: Vendedores sobe para a faixa dos indicadores n
     assert.match(op, /className="kTip"/, "elemento da dica");
     // O clique do dock no Tema/Configurações é repassado depois do clique original (senão o menu abria e fechava em seguida).
     assert.match(op, /setTimeout\(\(\)=>el\.click\(\),0\)/, "clique repassado depois do original");
-    // Desempenho: um botão para cada opção, à esquerda, ao centro e à direita.
+    // Desempenho: um botão para cada opção, lado a lado, todos com o texto centralizado.
     const base = fs.readFileSync(path.join(RAIZ_PROJETO, "paineis", "base.css"), "utf8");
-    assert.match(base, /#cfgMenu \[data-perf-ctl\] button:nth-of-type\(1\)\{justify-content:flex-start\}/);
-    assert.match(base, /#cfgMenu \[data-perf-ctl\] button:nth-of-type\(3\)\{justify-content:flex-end\}/);
+    assert.match(base, /#cfgMenu \[data-perf-ctl\] button\{justify-content:center\}/);
 });
 
 test("valores grandes em dinheiro: o total da lista e os totais dos produtos reservam a largura e os indicadores reduzem a fonte", () => {

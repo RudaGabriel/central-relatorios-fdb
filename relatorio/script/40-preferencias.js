@@ -1,6 +1,6 @@
 /* relatorio/script/40-preferencias.js — Central de Relatórios FDB · script do relatório clássico: preferências deste aparelho, avisos (toast) e itens da venda na tabela.
-   @version 1.0.0
-     1.0.0 - 2026-12-10 - Trecho tirado do script único (divisão do gerador, fase 2, parte 2); o conteúdo é o mesmo de antes.
+   @version 1.0.1
+     1.0.1 - 2026-12-23 - Desconto com fração, "1 único" e avisos no canto inferior.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── Preferências deste aparelho (v3.22.0) ───────────────────────────────────
@@ -33,7 +33,7 @@ const showToast=msg=>{
     if(!document.getElementById("__nc_toast_css")){
         const st=document.createElement("style");
         st.id="__nc_toast_css";
-        st.textContent=".__nc_toast_box{position:fixed;top:16px;left:16px;z-index:2147483647!important;display:flex;flex-direction:column;gap:10px;pointer-events:none} .__nc_toast{pointer-events:auto;background:var(--bg-panel);border:1px solid var(--border-focus);box-shadow:var(--shadow-lg);color:var(--text-main);border-radius:var(--radius-md);padding:12px 34px 12px 14px;font-family:'Inter',sans-serif;font-weight:600;font-size:13px;opacity:0;transform:translateY(-10px);transition:opacity .22s ease,transform .22s ease;overflow:hidden;position:relative} .__nc_toast.__on{opacity:1;transform:translateY(0)} .__nc_toast_x{position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:10px;background:transparent;border:none;color:var(--text-muted);cursor:pointer;font-weight:bold} .__nc_toast_x:hover{color:var(--text-main);background:var(--border)} .__nc_toast_track{position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--border)} .__nc_toast_bar{position:absolute;left:0;bottom:0;height:4px;width:100%;background:linear-gradient(90deg,var(--accent),#0ea5e9);transform-origin:left;transform:scaleX(1)} @keyframes __nc_toast_bar_anim{to{transform:scaleX(0)}}";
+        st.textContent=".__nc_toast_box{position:fixed;right:16px;bottom:16px;z-index:2147483647!important;display:flex;flex-direction:column;gap:10px;pointer-events:none} .__nc_toast{pointer-events:auto;background:var(--bg-panel);border:1px solid var(--border-focus);box-shadow:var(--shadow-lg);color:var(--text-main);border-radius:var(--radius-md);padding:12px 34px 12px 14px;font-family:'Inter',sans-serif;font-weight:600;font-size:13px;opacity:0;transform:translateY(-10px);transition:opacity .22s ease,transform .22s ease;overflow:hidden;position:relative} .__nc_toast.__on{opacity:1;transform:translateY(0)} .__nc_toast_x{position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:10px;background:transparent;border:none;color:var(--text-muted);cursor:pointer;font-weight:bold} .__nc_toast_x:hover{color:var(--text-main);background:var(--border)} .__nc_toast_track{position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--border)} .__nc_toast_bar{position:absolute;left:0;bottom:0;height:4px;width:100%;background:linear-gradient(90deg,var(--accent),#0ea5e9);transform-origin:left;transform:scaleX(1)} @keyframes __nc_toast_bar_anim{to{transform:scaleX(0)}} @media (max-width:680px){.__nc_toast_box{left:16px;bottom:calc(86px + env(safe-area-inset-bottom,0px))}}";
         document.head.appendChild(st);
     }
     let box=qs(".__nc_toast_box");
@@ -142,7 +142,7 @@ const itensMiniHTML=(it,grande)=>{
     if(!g.itens.length)return"";
     let chips="";
     for(const x of g.itens)chips+='<span class="itensChip"><span class="itensQtd mono">'+esc(x.qtd)+'</span>'+esc(x.nome)+'</span>';
-    return '<div class="itensMini'+(grande?' big':'')+'"><div class="itensMiniHead mono"><span class="sub">'+esc(g.total+" total • "+g.unicos+" únicos")+'</span></div><div class="itensChips">'+chips+'</div></div>';
+    return '<div class="itensMini'+(grande?' big':'')+'"><div class="itensMiniHead mono"><span class="sub">'+esc(g.total+" total • "+g.unicos+(g.unicos===1?" único":" únicos"))+'</span></div><div class="itensChips">'+chips+'</div></div>';
 };
 const MAX_ITENS_TD = 3; // Máximo de chips visíveis na célula da tabela
 
@@ -152,7 +152,8 @@ const MAX_ITENS_TD = 3; // Máximo de chips visíveis na célula da tabela
 // conta como desconto, só que sem %. null = venda sem desconto.
 const _fmtPctDesc=p=>{
     if(!(p>0))return"0";
-    if(p>=1)return String(Math.round(p));
+    // Com fração, mostra a casa decimal (5,3%; 5,02%): arredondar para "5%" esconderia que passou do limite de 5%.
+    if(p>=1){const c=Math.round(p*100)/100,u=Math.round(p*10)/10;return String(Number.isInteger(c)?c:(Number.isInteger(u)?c:u)).replace(".",",");}
     const d=Math.round(p*10)/10;
     return d>0?String(d).replace(".",","):"<0,1";
 };

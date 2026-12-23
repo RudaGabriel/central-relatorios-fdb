@@ -1,6 +1,6 @@
 /* relatorio/script/80-atualizar-sem-recarregar.js — Central de Relatórios FDB · script do relatório clássico: atualização no lugar, sem recarregar a página.
-   @version 1.0.0
-     1.0.0 - 2026-12-10 - Trecho tirado do script único (divisão do gerador, fase 2, parte 2); o conteúdo é o mesmo de antes.
+   @version 1.0.1
+     1.0.1 - 2026-12-23 - Atualização sem recarregar também refaz a exibição da data por período.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── Atualizar sem recarregar (v3.26.0) ─────────────────────────────────────
@@ -32,7 +32,7 @@
             const g = doc.querySelectorAll(".badgeHora"), a = document.querySelectorAll(".badgeHora");
             a.forEach((el, i) => { if (g[i]) el.textContent = g[i].textContent; });
         } catch (_) {}
-        _tdHtmlCache.clear(); _miniHtmlCache.clear();
+        _tdHtmlCache.clear(); _miniHtmlCache.clear(); _variosDiasCache = null;
         _invalidarCtxCache(); _passaFiltroKeyCache = "";
         somaKey = ""; calcSomaSel();
         renderTudo();

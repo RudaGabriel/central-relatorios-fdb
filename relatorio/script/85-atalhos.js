@@ -1,6 +1,6 @@
 /* relatorio/script/85-atalhos.js — Central de Relatórios FDB · script do relatório clássico: ações vinculáveis e teclas de atalho personalizadas.
-   @version 1.0.0
-     1.0.0 - 2026-12-10 - Trecho tirado do script único (divisão do gerador, fase 2, parte 2); o conteúdo é o mesmo de antes.
+   @version 1.0.1
+     1.0.1 - 2026-12-23 - Aviso dentro da janela de período quando a data final é anterior à inicial.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── AÇÕES VINCULÁVEIS A TECLAS DE ATALHO ──────────────────────────────
@@ -132,6 +132,7 @@ var __abrirModalPeriodo = function() {
               '<div class="k">Data final</div>' +
               '<input type="date" id="perFim" value="' + _hojeISO + '" class="input" style="flex:1">' +
             '</div>' +
+            '<div id="perErro" role="alert" style="display:none;padding:9px 12px;border:1px solid currentColor;border-radius:8px;font-size:13px;line-height:1.4;color:var(--danger,#e55)"></div>' +
             '<div id="perStatus" style="display:none;text-align:center;padding:8px 0;font-size:13px;color:var(--text-muted)">Gerando relatorio, aguarde...</div>' +
             '<button class="btn" id="perGerar" type="button" style="width:100%;min-height:48px;height:auto;padding:12px 18px;font-size:15px;font-weight:700;white-space:normal;line-height:1.3;gap:10px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Gerar relatório</button>' +
           '</div>' +
@@ -153,8 +154,10 @@ var __abrirModalPeriodo = function() {
     document.getElementById("perGerar").addEventListener("click", function() {
         var inicio = document.getElementById("perInicio").value;
         var fim    = document.getElementById("perFim").value;
-        if (!inicio || !fim) { toast("Erro", "Informe as duas datas."); return; }
-        if (inicio > fim) { toast("Erro", "A data inicial deve ser anterior ou igual à data final."); return; }
+        var _recusa = (!inicio || !fim) ? "Informe as duas datas." : (inicio > fim ? "A data final não pode ser anterior à data inicial." : "");
+        var _av = document.getElementById("perErro");
+        _av.textContent = _recusa; _av.style.display = _recusa ? "block" : "none";
+        if (_recusa) return;
         var _st  = document.getElementById("perStatus");
         var _btn = document.getElementById("perGerar");
         if (_st)  _st.style.display = "block";

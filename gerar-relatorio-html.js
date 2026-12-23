@@ -1,11 +1,11 @@
 /**
  * gerar-relatorio-html.js
- * @version 3.50.0
+ * @version 3.50.1
  * @author Ruda Gabriel
  * @description Gerador de relatório HTML (subprocesso spawnado pelo servidor). SOMENTE LEITURA.
  * @changelog (único, exclusivo desta versão — sem acumular histórico de versões anteriores)
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   3.50.0 - 2026-12-23 - Grupos de produto ligados também pelo nome (ESTOQUE guarda o nome do grupo e a tabela não tem código).
+ *   3.50.1 - 2026-12-23 - Relatório por período ordenado por data e hora.
  */
 
 (function() {
@@ -13,7 +13,7 @@
     // Embutida no HTML gerado (comentário + atributo data-*) para rastreabilidade:
     // suporte técnico consegue identificar qual versão do script gerou um relatório
     // específico sem precisar abrir o gerar-relatorio-html.js.
-    const SCRIPT_VERSION = "3.50.0";
+    const SCRIPT_VERSION = "3.50.1";
     // Lista-mestra dos temas. id = valor de data-theme no HTML e de "fdb_theme" salvo no navegador;
     // ordem = ordem no menu e no "próximo tema". O CSS de cada id é o bloco [data-theme="id"] do relatorio/estilo.css
     // (variáveis) mais, nos temas de estilo, as regras html[data-theme="id"] (forma: cantos, bordas,
@@ -2288,6 +2288,9 @@
 			}
 			
 			linhas.sort((a, b) => {
+				// Num período, primeiro o dia (mais recente no alto); depois a hora.
+				const dA = String(a._dtKey || ""), dB = String(b._dtKey || "");
+				if (dA > dB) return -1; if (dA < dB) return 1;
 				const hA = String(a.hora || "");
 				const hB = String(b.hora || "");
 				if (hA > hB) return -1; if (hA < hB) return 1;

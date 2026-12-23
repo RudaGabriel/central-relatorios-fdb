@@ -1,6 +1,6 @@
 /* relatorio/script/20-descontos-analise.js — Central de Relatórios FDB · script do relatório clássico: análise de descontos acima do permitido por grupo (trecho comum com os painéis).
-   @version 1.4.2
-     1.4.2 - 2026-12-23 - Dicas no balão próprio do sistema (data-tip), sem o title nativo do navegador.
+   @version 1.4.3
+     1.4.3 - 2026-12-23 - Percentual do desconto com duas casas.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 /* ==BUSCA-COMUM== (trecho compartilhado com os painéis de tela única: o servidor o embute em /painel/<id>/; manter sem interpolação do template) */
@@ -24,7 +24,7 @@ const _dgNum = v => {
     return Number.isFinite(n) ? n : null;
 };
 const _dgPct2 = n => Math.round(Number(n || 0) * 100) / 100;
-const _dgFmtPct = n => String(Math.round(Number(n || 0) * 10) / 10).replace(".", ",");
+const _dgFmtPct = n => String(Math.round(Number(n || 0) * 100) / 100).replace(".", ",");
 const _dgNorm = s => normP(String(s == null ? "" : s));
 const _dgConfigurar = lim => {
     const grupos = [];

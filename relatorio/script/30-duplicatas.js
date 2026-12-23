@@ -1,6 +1,6 @@
 /* relatorio/script/30-duplicatas.js — Central de Relatórios FDB · script do relatório clássico: duplicatas: análise, escolhas e janela.
-   @version 1.0.0
-     1.0.0 - 2026-12-10 - Trecho tirado do script único (divisão do gerador, fase 2, parte 2); o conteúdo é o mesmo de antes.
+   @version 1.0.1
+     1.0.1 - 2026-12-23 - Refaz a exibição da data por período ao mudar a lista.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 /* ==BUSCA-COMUM== (trecho compartilhado com os painéis de tela única: o servidor o embute em /painel/<id>/; manter sem interpolação do template) */
@@ -243,7 +243,7 @@ const _dupMarcarLinhas = () => {
         }
     }
     try { _tdHtmlCache.clear(); } catch (e) {}
-    try { _miniHtmlCache.clear(); } catch (e) {}
+    try { _miniHtmlCache.clear(); _variosDiasCache = null; } catch (e) {}
     try { _dgAtualizarBotao(); } catch (e) {}   // a lista mudou: o botão Descontos acompanha
 };
 const _DUP_ROTULO_ESCOLHA_CURTO = {

@@ -1,6 +1,6 @@
 /* paineis/painel.js — Central de Relatórios FDB · conteúdo comum dos painéis de tela única.
- * @version 1.15.0
- *   1.15.0 - 2026-12-23 - Configurações: seção "PIN de acesso" (só no computador do servidor).
+ * @version 1.15.1
+ *   1.15.1 - 2026-12-23 - Período com data na lista e no detalhe; menu Tema dentro da tela; aviso na janela de período; balão nas linhas.
  * Histórico completo das versões: CHANGELOG.md no repositório.
  * Usa o motor (ENG) para os dados reais e o ao vivo. Cada tema só posiciona e estiliza os blocos
  * (ids): #kpis, #tipos, #pagtos, #caixas, #horas, #produtos, #conv, #vends, #cab, #feed, #rod,
@@ -35,7 +35,7 @@
   const prods = x => x.itens.filter(i => !i.aj);
   const qProd = x => prods(x).reduce((s, i) => s + (Number(i.q) || 0), 0);
   // Percentual do desconto como no relatório clássico: inteiro a partir de 1%, uma casa abaixo disso.
-  const pctDesc = p => p >= 1 ? String(Math.round(p)) : (Math.round(p * 10) / 10 > 0 ? String(Math.round(p * 10) / 10).replace(".", ",") : "<0,1");
+  const pctDesc = p => p >= 1 ? String(Number.isInteger(Math.round(p * 100) / 100) || Number.isInteger(Math.round(p * 10) / 10) ? Math.round(p * 100) / 100 : Math.round(p * 10) / 10).replace(".", ",") : (Math.round(p * 10) / 10 > 0 ? String(Math.round(p * 10) / 10).replace(".", ",") : "<0,1");
   const descTxt = d => d.pct != null ? "Desconto de " + pctDesc(d.pct) + "% (−" + E().fmt(d.valor) + ")" : "Venda com desconto (valor não registrado no banco)";
 
   // ── Formas de pagamento (nomes padronizados) ────────────────────────────────
@@ -53,6 +53,9 @@
       if (ps.length === 1) out.set(nomeForma(ps[0]), x.tot); else if (ps.length) ps.forEach(p => out.set(nomeForma(p), null)); else out.set("Não informado", x.tot); }
     return Array.from(out, ([k, v]) => ({k, v}));
   }
+  // Relatório com mais de um dia (período): a lista mostra a data junto da hora.
+  const variosDias = () => { const d = E().dados && E().dados.vendas; if (!d || d._dias === undefined) { if (!d) return false; d._dias = new Set(d.map(v => v._dtKey || "")).size > 1; } return d._dias; };
+  const diaMes = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? iso.slice(8) + "/" + iso.slice(5, 7) : "";
   const vendaMin = x => { const p = String(x.seg || x.h).split(":").map(Number); return (p[0] || 0) * 60 + (p[1] || 0); };
 
   // ── Lista com os filtros atuais (opcionalmente ignorando um filtro extra) ───
@@ -90,7 +93,7 @@
     const cli = x.cli || x.nat || "";
     const an = dgAn(x), al = an && an.temAcima ? `<i class="dgAl" role="img" aria-label="Desconto acima do permitido" title="${es(DG().tip(an))}">${DG().svg(13)}</i>` : "";
     return `<div class="lv${x.novo ? " novo" : ""}${x.rec ? " rec" : ""}" style="--c:${COR[x.t] || "#94a3b8"}">` +
-      `<span class="c-hora mn">${es(x.seg || x.h)}</span>` +
+      `<span class="c-hora mn${variosDias() ? " c-dh" : ""}">${variosDias() ? `<small>${es(diaMes(x.dt))}</small>${es(x.h)}` : es(x.seg || x.h)}</span>` +
       `<span class="c-tipo"><i class="tg">${es(SIG[x.t] || x.t)}</i></span>` +
       `<span class="c-numero mn">${es(x.n)}</span>` +
       `<span class="c-caixa mn">${es(x.cx || "—")}</span>` +
@@ -242,7 +245,7 @@
 
   // ── Painéis ─────────────────────────────────────────────────────────────────
   function barraLinha(attr, on, cor, nome, q, tot, p, extra){
-    return `<div class="br${on ? " on" : ""}"${attr} style="--c:${cor}"><span class="br-n">${nome}</span><span class="br-q mn">${q}</span><span class="br-t mn">${num(tot)}</span><span class="br-p mn">${pctTxt(p)}</span><span class="br-b"><i style="width:${Math.max(0, Math.min(100, p)).toFixed(2)}%"></i></span>${extra || ""}</div>`;
+    return `<div class="br${on ? " on" : ""}"${attr} data-tip="${E().esc(String(nome).replace(/<[^>]*>/g, "").replace(/&amp;/g, "&") + ": " + q + " · " + num(tot) + " · " + pctTxt(p))}" style="--c:${cor}"><span class="br-n">${nome}</span><span class="br-q mn">${q}</span><span class="br-t mn">${num(tot)}</span><span class="br-p mn">${pctTxt(p)}</span><span class="br-b"><i style="width:${Math.max(0, Math.min(100, p)).toFixed(2)}%"></i></span>${extra || ""}</div>`;
   }
   function pTipos(l){
     const el = $("#tipos"); if (!el) return; const en = E(), tot = l.reduce((s, x) => s + x.tot, 0), g = {};
@@ -423,7 +426,7 @@
   }
   function detalheBase(x){
     const en = E(), es = en.esc, fs = formasDe(x), q = qProd(x), nl = prods(x).length;
-    const info = [["Tipo", x.t], ["Número", x.n], ["Caixa", x.cx || "—"], ["Hora", x.seg || x.h], ["Vendedor", x.vend], ["Cliente", x.cli || "—"], ["Natureza", x.nat || "—"], ["Itens", qtd(q) + " un em " + nl + " linha" + (nl === 1 ? "" : "s")]];
+    const info = [["Tipo", x.t], ["Número", x.n], ["Caixa", x.cx || "—"], ["Data", /^\d{4}-\d{2}-\d{2}$/.test(x.dt || "") ? diaMes(x.dt) + "/" + x.dt.slice(0, 4) : "—"], ["Hora", x.seg || x.h], ["Vendedor", x.vend], ["Cliente", x.cli || "—"], ["Natureza", x.nat || "—"], ["Itens", qtd(q) + " un em " + nl + " linha" + (nl === 1 ? "" : "s")]];
     if (x.dsc) info.push(["Desconto", x.dsc.pct != null ? pctDesc(x.dsc.pct) + "% (−" + en.fmt(x.dsc.valor) + ")" : "sem valor registrado"]);
     // Desconto acima do permitido: faixa no alto e marca nas linhas dos itens.
     const an = dgAn(x), acima = an && an.temAcima ? an.acima : [], marcados = new Set(acima.map(i => i.idx));
@@ -437,8 +440,8 @@
   // ── Ordenação e filtros extras ──────────────────────────────────────────────
   function ordenar(l){
     const k = ord.k, d = ord.d, nq = qProd;
-    const val = {hora: x => x.seg, total: x => x.tot, vendedor: x => x.vend, tipo: x => x.t, numero: x => Number(x.n) || 0, caixa: x => x.cx, cliente: x => x.cli || x.nat, itens: nq, desc: x => x.dsc ? (x.dsc.pct != null ? x.dsc.pct : 0.0001) : 0}[k] || (x => x.seg);
-    return l.sort((a, b) => { const A = val(a), B = val(b); const c = typeof A === "number" && typeof B === "number" ? A - B : String(A).localeCompare(String(B), "pt-BR"); return c ? c * d : (a.seg < b.seg ? 1 : -1); });
+    const val = {hora: x => x.dt + " " + x.seg, total: x => x.tot, vendedor: x => x.vend, tipo: x => x.t, numero: x => Number(x.n) || 0, caixa: x => x.cx, cliente: x => x.cli || x.nat, itens: nq, desc: x => x.dsc ? (x.dsc.pct != null ? x.dsc.pct : 0.0001) : 0}[k] || (x => x.dt + " " + x.seg);
+    return l.sort((a, b) => { const A = val(a), B = val(b); const c = typeof A === "number" && typeof B === "number" ? A - B : String(A).localeCompare(String(B), "pt-BR"); return c ? c * d : (a.dt + a.seg < b.dt + b.seg ? 1 : -1); });
   }
   function filtroExtra(x){
     if (ext.pg && ignora !== "pg" && !formasDe(x).some(f => f.k === ext.pg)) return false;
@@ -620,6 +623,8 @@
   let ajusteQuadro = 0;
   const agendarAjuste = () => { if (ajusteQuadro) return; ajusteQuadro = requestAnimationFrame(() => { ajusteQuadro = 0; ajustarNumeros(); }); };
   addEventListener("resize", agendarAjuste);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(agendarAjuste, () => {});
+  if (typeof ResizeObserver === "function" && $("#kpis")) new ResizeObserver(agendarAjuste).observe($("#kpis"));
   // Os indicadores contam o valor de baixo para cima ao mudar: a cada texto novo, o ajuste é refeito (no mesmo quadro, sem piscar).
   const kpisAj = document.getElementById("kpis");
   if (kpisAj && window.MutationObserver) new MutationObserver(agendarAjuste).observe(kpisAj, {childList: true, subtree: true, characterData: true});
@@ -748,9 +753,13 @@
     if (!m || !b) return;
     const z = zLer(), r = b.getBoundingClientRect(), estreito = innerWidth <= 820;
     m.style.top = Math.round((r.bottom + 8) / z) + "px";
-    m.style.left = estreito ? Math.round(8 / z) + "px" : "auto"; m.style.right = estreito ? Math.round(8 / z) + "px" : Math.round(Math.max(8, innerWidth - r.right) / z) + "px";
-    m.style.maxHeight = Math.round(Math.max(200, innerHeight - r.bottom - 20) / z) + "px";
     m.style.width = estreito ? "auto" : "";
+    m.style.maxHeight = Math.round(Math.max(200, innerHeight - r.bottom - 20) / z) + "px";
+    if (estreito) { m.style.left = m.style.right = Math.round(8 / z) + "px"; return; }
+    // Alinhado à direita do botão, mas sempre inteiro dentro da tela (botão à esquerda não joga o menu para fora).
+    const larg = m.offsetWidth * z;
+    m.style.right = "auto";
+    m.style.left = Math.round(Math.max(8, Math.min(r.right - larg, innerWidth - larg - 8)) / z) + "px";
   }
   function abrirCfg(){
     const b = $("#btnCfg"); if (!b) return; fecharMenu();
@@ -1219,6 +1228,7 @@
     const j = janela({id: "jPeriodo", titulo: "Gerar por período", sub: "Informe o intervalo de datas desejado.", cls: "edEstreita",
       corpo: `<div class="edCampo"><label class="edRot" for="jPerI">Data inicial</label><input type="date" id="jPerI" class="edIn" value="${i0}" max="${hoje}"></div>` +
         `<div class="edCampo"><label class="edRot" for="jPerF">Data final</label><input type="date" id="jPerF" class="edIn" value="${f0}" max="${hoje}"></div>` +
+        `<div class="edErro" id="jPerE" role="alert" hidden></div>` +
         (ok(q.get("i")) ? `<div class="edLinha edLinhaE"><button type="button" class="edBtn" data-per="hoje">${ICO_VOLTA}Voltar para hoje</button></div>` : ""),
       pe: `<button type="button" class="edBtn edSalvar" data-per="gerar">${ICO_CAL}<span>Gerar relatório</span></button>`, foco: "#jPerI"});
     if (!j) return;
@@ -1227,9 +1237,9 @@
       const b = e.target.closest("[data-per]"); if (!b) return;
       if (b.dataset.per === "hoje") { location.assign(base); return; }
       const ini = j.J("#jPerI").value, fim = j.J("#jPerF").value;
-      if (!ok(ini) || !ok(fim)) { E().toast("<b>Período</b> · Informe as duas datas."); return; }
-      if (ini > fim) { E().toast("<b>Período</b> · A data inicial não pode ser posterior à data final."); return; }
-      if (fim > hoje) { E().toast("<b>Período</b> · A data final não pode ser posterior a hoje."); return; }
+      const recusa = !ok(ini) || !ok(fim) ? "Informe as duas datas." : ini > fim ? "A data final não pode ser anterior à data inicial." : fim > hoje ? "A data final não pode ser posterior a hoje." : "";
+      const av = j.J("#jPerE"); av.textContent = recusa; av.hidden = !recusa;
+      if (recusa) return;
       b.disabled = true; b.querySelector("span").textContent = "Gerando o relatório…";
       location.assign(ini === hoje && fim === hoje ? base : base + "?i=" + ini + "&f=" + fim);
     });

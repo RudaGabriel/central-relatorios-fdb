@@ -5,13 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.44.0
+ * @version 2.45.0
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.44.0 - 2026-12-18 - Quando mais de um arquivo de banco abre, vale o de atividade mais recente (data da última venda), medida só com SELECT; rota /api/fdb-atividade.
+ *   2.45.0 - 2026-12-23 - PIN de acesso definido nas Configurações (só no computador do servidor), com a opção de pedir só no acesso de fora.
  */
 
 
@@ -19,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.44.0";
+const SERVER_VERSION = "2.45.0";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -5528,6 +5528,7 @@ var _buscaComum = function() {
                 "   tip: function(a){ return _dgTip(a); }, textoItem: function(i){ return _dgTextoItem(i); }, svg: function(n){ return _dgSvg(n); },\n" +
                 "   fmtPct: function(n){ return _dgFmtPct(n); }, editor: function(r, l, o){ return _dgEditor(r, l, o); } } : null,\n" +
                 // v2.43.0: editor da atualização automática (janela de Configurações dos painéis).
+                " pin: (typeof _pinEditor === \"function\") ? { editor: function(r, o){ return _pinEditor(r, o); } } : null,\n" +
                 " atualizacao: (typeof _atuEditor === \"function\") ? { editor: function(r, o){ return _atuEditor(r, o); } } : null,\n" +
                 " autoteste: (typeof executarAutoTesteCliente === \"function\") ? { tela: function(){ return executarAutoTesteCliente(); }, chaveVisto: LS_AUTOTESTE_VISTO } : null };\n})();";
         }
@@ -5729,15 +5730,23 @@ var _pinValido = /^\d{4,12}$/.test(_pinBruto);
 // fora do git. Uma chave previsível (antes, o caminho da pasta) deixava calcular os cookies de
 // todos os PINs e testá-los direto nas rotas, sem passar pelo limite de tentativas do /entrar.
 // O arquivo mantém os aparelhos reconhecidos depois de reiniciar; apagá-lo pede o PIN novamente.
-var _pinSegredo = (function() {
-    if (!_pinValido) return "";
+var _pinLerSegredo = function() {
     var arqS = path.join(__dirname, "pin-segredo.key");
     try { var lido = String(fs.readFileSync(arqS, "utf8")).trim(); if (/^[a-f0-9]{64}$/.test(lido)) return lido; } catch (_) {}
     var novoS = require("crypto").randomBytes(32).toString("hex");
     if (!_gravarArquivoAtomico(arqS, novoS + "\n")) logTs("AVISO: não foi possível gravar pin-segredo.key; os aparelhos precisarão digitar o PIN novamente quando o servidor reiniciar.");
     return novoS;
-})();
-var _pinToken  = _pinValido ? require("crypto").createHmac("sha256", _pinSegredo).update(_pinBruto).digest("hex") : "";
+};
+// Onde o PIN é pedido (v2.45.0): "todos" (padrão, como antes) ou "fora" (só Tailscale, proxy ou internet).
+var _pinEscopo = String((appCfg && appCfg.pinEscopo) || "") === "fora" ? "fora" : "todos";
+var _pinSegredo = "", _pinToken = "";
+var _pinAplicar = function() {
+    _pinAtivo = _pinBruto !== "";
+    _pinValido = /^\d{4,12}$/.test(_pinBruto);
+    if (_pinValido && !_pinSegredo) _pinSegredo = _pinLerSegredo();
+    _pinToken = _pinValido ? require("crypto").createHmac("sha256", _pinSegredo).update(_pinBruto).digest("hex") : "";
+};
+_pinAplicar();
 var _pinFalhas = new Map(); // ip -> { n, desde } (tentativas erradas, janela de 10 min)
 var _PIN_MAX_FALHAS = 10, _PIN_JANELA_MS = 10 * 60 * 1000;
 // v2.39.0: limite também somando todos os aparelhos (quem troca de IP a cada tentativa não escapa do limite por IP).
@@ -5808,6 +5817,12 @@ var _pinPagina = function(req, res) {
         _pinResponderHtml(res, 401, "PIN incorreto.", volta2);
     });
 };
+// Rede local de verdade: endereço particular, sem proxy no caminho e fora do Tailscale.
+var _pinRedeLocal = function(req) {
+    if (_viaProxy(req)) return false;
+    var ip = _ipDaRequisicao(req);
+    return !_ehIPTailscale(ip) && /^(10\.|127\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip);
+};
 // true = a requisição foi respondida aqui (página do PIN, redirecionamento ou 401).
 var _pinBarrar = function(req, res) {
     if (!_pinAtivo) return false;
@@ -5817,6 +5832,8 @@ var _pinBarrar = function(req, res) {
     if (rotaPin === "/entrar") { _pinPagina(req, res); return true; }
     if (_pinCookieOk(req)) return false;
     if (rotaPin === "/favicon.png" || rotaPin === "/favicon.ico") return false;
+    // "Só no acesso de fora": a rede local (cabo e Wi-Fi) entra sem PIN; Tailscale, proxy e internet pedem.
+    if (_pinEscopo === "fora" && _pinValido && _pinRedeLocal(req)) return false;
     if (req.method === "GET" && rotaPin.indexOf("/api/") !== 0) {
         res.writeHead(303, {"Location": "/entrar?volta=" + encodeURIComponent(req.url || "/"), "Cache-Control":"no-store"});
         res.end();
@@ -6403,6 +6420,37 @@ var server=http.createServer(function(req,res){
             if (_cSrv) _cOut.aparelho.chave = _cAlvo;
         }
         sendJson(_cOut);
+        return;
+    }
+
+    // /api/pin (v2.45.0) — só o computador do servidor lê a situação e altera o PIN. O PIN nunca é devolvido nem escrito no log.
+    if(rota==="/api/pin"){
+        if (!_ehComputadorServidor(req)) { sendJson({ok:false, erro:"O PIN só pode ser alterado no computador do servidor."}, 403); return; }
+        var _pinPublico = function() { return { ok:true, definido:_pinAtivo, valido:!_pinAtivo || _pinValido, escopo:_pinEscopo }; };
+        if (req.method === "GET") { sendJson(_pinPublico()); return; }
+        if (req.method !== "POST") { sendJson({ok:false, erro:"Método não permitido."}, 405); return; }
+        lerBodySeguro(req, function(errP, corpoP) {
+            if (errP) { sendJson({ok:false, erro:errP.message}, 413); return; }
+            var p = null; try { p = JSON.parse(corpoP || "{}"); } catch(_) {}
+            if (!p || typeof p !== "object" || Array.isArray(p)) { sendJson({ok:false, erro:"Pedido inválido."}, 400); return; }
+            var novo = _pinBruto, escopo = _pinEscopo;
+            if (p.remover === true) novo = "";
+            else if (p.pin !== undefined) {
+                novo = String(p.pin).trim();
+                if (!/^\d{4,12}$/.test(novo)) { sendJson({ok:false, erro:"Use de 4 a 12 dígitos."}, 400); return; }
+            }
+            if (p.escopo !== undefined) {
+                if (p.escopo !== "todos" && p.escopo !== "fora") { sendJson({ok:false, erro:"Opção inválida."}, 400); return; }
+                escopo = p.escopo;
+            }
+            if (saveConfig({ pinAcesso: novo, pinEscopo: escopo }) === false) { sendJson({ok:false, erro:"Falha ao gravar o config.json."}, 500); return; }
+            _config.pinAcesso = novo; _config.pinEscopo = escopo;
+            var mudou = novo !== _pinBruto;
+            _pinBruto = novo; _pinEscopo = escopo; _pinAplicar();
+            if (mudou) { _pinFalhas.clear(); _pinFalhasGlobais.length = 0; }
+            logTs("PIN de acesso " + (_pinAtivo ? (mudou ? "definido" : "mantido") + ", pedido " + (escopo === "fora" ? "só no acesso de fora" : "em todos os aparelhos") : "removido") + " pelo computador do servidor.", "SEGURANCA");
+            sendJson(_pinPublico());
+        });
         return;
     }
 

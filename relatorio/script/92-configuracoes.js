@@ -1,6 +1,6 @@
 /* relatorio/script/92-configuracoes.js — Central de Relatórios FDB · script do relatório clássico: janela de configurações.
-   @version 1.3.0
-     1.3.0 - 2026-12-17 - Nova seção "Atualização automática" (só no computador do servidor).
+   @version 1.4.0
+     1.4.0 - 2026-12-23 - Seção "PIN de acesso" (só no computador do servidor).
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── Modal de configurações (acionado via botão Editar configurações ou tray → SSE navigate-hash:config) ───
@@ -133,6 +133,10 @@ var __abrirModalConfig = function(opcoes) {
                 '<div class="k">Descontos por grupo <span style="font-weight:400;text-transform:none;letter-spacing:0">(define o desconto máximo de cada grupo de produtos; as vendas acima do limite ganham um alerta e aparecem na área Descontos)</span></div>' +
                 '<div id="cfgDgRaiz"></div>' +
               '</div>' +
+              '<div class="kv" id="cfgPin" style="flex-direction:column;gap:8px' + (_soPrefs ? ';display:none' : '') + '">' +
+                '<div class="k">PIN de acesso <span style="font-weight:400;text-transform:none;letter-spacing:0">(protege o acesso pela rede de fora ou de todos os aparelhos; só no computador do servidor)</span></div>' +
+                '<div id="cfgPinRaiz"></div>' +
+              '</div>' +
               '<div class="kv" id="cfgAtualizacao" style="flex-direction:column;gap:8px' + (_soPrefs ? ';display:none' : '') + '">' +
                 '<div class="k">Atualização automática <span style="font-weight:400;text-transform:none;letter-spacing:0">(procura uma versão nova do sistema e instala em segundo plano, sem perguntar; só no computador do servidor)</span></div>' +
                 '<div id="cfgAtuRaiz"></div>' +
@@ -164,6 +168,8 @@ var __abrirModalConfig = function(opcoes) {
         if (!_soPrefs) {
             try { _dgEd = _dgEditor(document.getElementById("cfgDgRaiz"), cfg.limitesDesconto, { classeInput: "input", classeBotao: "btn", grupos: DADOS.gruposProduto, diagnostico: DADOS.gruposDiag, fonte: DADOS.gruposFonte }); }
             catch (_eDg) { _dgEd = null; }
+            // PIN de acesso (v2.45.0): só no computador do servidor.
+            try { if (typeof _pinEditor === "function") _pinEditor(document.getElementById("cfgPinRaiz"), { classeInput: "input", classeBotao: "btn" }); } catch (_ePin) { /* a janela segue sem a seção */ }
             // Atualização automática (v2.43.0): só no computador do servidor.
             try { if (typeof _atuEditor === "function") _atuEditor(document.getElementById("cfgAtuRaiz"), { classeInput: "input", classeBotao: "btn" }); } catch (_eAtu) { /* a janela segue sem a seção */ }
         }

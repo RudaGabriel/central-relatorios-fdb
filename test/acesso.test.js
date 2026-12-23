@@ -354,3 +354,28 @@ test("servidor: gzip assíncrono — pedidos simultâneos recebem a mesma págin
         assert.ok(outra.gz && outra.txt === paginas[0].txt);
     } finally { srv.parar(); }
 });
+
+test("servidor: PIN definido pela tela só no computador do servidor, sem devolver o PIN, e pedido só no acesso de fora", async () => {
+    const dir = montarPasta({});
+    const srv = await iniciarServidor(dir);
+    const enviar = (corpo, cab) => fetch(srv.base + "/api/pin", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, cab || {}), body: JSON.stringify(corpo) });
+    try {
+        assert.strictEqual((await fetch(srv.base + "/api/pin", { headers: { "X-Forwarded-For": "203.0.113.5" } })).status, 403, "fora do computador do servidor: recusado");
+        assert.strictEqual((await enviar({ pin: "1234" }, { "X-Forwarded-For": "203.0.113.5" })).status, 403);
+        assert.strictEqual((await enviar({ pin: "12" })).status, 400);
+        assert.strictEqual((await enviar({ pin: "1234", escopo: "outro" })).status, 400);
+        const texto = await (await enviar({ pin: "4321", escopo: "fora" })).text();
+        assert.ok(!texto.includes("4321"), "o PIN nunca é devolvido");
+        assert.deepStrictEqual(JSON.parse(texto), { ok: true, definido: true, valido: true, escopo: "fora" });
+        const cfg = JSON.parse(fs.readFileSync(path.join(dir, "config.json"), "utf8"));
+        assert.strictEqual(cfg.pinAcesso, "4321"); assert.strictEqual(cfg.pinEscopo, "fora");
+        assert.strictEqual((await fetch(srv.base + "/api/db-status", { headers: { "X-Forwarded-For": "203.0.113.5" } })).status, 401, "de fora pede o PIN, sem reiniciar");
+        if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ipRede)) {
+            const r = await fetch("http://" + ipRede + ":" + portaDe(srv.base) + "/api/db-status").catch(() => null);
+            if (r) assert.strictEqual(r.status, 200, "só no acesso de fora: a rede local entra sem PIN");
+        }
+        assert.ok(!fs.readFileSync(path.join(dir, "relatorio.log"), "utf8").includes("4321"), "o PIN não vai para o log");
+        assert.strictEqual((await (await enviar({ remover: true })).json()).definido, false);
+        assert.strictEqual((await fetch(srv.base + "/api/db-status", { headers: { "X-Forwarded-For": "203.0.113.5" } })).status, 200, "sem PIN, livre de novo");
+    } finally { srv.parar(); }
+});

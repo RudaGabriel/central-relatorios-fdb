@@ -12,10 +12,10 @@
 </p>
 
 <p align="center">
-  <img alt="servidor: v2.44.0" src="https://img.shields.io/badge/servidor-v2.44.0-2563EB?style=flat">
+  <img alt="servidor: v2.45.0" src="https://img.shields.io/badge/servidor-v2.45.0-2563EB?style=flat">
   <img alt="gerador: v3.50.0" src="https://img.shields.io/badge/gerador-v3.50.0-2563EB?style=flat">
   <img alt="bandeja: v1.9.3" src="https://img.shields.io/badge/bandeja-v1.9.3-2563EB?style=flat">
-  <img alt="testes: 96 passando" src="https://img.shields.io/badge/testes-96%20passando-22C55E?style=flat">
+  <img alt="testes: 97 passando" src="https://img.shields.io/badge/testes-97%20passando-22C55E?style=flat">
   <img alt="plataforma: Windows 10 | 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4?style=flat">
   <img alt="banco: somente leitura" src="https://img.shields.io/badge/banco-somente%20leitura-DC2626?style=flat">
   <a href="LICENSE"><img alt="licença: proprietária" src="https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-6B7280?style=flat"></a>
@@ -83,6 +83,10 @@ Ela roda em segundo plano no Windows, com ícone na bandeja: inicia com o comput
 |---|---|
 | ![Janela com as vendas que passaram do desconto máximo do grupo, com o percentual aplicado, o limite e o valor excedido](docs/capturas/descontos-classico.png) | <img src="docs/capturas/descontos-painel.png" alt="Painel Relevo no celular, com a janela de descontos acima do permitido aberta" width="260"> |
 
+| PIN de acesso definido nas Configurações (só no computador do servidor) |
+|---|
+| <img src="docs/capturas/pin-configuracoes.png" alt="Janela Editar configurações na seção PIN de acesso, com o campo do novo PIN vazio, a escolha de onde pedir o PIN e o botão Salvar PIN" width="520"> |
+
 | Descontos por grupo: o grupo é escolhido na lista do banco |
 |---|
 | <img src="docs/capturas/descontos-grupos.png" alt="Janela Editar configurações com o campo Grupo de produtos como lista de escolha e o desconto máximo de cada grupo" width="520"> |
@@ -109,7 +113,7 @@ As capturas usam dados fictícios e são geradas pelo próprio projeto (`npm run
 - **Cada aparelho do seu jeito.** Avisos, termos proibidos, teclas de atalho, apelido e opções de tela são guardados por aparelho; só o computador do servidor muda o padrão de todos.
 - **Controle de descontos por grupo.** Você escolhe os grupos de produto do sistema e o desconto máximo de cada um; a venda com item acima do limite ganha um alerta e entra numa área só dela (botão **Descontos**, que só aparece quando há resultado). Veja [Descontos acima do permitido](#descontos).
 - **Somente leitura, de verdade.** Nenhum `INSERT`, `UPDATE` ou `DELETE`: duas travas independentes impedem qualquer escrita no banco do caixa. Veja [Segurança](#leitura).
-- **PIN de acesso opcional.** Com um PIN, cada aparelho da rede precisa digitá-lo uma vez; o computador do servidor nunca pede.
+- **PIN de acesso opcional.** Definido em Configurações → *PIN de acesso*, só no computador do servidor. Pode valer para todos os aparelhos da rede ou só para o acesso de fora (Tailscale ou internet); cada aparelho digita uma vez e o computador do servidor nunca pede.
 - **Lê o banco certo.** Se a máquina guarda mais de um arquivo de banco (o do PDV e cópias paradas, de uma migração ou de uma cópia de segurança), o sistema compara a data da última venda de cada um e usa o de atividade mais recente, em vez de ficar com o primeiro que abre. Veja [Qual banco o sistema lê](#qual-banco).
 - **Fácil de ler e de usar.** Textos com contraste confortável, letras de no mínimo 12 px nos painéis, botões grandes o bastante para o toque no celular e navegação completa pelo teclado, com o foco sempre visível (leitores de tela também são atendidos).
 - **Atualização automática.** O sistema procura no GitHub, uma vez por dia (você escolhe o intervalo), se há uma versão nova e, se houver, troca os arquivos da própria pasta e reinicia automaticamente, sem nada a fazer. Há também o botão **Procurar agora**. Veja [Atualização automática](#atualizacao).
@@ -372,7 +376,8 @@ O `config.json` não vem com o sistema: ele é criado automaticamente na pasta d
 | `porta` | `7734` | Porta HTTP |
 | `fdbPath` / `fbHost` | automático | Caminho do `xxx.FDB` e host do Firebird (salvos ao encontrar o banco) |
 | `fbUser` / `fbPass` | `SYSDBA` / `masterkey` | Credenciais do Firebird (passadas por variável de ambiente, nunca pela linha de comando) |
-| `pinAcesso` | `""` | PIN de acesso opcional, de 4 a 12 dígitos. Vazio: sem PIN. Com PIN, cada aparelho da rede digita o PIN uma vez; o computador do servidor não precisa. Vale ao reiniciar o servidor |
+| `pinAcesso` | `""` | PIN de acesso opcional, de 4 a 12 dígitos. Vazio: sem PIN. Com PIN, cada aparelho digita o PIN uma vez; o computador do servidor não precisa. Defina em Configurações → *PIN de acesso* (vale na hora); editado direto neste arquivo, vale ao reiniciar |
+| `pinEscopo` | `"todos"` | Onde o PIN é pedido: `"todos"` os aparelhos da rede ou `"fora"` (só Tailscale, proxy ou internet) |
 | `gestaoViaTailscale` | `false` | Libera a **gestão do servidor** (reiniciar, encerrar, ler o log, listar aparelhos e abrir programas) para quem acessa pelo Tailscale. Desligado, quem chega pelo Tailscale vê o relatório, mas não gere o servidor (o computador do servidor e a rede local não são afetados). Lido ao iniciar: reinicie o servidor depois de mudar. |
 | `maquinaIP` | automático | IP desta máquina na rede (atualizado a cada início) |
 | `pollInterval` | `100` | Verificação de reserva do navegador (ms, mínimo 100). Com a aba oculta, no máximo uma verificação a cada 5 s |
@@ -485,6 +490,7 @@ Tudo responde na porta configurada (padrão `7734`). O **`api.ps1`** (PowerShell
 | `/api/atualizacao` | GET | (Só no computador do servidor) situação da atualização automática: configuração, versão instalada, última procura e versão encontrada |
 | `/api/atualizacao/config` · `/verificar` · `/instalar` | POST | (Só no computador do servidor) salva a configuração (`{ "ativa": true, "intervaloHoras": 24, "automatica": true }`), procura agora (instala se a instalação automática estiver ligada) ou instala a versão encontrada |
 | `/api/fdb-atividade` | GET | (Só no computador do servidor) última atividade registrada em cada banco conhecido (o em uso, o escolhido por você e os dos locais conhecidos), com o mais recente marcado e um aviso quando o banco em uso está parado |
+| `/api/pin` | GET/POST | (Só no computador do servidor) situação do PIN e gravação: `{ "pin": "1234", "escopo": "fora" }` ou `{ "remover": true }`. O PIN nunca é devolvido |
 | `/api/info` | GET | Versões, máquina, banco, memória e tempo ligado |
 | `/api/log?linhas=N&filtro=texto` | GET | Últimas linhas do `relatorio.log` (rede local; pelo Tailscale, só com `gestaoViaTailscale`) |
 | `/api/dispositivos` | GET | Aparelhos com o relatório aberto: nome, apelido, IP, tipo e rotas; para o computador do servidor, também a chave e as preferências próprias (rede local; pelo Tailscale, só com `gestaoViaTailscale`) |
@@ -514,7 +520,7 @@ Tudo vai para o **`relatorio.log`**, na pasta do sistema, no formato `[DD-MM-AAA
 | `[DEBUG]` · `[SISTEMA]` | Detalhes (com `"logDebug": true`) · demais mensagens |
 
 ```
-[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.44.0 | Gerador v3.50.0
+[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.45.0 | Gerador v3.50.0
 [07-10-2026] [08:00:06] [BANCO] Índices: NFCE.DATA, PAGAMENT.DATA — ok (consultas rápidas).
 [07-10-2026] [12:43:31] [VENDAS] FastPoll: Gerencial: vendas 30 → 31 (↑ +1) ... → regerando.
 ```
@@ -657,14 +663,14 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 Os testes rodam **sem Firebird real**: um banco simulado em `test/mock-firebird` responde às consultas.
 
 ```bash
-npm test          # 96 testes (Node.js 22 ou superior)
+npm test          # 97 testes (Node.js 22 ou superior)
 npm run lint      # verificação estática, sem dependências
 npm run layout    # confere alinhamento e encaixe em 25 tamanhos de tela (celular, tablet e computador)
 npm run comparar  # compara o relatório e as páginas gerados agora com os de outra versão do projeto (padrão: a main do GitHub); serve de prova nas mudanças que só reorganizam o código
 npm run capturas  # refaz as imagens deste README com dados fictícios (requer o Playwright: npm install --no-save playwright && npx playwright install chromium)
 ```
 
-- **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso`, `atualizacao`, `banco`, `contrato` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 96 testes cobrem a garantia de somente leitura, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip (inclusive com pedidos simultâneos), o PIN de acesso, a recusa de requisições de outros sites, o limite de tempo para um User-Agent hostil, o fluxo de eventos em tempo real com gzip, do ícone que não seja imagem de períodos acima de 366 dias o teto de consultas simultâneas dos itens da venda e os níveis de acesso pelo Tailscale, os painéis de tela única (inclusive o Cockpit nas telas médias e os valores de dinheiro grandes), o botão Atualizar (hoje e período), o detalhe da venda no celular, o layout do tablet na horizontal os limites de desconto por grupo (análise, grupos lidos do banco, tabela de grupos achada sozinha, aviso de itens sem grupo e validação) e o contrato entre o servidor e o gerador (versão, lista de temas, busca dos painéis e sintaxe de todos os scripts entregues ao navegador). Alguns testes de horário são pulados de propósito logo depois da meia-noite.
+- **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso`, `atualizacao`, `banco`, `contrato` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 97 testes cobrem a garantia de somente leitura, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip (inclusive com pedidos simultâneos), o PIN de acesso, a recusa de requisições de outros sites, o limite de tempo para um User-Agent hostil, o fluxo de eventos em tempo real com gzip, do ícone que não seja imagem de períodos acima de 366 dias o teto de consultas simultâneas dos itens da venda e os níveis de acesso pelo Tailscale, os painéis de tela única (inclusive o Cockpit nas telas médias e os valores de dinheiro grandes), o botão Atualizar (hoje e período), o detalhe da venda no celular, o layout do tablet na horizontal os limites de desconto por grupo (análise, grupos lidos do banco, tabela de grupos achada sozinha, aviso de itens sem grupo e validação) e o contrato entre o servidor e o gerador (versão, lista de temas, busca dos painéis e sintaxe de todos os scripts entregues ao navegador). Alguns testes de horário são pulados de propósito logo depois da meia-noite.
 - **Lint** (`scripts/lint.js`): sintaxe de todo JavaScript, arquivos do Windows 100% ASCII, CRLF nos `.bat` e `.vbs`, ausência de emojis e nenhum arquivo criado automaticamente pelo sistema (`config.json`, logs, caches, ícones, fotos, chave do PIN) dentro do repositório.
 - **Automação:** a cada envio ao GitHub, o lint e os testes rodam no GitHub Actions (`.github/workflows/testes.yml`).
 - **Histórico:** cada arquivo traz no cabeçalho só a versão atual; o histórico completo fica no [`CHANGELOG.md`](CHANGELOG.md).

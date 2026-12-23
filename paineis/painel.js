@@ -1,6 +1,6 @@
 /* paineis/painel.js — Central de Relatórios FDB · conteúdo comum dos painéis de tela única.
- * @version 1.14.0
- *   1.14.0 - 2026-12-23 - No detalhe da venda, o total vem antes do pagamento; o menu Ferramentas mostra só as duplicatas pendentes.
+ * @version 1.15.0
+ *   1.15.0 - 2026-12-23 - Configurações: seção "PIN de acesso" (só no computador do servidor).
  * Histórico completo das versões: CHANGELOG.md no repositório.
  * Usa o motor (ENG) para os dados reais e o ao vivo. Cada tema só posiciona e estiliza os blocos
  * (ids): #kpis, #tipos, #pagtos, #caixas, #horas, #produtos, #conv, #vends, #cab, #feed, #rod,
@@ -18,6 +18,7 @@
   // (window.BUSCA.descontos). Servidor antigo, sem ele: nada aparece e o restante segue igual.
   const en0 = () => window.ENG;
   const DG = () => (window.BUSCA && window.BUSCA.descontos) || null;
+  const PIN = () => (window.BUSCA && window.BUSCA.pin) || null;   // editor do PIN de acesso (servidor 2.45.0 ou mais novo)
   const ATU = () => (window.BUSCA && window.BUSCA.atualizacao) || null;   // editor da atualização automática (servidor 2.43.0 ou mais novo)
   const dgContar = () => { const D = DG(); try { return D && D.ativo() ? D.contar() : 0; } catch (e) { return 0; } };
   const dgAn = x => { const D = DG(); try { return D && x && x.raw ? D.analisar(x.raw) : null; } catch (e) { return null; } };
@@ -895,6 +896,7 @@
         `<div class="edInfo">Aceita F1 a F12, Insert, Delete, Home, End, PageUp, PageDown e combinações com Ctrl e Alt. Clique em “Gravar tecla” e pressione a tecla desejada. O comando aceita todos os coringas da busca.</div>` +
         `<div id="edTeclas" class="edTeclas"></div><div class="edLinha edLinhaE"><button type="button" class="edBtn" data-ed="teclaNova">${ICO_MAIS}Adicionar atalho</button></div>`) +
       (soPrefs || !DG() ? "" : campo(`Descontos por grupo${nota("desconto máximo de cada grupo de produtos do sistema; as vendas acima do limite ganham um alerta e aparecem na área Descontos")}`, `<div id="edDgRaiz"></div>`)) +
+      (soPrefs || !PIN() ? "" : campo(`PIN de acesso${nota("protege o acesso pela rede; só no computador do servidor")}`, `<div id="edPinRaiz"></div>`)) +
       (soPrefs || !ATU() ? "" : campo(`Atualização automática${nota("procura uma versão nova do sistema e instala em segundo plano, sem perguntar; só no computador do servidor")}`, `<div id="edAtuRaiz"></div>`)) +
       (soPrefs
         ? `<div class="edLinha edLinhaE"><button type="button" class="edBtn" data-ed="restaurar"${listaPers.length ? "" : " disabled"}>${ICO_VOLTA}Voltar ao padrão do servidor</button></div>`
@@ -904,6 +906,7 @@
       `<div class="edAutor">Central de Relatórios FDB — criado e mantido por Ruda Gabriel</div></div></div>`;
     const J = s => edOv.querySelector(s);
     // Descontos por grupo: a lista de grupos é a que o banco devolveu na última geração do relatório.
+    if (!soPrefs && PIN() && J("#edPinRaiz")) { try { PIN().editor(J("#edPinRaiz"), {classeInput: "edIn", classeBotao: "edBtn"}); } catch (e) { /* a janela segue sem a seção */ } }
     if (!soPrefs && ATU() && J("#edAtuRaiz")) { try { ATU().editor(J("#edAtuRaiz"), {classeInput: "edIn", classeBotao: "edBtn"}); } catch (e) { /* a janela segue sem a seção */ } }
     let dgEd = null;
     if (!soPrefs && DG() && J("#edDgRaiz")) {

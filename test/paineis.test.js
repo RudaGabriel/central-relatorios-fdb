@@ -244,7 +244,7 @@ test("paineis: tablet na horizontal — duas colunas até 1359 px com a lista de
     }
     // Administrativo: lista à esquerda abaixo do gráfico e mais altura em telas baixas (depois do bloco de 1180 px, para valer).
     const adm = ler("administrativo");
-    assert.match(adm, /@media \(min-width:1181px\) and \(max-width:1359px\)\{\s*\.grade\{[^}]*grid-template-areas:"hr cx vend" "tab tab esq" "tab tab esq"/, "administrativo: de 1181 a 1359 px, Vendas por hora, Caixas e Vendedores em cima e a lista de vendas em duas colunas de largura (não espremida)");
+    assert.match(adm, /@media \(min-width:1181px\) and \(max-width:1359px\)\{\s*\.grade\{[^}]*grid-template-areas:"hr cx vend" "tab tab vend" "tab tab esq"/, "administrativo: de 1181 a 1359 px, Vendas por hora e Caixas em cima, Vendedores descendo por duas linhas e a lista de vendas em duas colunas de largura (não espremida)");
     const alto = adm.indexOf("@media (min-width:821px) and (max-width:1359px) and (max-height:900px){");
     assert.ok(alto > adm.indexOf("@media (max-width:1180px){"), "administrativo: o ajuste de altura vem depois do bloco de 1180 px");
     assert.match(adm.slice(alto, alto + 400), /\.tt\{display:none\}\.tt1\{display:block;position:absolute/, "administrativo: o título sai da vista (e o h1 oculto assume para leitores de tela) em telas baixas");

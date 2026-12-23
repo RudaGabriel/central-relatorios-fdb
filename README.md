@@ -13,7 +13,7 @@
 
 <p align="center">
   <img alt="servidor: v2.44.0" src="https://img.shields.io/badge/servidor-v2.44.0-2563EB?style=flat">
-  <img alt="gerador: v3.49.0" src="https://img.shields.io/badge/gerador-v3.49.0-2563EB?style=flat">
+  <img alt="gerador: v3.50.0" src="https://img.shields.io/badge/gerador-v3.50.0-2563EB?style=flat">
   <img alt="bandeja: v1.9.3" src="https://img.shields.io/badge/bandeja-v1.9.3-2563EB?style=flat">
   <img alt="testes: 96 passando" src="https://img.shields.io/badge/testes-96%20passando-22C55E?style=flat">
   <img alt="plataforma: Windows 10 | 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4?style=flat">
@@ -190,7 +190,7 @@ Para saber quando um vendedor deu mais desconto do que o permitido, você define
 
 Como o desconto de cada item é calculado: o PDV guarda o desconto numa linha própria. A linha logo abaixo de um item vale para **esse** item; a linha no fim da venda (com 2 ou mais itens) vale para **todos**, na mesma proporção. O percentual é o desconto dividido pelo valor do item sem desconto; **exatamente no limite é permitido**.
 
-> Os grupos de produto são lidos do banco só com consulta de leitura: o sistema procura na tabela de produtos a coluna do grupo (pelo nome, também variações como categoria, departamento, seção, setor ou família) e, se ela guardar só códigos, procura a tabela com os nomes (grupos, categorias etc.); sem essa tabela, a lista oferece "Grupo 12", "Grupo 15" e assim por diante. Quando a tabela de produtos não tem nenhuma coluna com nome de grupo, o sistema procura automaticamente uma tabela de grupos (nome parecido com grupo, categoria, departamento, seção, setor, família, classe ou linha) e a coluna de produtos, de qualquer nome, cujos valores batem com a chave dessa tabela; a janela informa de onde saem os grupos, e o resultado fica guardado em `grupos-descoberta.json` para não repetir a procura a cada venda. O grupo é sempre escolhido na lista do banco, nunca digitado. Se o banco não informar nenhum grupo, o botão **Adicionar grupo** fica desativado e a janela explica o motivo e traz o quadro **Detalhes técnicos do banco**, com as colunas, as tabelas e o botão **Copiar detalhes** (só nomes, nunca dados); os grupos já salvos continuam editáveis. Quando há limites configurados e algum item fica sem grupo (banco sem a coluna do grupo, produto não cadastrado ou falha de leitura), o sistema avisa no auto-teste e no `relatorio.log`; esses itens não são alcançados pelo limite por grupo (valem só os limites dos demais itens, se houver). Veja também [Solução de problemas](#problemas).
+> Os grupos de produto são lidos do banco só com consulta de leitura: o sistema procura na tabela de produtos a coluna do grupo (pelo nome, também variações como categoria, departamento, seção, setor ou família) e, se ela guardar só códigos, procura a tabela com os nomes (grupos, categorias etc.); sem essa tabela, a lista oferece "Grupo 12", "Grupo 15" e assim por diante. Quando a tabela de produtos não tem nenhuma coluna com nome de grupo, o sistema procura automaticamente uma tabela de grupos (nome parecido com grupo, categoria, departamento, seção, setor, família, classe ou linha) e a coluna de produtos, de qualquer nome, cujos valores batem com a chave dessa tabela (ou com o próprio nome do grupo, quando o banco não usa código); a janela informa de onde saem os grupos, e o resultado fica guardado em `grupos-descoberta.json` para não repetir a procura a cada venda. O grupo é sempre escolhido na lista do banco, nunca digitado. Se o banco não informar nenhum grupo, o botão **Adicionar grupo** fica desativado e a janela explica o motivo e traz o quadro **Detalhes técnicos do banco**, com as colunas, as tabelas e o botão **Copiar detalhes** (só nomes, nunca dados); os grupos já salvos continuam editáveis. Quando há limites configurados e algum item fica sem grupo (banco sem a coluna do grupo, produto não cadastrado ou falha de leitura), o sistema avisa no auto-teste e no `relatorio.log`; esses itens não são alcançados pelo limite por grupo (valem só os limites dos demais itens, se houver). Veja também [Solução de problemas](#problemas).
 
 <a id="busca"></a>
 ## Busca e filtros
@@ -514,7 +514,7 @@ Tudo vai para o **`relatorio.log`**, na pasta do sistema, no formato `[DD-MM-AAA
 | `[DEBUG]` · `[SISTEMA]` | Detalhes (com `"logDebug": true`) · demais mensagens |
 
 ```
-[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.44.0 | Gerador v3.49.0
+[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.44.0 | Gerador v3.50.0
 [07-10-2026] [08:00:06] [BANCO] Índices: NFCE.DATA, PAGAMENT.DATA — ok (consultas rápidas).
 [07-10-2026] [12:43:31] [VENDAS] FastPoll: Gerencial: vendas 30 → 31 (↑ +1) ... → regerando.
 ```

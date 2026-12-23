@@ -1,6 +1,6 @@
 /* relatorio/script/55-renderizacao.js — Central de Relatórios FDB · script do relatório clássico: motor de renderização assíncrona da tabela.
-   @version 1.2.0
-     1.2.0 - 2026-12-17 - A coluna do total reserva a largura do maior valor da lista.
+   @version 1.2.1
+     1.2.1 - 2026-12-23 - O nome completo do vendedor escolhido aparece na dica do título.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── Motor de renderização assíncrona ────────────────────────────────────────
@@ -63,7 +63,7 @@ const renderTabela = () => {
     const tipoTxt = tipoBusca === "gerencial" ? "Gerencial" : tipoBusca === "nfce" ? "NFC-e" : tipoBusca === "nfe" ? "NF-e" : "Todos";
     qs("#sub").textContent = (vendAtual ? ("Vendedor: " + vendAtual) : "Todos os vendedores") + " • Tipo: " + tipoTxt;
     const vtxt = vendAtual || "Todos";
-    qs("#vendSel").textContent = vtxt;
+    qs("#vendSel").textContent = vtxt; qs("#vendSel").title = vtxt;
     const vt = qs("#vendTopTxt"); if (vt) vt.textContent = vtxt;
     const bv = qs("#btnVend");
     if (bv) bv.setAttribute("data-tip", vendAtual ? "Filtrado: " + vendAtual : "Filtrar por vendedor");

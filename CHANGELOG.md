@@ -10,7 +10,7 @@ Versões em uso hoje:
 | [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.44.0 |
 | [`escolher-banco.js`](#escolher-bancojs) | 1.0.0 |
 | [`atualizador.js`](#atualizadorjs) | 1.0.0 |
-| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.49.0 |
+| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.50.0 |
 | [`api.ps1`](#apips1) | 1.8.2 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.3 |
 | [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.2 |
@@ -25,13 +25,13 @@ Versões em uso hoje:
 | [`gerar_relatorio_por_data.bat`](#gerar_relatorio_por_databat) | 1.5.1 |
 | [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.1 |
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
-| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.6.0 |
+| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.6.1 |
 | [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.1.0 |
-| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (23 arquivos; `20-descontos-analise.js` em 1.4.0, `55-renderizacao.js` em 1.2.0, `60-paineis-e-hud.js` em 1.1.0, `90-qr-code.js` em 1.1.0, `45-busca-filtros.js` em 1.1.0, `70-ajuda-e-importacao.js` em 1.1.0, `92-configuracoes.js` em 1.3.0, os demais em 1.0.0) | 1.0.0 |
+| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (23 arquivos; `20-descontos-analise.js` em 1.4.1, `55-renderizacao.js` em 1.2.1, `60-paineis-e-hud.js` em 1.1.0, `90-qr-code.js` em 1.1.0, `45-busca-filtros.js` em 1.1.0, `70-ajuda-e-importacao.js` em 1.1.0, `92-configuracoes.js` em 1.3.0, os demais em 1.0.0) | 1.0.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.6.1 |
-| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.13.0 |
-| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.8 |
+| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.14.0 |
+| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.15.0 |
 | [`paineis/comum.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
 | [`paineis/corpo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.1 |
 | [`paineis/relevo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.3 |
@@ -39,8 +39,8 @@ Versões em uso hoje:
 | [`paineis/comando.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.4 |
 | [`paineis/vidro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.4 |
 | [`paineis/nitido.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.4 |
-| [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.5 |
-| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.2 |
+| [`paineis/administrativo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.6 |
+| [`paineis/operacional.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
 
 ---
 
@@ -583,6 +583,10 @@ Atualização automática: procura no GitHub, baixa o pacote, confere e troca os
 ## `gerar-relatorio-html.js`
 
 Gerador do relatório.
+
+### 3.50.0 — 2026-12-23
+
+- **Grupos de produto pelo nome.** Há bancos em que `ESTOQUE` guarda o **nome** do grupo (coluna `NOME`) e a tabela `GRUPO` não tem código; a procura automática só ligava por código e a lista ficava vazia. Agora o nome também serve de ligação (sem diferenciar maiúsculas), as colunas de nome sugestivo são testadas primeiro e a procura já guardada é refeita.
 
 ### 3.49.0 — 2026-12-16
 
@@ -1811,6 +1815,10 @@ Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cad
 - `pagina.html`: o HTML fixo (cabeçalho, barras, tabelas e janelas), com marcadores `{{NOME}}` que o gerador preenche.
 - `script/`: o script do navegador, em módulos por assunto `NN-nome.js` (juntados em ordem de nome), com marcadores `__GERADOR_NOME__`.
 
+### 1.12.0 — 2026-12-23
+
+`estilo.css` (1.6.1) e `script/55-renderizacao.js` (1.2.1): o nome longo do vendedor escolhido fica em uma linha com reticências, sem cobrir o título "Vendedores" nem a lista. `script/20-descontos-analise.js` (1.4.1): **Adicionar grupo** nasce desativado quando o banco não informa os grupos (antes abria um campo de texto livre).
+
 ### 1.11.0 — 2026-12-18
 
 **"Cartão" na busca vale para Crédito e Débito.** `script/45-busca-filtros.js` (1.1.0) e `script/70-ajuda-e-importacao.js` (1.1.0): o termo `cartao` (também `cartão`, `cartoes`, `cartões`, `cartao credito`, `cartao debito`, `pag:cartao`, dentro de `A|B`, de colchetes e de frase) passa a casar as vendas pagas em **Crédito ou Débito**: sem o `-` inclui, com o `-` (ou `[cartao]`) exclui. Antes o termo só achava o texto "cartao" em algum campo (por exemplo, um item), porque o nome da forma de pagamento chega sem a palavra "cartão". O sentido antigo continua valendo (o apelido só acrescenta vendas, nada some), "CREDIARIO" não é confundido com "CREDITO" e a lista de ajuda (Coringas, no clássico e nos painéis) ganha a linha do `cartao`. Teste novo em `test/busca.test.js`.
@@ -1871,6 +1879,16 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.25.0 — 2026-12-23
+
+`painel.js` 1.14.0, `base.css` 1.15.0, `operacional.html` 1.2.0 e `administrativo.html` 1.7.6:
+
+- **Celular:** os painéis de Resumo, Pagamentos e Equipe deixam de ser achatados ou sobrepostos; cada um tem a altura do conteúdo e a aba rola.
+- **Duplicatas:** o selo, o aviso e o menu contam só as que aguardam decisão; conversão de gerencial em nota não é pendência.
+- **Detalhe da venda:** o **Total** vem logo depois dos itens e do desconto, e a seção **Formas de pagamento** fica abaixo dele.
+- **Por tipo, formas de pagamento e caixas:** quantidade, valor e percentual em colunas alinhadas.
+- **Administrativo (1181 a 1359 px):** Vendedores desce por duas linhas; Por tipo e Conversões ficam abaixo, com as conversões no tamanho padrão.
 
 ### 1.24.0 — 2026-12-17
 

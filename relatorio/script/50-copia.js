@@ -1,6 +1,6 @@
 /* relatorio/script/50-copia.js — Central de Relatórios FDB · script do relatório clássico: texto das cópias da lista (trecho comum com os painéis).
-   @version 1.0.0
-     1.0.0 - 2026-12-10 - Trecho tirado do script único (divisão do gerador, fase 2, parte 2); o conteúdo é o mesmo de antes.
+   @version 1.0.1
+     1.0.1 - 2026-12-23 - Data na lista por período; Débito e Crédito com acento na tela.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 /* ==BUSCA-COMUM== (trecho compartilhado com os painéis de tela única: o servidor o embute em /painel/<id>/; manter sem interpolação do template) */
@@ -119,6 +119,12 @@ const _tipoLabel = x => {
     if (m === 55) return "NF-e";
     return (x && x.is_recebimento) ? "Recebimento" : "Gerencial";
 };
+// Mais de um dia na lista (período): a coluna de hora passa a mostrar também o dia.
+let _variosDiasCache = null;
+const _variosDias = () => { if (_variosDiasCache === null) _variosDiasCache = new Set(DADOS.vendas.map(v => v._dtKey || "")).size > 1; return _variosDiasCache; };
+const _diaMes = x => /^\d{4}-\d{2}-\d{2}$/.test(x._dtKey || "") ? x._dtKey.slice(8) + "/" + x._dtKey.slice(5, 7) : "";
+// Só para exibir: o nome da forma ganha acento (a busca e a cópia seguem com o texto do banco).
+const _acentoPag = s => String(s || "").replace(/\bDEBITO\b/g, "DÉBITO").replace(/\bCREDITO\b/g, "CRÉDITO");
 const _buildRowTb = x => {
     if(!x) return "";
     if(!_tdHtmlCache.has(x._idx)){
@@ -126,7 +132,7 @@ const _buildRowTb = x => {
         _tdHtmlCache.set(x._idx, itensInfo.html);
     }
     const iHtml = _tdHtmlCache.get(x._idx);
-    const clienteTxt = x.cliente || (x.hora ? String(x.hora).substring(0,5) : "");
+    const clienteTxt = (_variosDias() && _diaMes(x) ? _diaMes(x) + " " : "") + (x.cliente || (x.hora ? String(x.hora).substring(0,5) : ""));
     const clienteTitle = x.cliente || "";
     return '<tr data-idx="'+x._idx+'">'
         +'<td>'+esc(x.vendedor||"")+'</td>'
@@ -134,7 +140,7 @@ const _buildRowTb = x => {
         +'<td class="mono">'+esc(x.numero||"")+'</td>'
         +'<td class="mono"'+(clienteTitle?' data-tip="'+esc(clienteTitle)+'"':'')+' style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px">'+esc(clienteTxt)+'</td>'
         +'<td class="mono">'+esc(fmt(x.total||0))+'</td>'
-        +'<td class="mono">'+esc(x.pagamentos||"")+'</td>'
+        +'<td class="mono">'+esc(_acentoPag(x.pagamentos))+'</td>'
         +'<td>'+iHtml+'</td>'
         +'</tr>';
 };
@@ -147,7 +153,7 @@ const _buildRowCard = x => {
     let meta = ""; if(!vendAtual) meta = String(x.vendedor||"");
     meta += (meta?" | ":"")+_tipoLabel(x);
     if(x.cliente) meta += (meta?" | ":"")+"Cliente: "+String(x.cliente).substring(0,30)+(x.cliente.length>30?"…":"");
-    else if(x.hora) meta += (meta?" | ":"")+"Hora: "+String(x.hora||"").substring(0,5);
+    else if(x.hora) meta += (meta?" | ":"")+"Hora: "+(_variosDias()&&_diaMes(x)?_diaMes(x)+" ":"")+String(x.hora||"").substring(0,5);
     if(x.caixa)  meta += (meta?" | ":"")+"Caixa: "+String(x.caixa||"");
     const _anCard=_dgAnalisar(x);
     const _alertaCard=(_anCard&&_anCard.temAcima)?'<span class="cardAlerta" role="img" aria-label="Desconto acima do permitido" data-tip="'+esc(_dgTip(_anCard))+'">'+_dgSvg(15)+'</span>':'';
@@ -155,7 +161,7 @@ const _buildRowCard = x => {
         +'<div class="cardHead"><div class="cardNum mono">#'+esc(x.numero||"")+_alertaCard+'</div>'
         +'<div class="cardTotal mono">'+esc(fmt(x.total||0))+'</div></div>'
         +(meta?('<div class="cardMeta mono">'+esc(meta)+'</div>'):"")
-        +'<div class="cardPay mono">'+esc(x.pagamentos||"")+'</div>'
+        +'<div class="cardPay mono">'+esc(_acentoPag(x.pagamentos))+'</div>'
         +iMini+'</div>';
 };
 

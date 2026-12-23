@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- paineis/operacional.html — Central de Relatórios FDB · painel de tela única "Cockpit operacional (visual sóbrio, navegação em dock ou painel lateral e alertas)".
-     @version 1.2.0
-       1.2.0 - 2026-12-23 - Celular sem sobreposição no Resumo; o aviso e o selo contam só duplicatas pendentes.
+     @version 1.2.1
+       1.2.1 - 2026-12-23 - Contadores do dock sem cobrir os ícones.
      Histórico completo das versões: CHANGELOG.md no repositório.
      Montado pelo servidor em /painel/operacional/: o marcador COMUM recebe comum.css + base.css, o
      CORPO recebe corpo.html e o MOTOR recebe painel.js + motor.js. -->
@@ -378,6 +378,9 @@ html[data-modo="escuro"] .dkTip{background:#1d3a6b}
  .cx-prod,.cx-conv{display:flex}.cx-tab>h3 em{display:none}.cx-tab>h3 em+.tbAc{margin-left:auto}
  .dock{order:-2;align-self:stretch;max-width:none;margin:12px 12px 0;border-radius:12px}.dk{height:44px}
  .abas{background:var(--card);border-top:1px solid var(--ln)}.abas button.on{color:var(--tx);box-shadow:inset 0 2px 0 var(--ink)}}
+/* Dock embaixo: o botão é mais alto e o ícone fica na base, para o contador não cobrir o desenho. */
+@media (min-width:821px){html:not([data-nav="lateral"]) .dock .dk,html:not([data-nav="lateral"]) .dock .dkG .dk{height:calc(var(--dkw,48px) + 10px);align-items:flex-end;padding-bottom:6px}
+ html:not([data-nav="lateral"]) .dock .dk em,html:not([data-nav="lateral"]) .dock .dkG .dk em{top:0;line-height:15px}}
 </style></head><body>
 <div class="cockpit">
 <header class="top">

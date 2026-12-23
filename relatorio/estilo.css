@@ -1,6 +1,6 @@
 /* relatorio/estilo.css — Central de Relatórios FDB · estilo (CSS) do relatório clássico, lido pelo gerar-relatorio-html.js.
-   @version 1.6.2
-     1.6.2 - 2026-12-23 - O contorno de foco dos botões acima da lista deixa de ser cortado.
+   @version 1.6.3
+     1.6.3 - 2026-12-23 - Cabeçalhos da tabela quebram em vez de serem cortados.
    Histórico completo das versões: CHANGELOG.md no repositório. Este cabeçalho não vai para a página. */
 
 :root {
@@ -1234,3 +1234,6 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
 .tmMenu[data-compacto="3"] .tmCard, .tmMenu[data-compacto="4"] .tmCard { padding: 6px; gap: 5px; }
 @media (max-width: 640px) { .tmGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 440px) { .tmGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tmMenu { padding: 12px 12px 14px; } }
+
+/* Cabeçalhos longos (HORA / CLIENTE, FORMA / NATUREZA) quebram em duas linhas em vez de serem cortados. */
+thead th { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }

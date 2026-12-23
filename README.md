@@ -13,7 +13,7 @@
 
 <p align="center">
   <img alt="servidor: v2.45.1" src="https://img.shields.io/badge/servidor-v2.45.1-2563EB?style=flat">
-  <img alt="gerador: v3.50.0" src="https://img.shields.io/badge/gerador-v3.50.0-2563EB?style=flat">
+  <img alt="gerador: v3.50.1" src="https://img.shields.io/badge/gerador-v3.50.1-2563EB?style=flat">
   <img alt="bandeja: v1.9.3" src="https://img.shields.io/badge/bandeja-v1.9.3-2563EB?style=flat">
   <img alt="testes: 98 passando" src="https://img.shields.io/badge/testes-98%20passando-22C55E?style=flat">
   <img alt="plataforma: Windows 10 | 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4?style=flat">
@@ -520,7 +520,7 @@ Tudo vai para o **`relatorio.log`**, na pasta do sistema, no formato `[DD-MM-AAA
 | `[DEBUG]` · `[SISTEMA]` | Detalhes (com `"logDebug": true`) · demais mensagens |
 
 ```
-[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.45.1 | Gerador v3.50.0
+[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.45.1 | Gerador v3.50.1
 [07-10-2026] [08:00:06] [BANCO] Índices: NFCE.DATA, PAGAMENT.DATA — ok (consultas rápidas).
 [07-10-2026] [12:43:31] [VENDAS] FastPoll: Gerencial: vendas 30 → 31 (↑ +1) ... → regerando.
 ```

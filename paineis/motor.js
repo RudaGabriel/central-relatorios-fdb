@@ -1,6 +1,6 @@
 /* paineis/motor.js — Central de Relatórios FDB · motor dos painéis de tela única (dados reais, somente leitura).
- * @version 1.6.1
- *   1.6.1 - 2026-12-09 - Cada item do detalhe guarda a posição original (di), para marcar só a linha com desconto acima do limite.
+ * @version 1.6.2
+ *   1.6.2 - 2026-12-23 - Conversão em nota não é anunciada como venda nova.
  * Histórico completo das versões: CHANGELOG.md no repositório.
  * Nada aqui escreve no banco: as páginas só leem o que o servidor já entrega ao relatório. */
 (function(){
@@ -268,11 +268,14 @@
       const chegaram = primeira || silencioso === true ? [] : novas.filter(v => !antigos.has(v.id));
       // Atualização ligada: venda nova vinda da conferência de reserva também recarrega como F5.
       if (chegaram.length && window.PAINEL && PAINEL.recarregar && PAINEL.recarregar()) { location.reload(); return; }
-      novas.forEach(v => v.novo = chegaram.some(c => c.id === v.id));
+      // Conversão de gerencial em nota (ou acerto de horário) troca o documento, não cria venda: sem aviso nem destaque.
+      const ids = new Set(novas.map(v => v.id)), sairam = vendas.filter(v => !ids.has(v.id));
+      const ineditas = chegaram.filter(c => { const i = sairam.findIndex(s => s.dt === c.dt && s.tot === c.tot && (s.n === c.n || (s.t === "Gerencial" && c.t !== "Gerencial"))); if (i < 0) return true; sairam.splice(i, 1); return false; });
+      novas.forEach(v => v.novo = ineditas.some(c => c.id === v.id));
       vendas = novas;
       renderLista();
-      chegaram.slice(0, 3).forEach(x => toast("<b>Venda nova</b> · " + esc(x.vend) + " · " + fmt(x.tot)));
-      if (chegaram.length) { const p = $("[data-pulso]"); if (p && anima()) {
+      ineditas.slice(0, 3).forEach(x => toast("<b>Venda nova</b> · " + esc(x.vend) + " · " + fmt(x.tot)));
+      if (ineditas.length) { const p = $("[data-pulso]"); if (p && anima()) {
         // Blocos largos não crescem (passariam da largura da tela): pulsam com brilho.
         const largo = p.getBoundingClientRect().width > innerWidth * 0.6;
         p.animate(largo ? [{filter: "brightness(1)"}, {filter: "brightness(1.35)"}, {filter: "brightness(1)"}] : [{transform: "scale(1)"}, {transform: "scale(1.03)"}, {transform: "scale(1)"}], {duration: 650, easing: "ease-out"}); } }

@@ -10,7 +10,7 @@ Versões em uso hoje:
 | [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.45.2 |
 | [`escolher-banco.js`](#escolher-bancojs) | 1.0.0 |
 | [`atualizador.js`](#atualizadorjs) | 1.0.0 |
-| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.50.1 |
+| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.51.0 |
 | [`api.ps1`](#apips1) | 1.8.2 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.3 |
 | [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.2 |
@@ -596,6 +596,10 @@ Atualização automática: procura no GitHub, baixa o pacote, confere e troca os
 ## `gerar-relatorio-html.js`
 
 Gerador do relatório.
+
+### 3.51.0 — 2026-12-23
+
+- **Venda convertida mantém a hora da venda.** Ao converter uma gerencial em NFC-e ou NF-e no mesmo dia, a venda passa a mostrar a hora da gerencial (a já corrigida pelo sistema, quando houver), e não a da conversão. A lista e o pico de vendas deixam de ser deslocados. Gerencial de outro dia: continua valendo a hora da nota.
 
 ### 3.50.1 — 2026-12-23
 

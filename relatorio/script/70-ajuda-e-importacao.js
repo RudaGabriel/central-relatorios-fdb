@@ -20,7 +20,7 @@ const AJUDA_CORINGAS=[
     ["@5000","Entram as maiores vendas filtradas que somam até 5000, sem passar do limite. Pode vir colado (>150+gerencial@5000) ou separado por + (>150+gerencial+@5000). Vendas de valor zero ou negativo não entram."],
     ["","Coringas numéricos (parte inteira)"],
     ["*","1 ou mais dígitos e/ou vírgula — corresponde ao início do valor. Ex: 15* → 15,00 / 150,00 / 1500,00"],
-    ["/","1 ou mais dígitos antes da vírgula — busca dentro da parte inteira. Ex: /15/ → 115,90 / 2150,00"],
+    ["/","Dígitos quaisquer antes da vírgula (no começo e no fim do padrão, pode não haver nenhum). Ex: /15/ → 15,00 / 115,90 / 2150,00"],
     ["?","Exatamente 1 dígito na parte inteira. Ex: 1?0 → 100 / 110 / 190 (dentro do inteiro)"],
     ["","Coringas textuais"],
     ["palavra*","Começa com — ex.: RACAO* encontra RACAO PREMIUM, RACAO GATO etc."],

@@ -476,13 +476,17 @@ const calcTetoSel=teto=>{
 // devolve a maior soma que não passe de alvo+tolerância; null quando o alvo é grande demais para a procura completa.
 const _somaExata=(itens,alvo,tol)=>{
     const alvoC=Math.round(alvo*100), tetoC=Math.round((alvo+tol)*100);
-    if(!(alvoC>0)||tetoC>3000000)return null;
+    if(!(alvoC>0))return null;
     const c=itens.map(it=>Math.round(it.v*100)), visto=new Map();
     for(let i=0;i<c.length;i++){ const j=visto.get(alvoC-c[i]); if(j!==undefined)return [itens[j],itens[i]]; visto.set(c[i],i); }
+    if(tetoC>3000000)return null;
     const de=new Int32Array(tetoC+1); de[0]=-1;   // de[s] = índice (+1) da última venda usada para chegar à soma s
-    for(let i=0;i<c.length&&!de[alvoC];i++){
+    let maior=0, passos=0;                          // passos: limite para a tela não congelar em períodos grandes
+    for(let i=0;i<c.length&&!de[alvoC]&&passos<5e7;i++){
         const v=c[i]; if(v<=0||v>tetoC)continue;
-        for(let s=tetoC;s>=v;s--)if(!de[s]&&de[s-v])de[s]=i+1;
+        const topo=Math.min(tetoC,maior+v);
+        for(let s=topo;s>=v;s--)if(!de[s]&&de[s-v]){ de[s]=i+1; if(s>maior)maior=s; }
+        passos+=topo-v+1;
     }
     let s=de[alvoC]?alvoC:tetoC; while(s>0&&!de[s])s--;
     const sel=[]; while(s>0){ const i=de[s]-1; sel.push(itens[i]); s-=c[i]; }
@@ -607,6 +611,8 @@ const passaFiltroFast = (x, i, ctx) => {
     if (ign.length) {
         for (const o of ign) {
             const term = normP(o?.t || ""); if (!term) continue;
+            const modeloIgn = _modeloDoApelido(o.t);   // [nfe] e [nfc-e] excluem pelo tipo do documento
+            if (modeloIgn !== null) { if (Number(x.modelo || 0) === modeloIgn) return false; continue; }
             const formasIgn = _formasDoApelido(o.t);
             if (formasIgn && _vendaPagaEm(x, formasIgn)) return false;
             // Horário em colchetes ([08:26], [0*:4*], [08:00-12:00]) vale para qualquer modo

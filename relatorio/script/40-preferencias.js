@@ -142,7 +142,7 @@ const itensMiniHTML=(it,grande)=>{
     if(!g.itens.length)return"";
     let chips="";
     for(const x of g.itens)chips+='<span class="itensChip"><span class="itensQtd mono">'+esc(x.qtd)+'</span>'+esc(x.nome)+'</span>';
-    return '<div class="itensMini'+(grande?' big':'')+'"><div class="itensMiniHead mono"><span class="sub">'+esc(g.total+" total • "+g.unicos+" únicos")+'</span></div><div class="itensChips">'+chips+'</div></div>';
+    return '<div class="itensMini'+(grande?' big':'')+'"><div class="itensMiniHead mono"><span class="sub">'+esc(g.total+" total • "+g.unicos+(g.unicos===1?" único":" únicos"))+'</span></div><div class="itensChips">'+chips+'</div></div>';
 };
 const MAX_ITENS_TD = 3; // Máximo de chips visíveis na célula da tabela
 
@@ -152,8 +152,8 @@ const MAX_ITENS_TD = 3; // Máximo de chips visíveis na célula da tabela
 // conta como desconto, só que sem %. null = venda sem desconto.
 const _fmtPctDesc=p=>{
     if(!(p>0))return"0";
-    // Perto de um número inteiro (ex.: 5,02%), mostra as casas: "5%" esconderia que passou do limite de 5%.
-    if(p>=1)return Math.abs(p-Math.round(p))>=0.005&&Math.abs(p-Math.round(p))<0.1?String(Math.round(p*100)/100).replace(".",","):String(Math.round(p));
+    // Com fração, mostra a casa decimal (5,3%; 5,02%): arredondar para "5%" esconderia que passou do limite de 5%.
+    if(p>=1){const c=Math.round(p*100)/100,u=Math.round(p*10)/10;return String(Number.isInteger(c)?c:(Number.isInteger(u)?c:u)).replace(".",",");}
     const d=Math.round(p*10)/10;
     return d>0?String(d).replace(".",","):"<0,1";
 };

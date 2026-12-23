@@ -478,7 +478,7 @@ select.edIn{cursor:pointer;padding-right:8px}
 .pn>.lst{container-type:inline-size}
 @container (max-width:270px){
  .br{grid-template-columns:minmax(0,1fr) auto}.br>.br-q,.br>.br-p{display:none}
- .br>.br-n{display:block;text-overflow:ellipsis}.br>.br-n:before{display:inline-block;margin-right:6px}
+ .br>.br-n{display:block;white-space:normal;overflow-wrap:anywhere}.br>.br-n:before{display:inline-block;margin-right:6px}
  .pd{grid-template-columns:18px minmax(0,1fr) auto}.pd>.pd-q{display:none}
 }
 /* Período: o dia fica acima da hora. */

@@ -227,3 +227,25 @@ test("busca: nfc-e e nf-e não são exclusão, tipo:nfce, /15/, soma exata por c
     exp("[proibidos]", ["g1", "c1", "c2", "e1", "g2"]); exp("[-proibidos]", []);
     assert.ok(T.dinheiro({ pagamentos: "Dinheiro NFC-e" }) && T.dinheiro({ pagamentos: "PIX | DINHEIRO" }) && !T.dinheiro({ pagamentos: "PIX" }), "sem dinheiro reconhece Dinheiro NFC-e");
 });
+
+test("busca: tipo de documento dentro de colchetes e em OU, percentual de desconto e soma sem combinação em período grande", () => {
+    const fonte = scriptDoRelatorio();
+    const blocos = [...fonte.matchAll(/\/\* ==BUSCA-COMUM==[^\n]*\n([\s\S]*?)\/\* ==\/BUSCA-COMUM== \*\//g)].map(m => m[1]);
+    const vm = require("node:vm"), ctx = { window: {}, console, document: { getElementById: () => null }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } };
+    vm.createContext(ctx);
+    vm.runInContext("(function(){\nvar DADOS = { vendas: [] };\n" + blocos.join("\n") +
+        "\nwindow.__T = { indexar: function(d){ DADOS = d; _indexarVendas(); }, soma: _somaExata,\n" +
+        " ids: function(q){ tipoBusca='todos'; vendAtual=''; somaKey=''; qAtual=q; qInc=parseBusca(q).inc; var c=_construirCtxFiltro(q,''); return DADOS.vendas.filter(function(x,i){ return passaFiltroFast(x,i,c); }).map(function(x){ return x.numero; }); } };\n})();", ctx);
+    const T = ctx.window.__T;
+    const v = (numero, modelo, tipo) => ({ numero, hora: "10:00:00", total: 10, vendedor: "A", tipo, pagamentos: "PIX", itens: "", caixa: "001", cliente: "", natureza: "", modelo, dt: "2026-12-23", _dtKey: "2026-12-23" });
+    T.indexar({ vendas: [v("g", 99, "gerencial"), v("c", 65, "nfc-e"), v("e", 55, "nf-e")] });
+    assert.deepStrictEqual([...T.ids("[nfc-e]")], ["g", "e"]);
+    assert.deepStrictEqual([...T.ids("[nfe]")], ["g", "c"]);
+    assert.deepStrictEqual([...T.ids("nfc-e|nf-e")], ["c", "e"]);
+    vm.runInContext("window.__pct=" + /const _fmtPctDesc=(p=>\{[\s\S]*?\n\});/.exec(fonte)[1], ctx);
+    assert.deepStrictEqual([5, 5.02, 5.3, 5.49, 12, 11.76].map(ctx.window.__pct), ["5", "5,02", "5,3", "5,5", "12", "11,8"]);
+    const itens = Array.from({ length: 3000 }, (_, i) => ({ i, v: 2 * (i % 700) + 10 }));
+    const t = Date.now();
+    T.soma(itens, 29999.99, 0);
+    assert.ok(Date.now() - t < 3000, "soma impossível não congela a tela");
+});

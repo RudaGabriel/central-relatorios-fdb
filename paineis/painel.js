@@ -35,7 +35,7 @@
   const prods = x => x.itens.filter(i => !i.aj);
   const qProd = x => prods(x).reduce((s, i) => s + (Number(i.q) || 0), 0);
   // Percentual do desconto como no relatório clássico: inteiro a partir de 1%, uma casa abaixo disso.
-  const pctDesc = p => p >= 1 ? (Math.abs(p - Math.round(p)) >= 0.005 && Math.abs(p - Math.round(p)) < 0.1 ? String(Math.round(p * 100) / 100).replace(".", ",") : String(Math.round(p))) : (Math.round(p * 10) / 10 > 0 ? String(Math.round(p * 10) / 10).replace(".", ",") : "<0,1");
+  const pctDesc = p => p >= 1 ? String(Number.isInteger(Math.round(p * 100) / 100) || Number.isInteger(Math.round(p * 10) / 10) ? Math.round(p * 100) / 100 : Math.round(p * 10) / 10).replace(".", ",") : (Math.round(p * 10) / 10 > 0 ? String(Math.round(p * 10) / 10).replace(".", ",") : "<0,1");
   const descTxt = d => d.pct != null ? "Desconto de " + pctDesc(d.pct) + "% (−" + E().fmt(d.valor) + ")" : "Venda com desconto (valor não registrado no banco)";
 
   // ── Formas de pagamento (nomes padronizados) ────────────────────────────────

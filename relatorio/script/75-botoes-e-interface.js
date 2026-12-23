@@ -281,7 +281,7 @@ qs("#copiarGerencial").addEventListener("click",()=>{
 
 qs("#editarProibidos").addEventListener("click",abrirEditorProibidos);
 // Exemplo curto, que cabe no campo; a sintaxe completa está no balão do campo e na Ajuda.
-const ajustarPlaceholder=()=>{const q=qs("#q");if(q)q.placeholder="Buscar vendedor, item, número, valor…";};
+const ajustarPlaceholder=()=>{const q=qs("#q");if(q)q.placeholder="Buscar item ou valor…";};
 ajustarPlaceholder(); window.addEventListener("resize",ajustarPlaceholder);
 
 const clicar=sel=>{const el=qs(sel);if(el)el.dispatchEvent(new MouseEvent("click",{bubbles:true}));};

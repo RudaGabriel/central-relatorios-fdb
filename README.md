@@ -15,7 +15,7 @@
   <img alt="servidor: v2.45.2" src="https://img.shields.io/badge/servidor-v2.45.2-2563EB?style=flat">
   <img alt="gerador: v3.50.1" src="https://img.shields.io/badge/gerador-v3.50.1-2563EB?style=flat">
   <img alt="bandeja: v1.9.3" src="https://img.shields.io/badge/bandeja-v1.9.3-2563EB?style=flat">
-  <img alt="testes: 100 passando" src="https://img.shields.io/badge/testes-100%20passando-22C55E?style=flat">
+  <img alt="testes: 101 passando" src="https://img.shields.io/badge/testes-101%20passando-22C55E?style=flat">
   <img alt="plataforma: Windows 10 | 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4?style=flat">
   <img alt="banco: somente leitura" src="https://img.shields.io/badge/banco-somente%20leitura-DC2626?style=flat">
   <a href="LICENSE"><img alt="licença: proprietária" src="https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-6B7280?style=flat"></a>
@@ -205,13 +205,14 @@ A caixa de busca aceita filtros que podem ser combinados; a lista completa fica 
 |---|---|---|
 | `>` `>=` `<` `<=` | Valor maior / menor | `>100`, `<150-granel` |
 | `100-200` | Intervalo de valores | `50-80` |
-| `=151` / `=151*5` | Vendas que somam o alvo (com tolerância) | `=151*5` |
+| `=151` / `=151*5` | Vendas que somam o alvo: o sistema procura a combinação exata (com tolerância); sem ela, mostra a maior soma abaixo do alvo | `=151*5` |
 | `@5000` | Teto da soma: entram as maiores vendas filtradas que somam até 5000, sem passar do limite. Pode vir colado ou separado por `+` | `>150+gerencial@5000` |
-| `*` `/` `?` | Padrões de dígitos no valor | `15*`, `/15/`, `1?0` |
+| `*` `/` `?` | Padrões de dígitos no valor (a `/` nas pontas também aceita nenhum dígito) | `15*`, `/15/`, `1?0` |
 | `palavra*` · `*palavra` · `*palavra*` | Começa / termina / contém | `RACAO*`, `*GATO` |
 | `A\|B` | Ou | `dinheiro\|pix` |
 | `+` | E | `>50+dinheiro+-entrega` |
 | `-termo` | Exclui | `dinheiro-cartao`, `>100-pix` |
+| `nfce` · `nfe` | Vendas pelo tipo do documento; também vale `nfc-e`, `nf-e`, `tipo:nfce` e `tipo:ger` | `nfce+>100`, `-nfe` |
 | `cartao` | Vendas pagas em cartão, isto é, em **Crédito ou Débito**; também vale `cartão`, `cartoes`, `cartões`, `cartao credito` e `cartao debito`. Sem o `-` inclui; com o `-` (ou `[cartao]`) exclui | `cartao`, `-cartao`, `>100-cartao`, `cartao\|pix`, `pag:cartao` |
 | `[a,~b,=c]` | Lista de exclusão (token, contém, exato) | `[granel,~entrega,=pix]` |
 | `[proibidos]` / `[-proibidos]` | Oculta / isola vendas com itens proibidos | `[-p]` |
@@ -663,14 +664,14 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 Os testes rodam **sem Firebird real**: um banco simulado em `test/mock-firebird` responde às consultas.
 
 ```bash
-npm test          # 100 testes (Node.js 22 ou superior)
+npm test          # 101 testes (Node.js 22 ou superior)
 npm run lint      # verificação estática, sem dependências
 npm run layout    # confere alinhamento e encaixe em 25 tamanhos de tela (celular, tablet e computador)
 npm run comparar  # compara o relatório e as páginas gerados agora com os de outra versão do projeto (padrão: a main do GitHub); serve de prova nas mudanças que só reorganizam o código
 npm run capturas  # refaz as imagens deste README com dados fictícios (requer o Playwright: npm install --no-save playwright && npx playwright install chromium)
 ```
 
-- **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso`, `atualizacao`, `banco`, `contrato` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 100 testes cobrem a garantia de somente leitura, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip (inclusive com pedidos simultâneos), o PIN de acesso, a recusa de requisições de outros sites, o limite de tempo para um User-Agent hostil, o fluxo de eventos em tempo real com gzip, do ícone que não seja imagem de períodos acima de 366 dias o teto de consultas simultâneas dos itens da venda e os níveis de acesso pelo Tailscale, os painéis de tela única (inclusive o Cockpit nas telas médias e os valores de dinheiro grandes), o botão Atualizar (hoje e período), o detalhe da venda no celular, o layout do tablet na horizontal os limites de desconto por grupo (análise, grupos lidos do banco, tabela de grupos achada sozinha, aviso de itens sem grupo e validação) e o contrato entre o servidor e o gerador (versão, lista de temas, busca dos painéis e sintaxe de todos os scripts entregues ao navegador). Alguns testes de horário são pulados de propósito logo depois da meia-noite.
+- **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso`, `atualizacao`, `banco`, `contrato` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 101 testes cobrem a garantia de somente leitura, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip (inclusive com pedidos simultâneos), o PIN de acesso, a recusa de requisições de outros sites, o limite de tempo para um User-Agent hostil, o fluxo de eventos em tempo real com gzip, do ícone que não seja imagem de períodos acima de 366 dias o teto de consultas simultâneas dos itens da venda e os níveis de acesso pelo Tailscale, os painéis de tela única (inclusive o Cockpit nas telas médias e os valores de dinheiro grandes), o botão Atualizar (hoje e período), o detalhe da venda no celular, o layout do tablet na horizontal os limites de desconto por grupo (análise, grupos lidos do banco, tabela de grupos achada sozinha, aviso de itens sem grupo e validação) e o contrato entre o servidor e o gerador (versão, lista de temas, busca dos painéis e sintaxe de todos os scripts entregues ao navegador). Alguns testes de horário são pulados de propósito logo depois da meia-noite.
 - **Lint** (`scripts/lint.js`): sintaxe de todo JavaScript, arquivos do Windows 100% ASCII, CRLF nos `.bat` e `.vbs`, ausência de emojis e nenhum arquivo criado automaticamente pelo sistema (`config.json`, logs, caches, ícones, fotos, chave do PIN) dentro do repositório.
 - **Automação:** a cada envio ao GitHub, o lint e os testes rodam no GitHub Actions (`.github/workflows/testes.yml`).
 - **Histórico:** cada arquivo traz no cabeçalho só a versão atual; o histórico completo fica no [`CHANGELOG.md`](CHANGELOG.md).

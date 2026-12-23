@@ -1,6 +1,6 @@
 /* paineis/painel.js — Central de Relatórios FDB · conteúdo comum dos painéis de tela única.
- * @version 1.15.1
- *   1.15.1 - 2026-12-23 - Período com data na lista e no detalhe; menu Tema dentro da tela; aviso na janela de período; balão nas linhas.
+ * @version 1.16.0
+ *   1.16.0 - 2026-12-23 - Selo de desconto ínfimo (<0,1%) e ranking de vendedores conforme o filtro.
  * Histórico completo das versões: CHANGELOG.md no repositório.
  * Usa o motor (ENG) para os dados reais e o ao vivo. Cada tema só posiciona e estiliza os blocos
  * (ids): #kpis, #tipos, #pagtos, #caixas, #horas, #produtos, #conv, #vends, #cab, #feed, #rod,
@@ -36,6 +36,8 @@
   const qProd = x => prods(x).reduce((s, i) => s + (Number(i.q) || 0), 0);
   // Percentual do desconto como no relatório clássico: inteiro a partir de 1%, uma casa abaixo disso.
   const pctDesc = p => p >= 1 ? String(Number.isInteger(Math.round(p * 100) / 100) || Number.isInteger(Math.round(p * 10) / 10) ? Math.round(p * 100) / 100 : Math.round(p * 10) / 10).replace(".", ",") : (Math.round(p * 10) / 10 > 0 ? String(Math.round(p * 10) / 10).replace(".", ",") : "<0,1");
+  // Abaixo de 0,1% o selo mostra só "<0,1%" (o sinal de menos junto do "<" confundia).
+  const selo = p => (p < 0.05 ? "" : "−") + pctDesc(p) + "%";
   const descTxt = d => d.pct != null ? "Desconto de " + pctDesc(d.pct) + "% (−" + E().fmt(d.valor) + ")" : "Venda com desconto (valor não registrado no banco)";
 
   // ── Formas de pagamento (nomes padronizados) ────────────────────────────────
@@ -88,7 +90,7 @@
     // Dica dos itens e do pagamento (v1.5.0): um item (ou uma forma de pagamento) por linha.
     const itDica = x.itens.map(i => itTxt(i) + (!i.aj && i.tot != null ? " — " + num(i.tot) : "")).join("\n");
     const pgDica = formasDe(x).map(f => f.k + (f.v != null ? " — " + en.fmt(f.v) : "")).join("\n");
-    const dsc = x.dsc ? `<em class="c-dsc mn" title="${es(descTxt(x.dsc))}">${x.dsc.pct != null ? "−" + pctDesc(x.dsc.pct) + "%" : "desc."}</em>` : "";
+    const dsc = x.dsc ? `<em class="c-dsc mn" title="${es(descTxt(x.dsc))}">${x.dsc.pct != null ? es(selo(x.dsc.pct)) : "desc."}</em>` : "";
     const fs = formasDe(x);
     const cli = x.cli || x.nat || "";
     const an = dgAn(x), al = an && an.temAcima ? `<i class="dgAl" role="img" aria-label="Desconto acima do permitido" title="${es(DG().tip(an))}">${DG().svg(13)}</i>` : "";
@@ -227,13 +229,13 @@
 
   const iniciais = s => { const p = String(s || "").replace(/[^\p{L}\p{N}\s]/gu, "").split(/\s+/).filter(Boolean); return (p.length > 1 ? p[0][0] + p[p.length - 1][0] : (p[0] || "?").slice(0, 2)).toUpperCase(); };
   let porVend = {};
-  function calcVend(){
+  function calcVend(lista){
     porVend = {};
     const tp = E().st.tipo; // mesma base do ranking do motor (só o filtro de tipo)
-    E().vendas.filter(x => tp === "todos" || x.t === tp).forEach(x => { const o = porVend[x.vend] || (porVend[x.vend] = {}); o[x.t] = (o[x.t] || 0) + x.tot; });
+    (lista || E().vendas.filter(x => tp === "todos" || x.t === tp)).forEach(x => { const o = porVend[x.vend] || (porVend[x.vend] = {}); o[x.t] = (o[x.t] || 0) + x.tot; });
   }
-  function vend(v, on, tot, k){
-    if (k === -1) calcVend();
+  function vend(v, on, tot, k, lista){
+    if (k === -1) calcVend(lista);
     const en = E(), es = en.esc, p = v.v ? pct(v.tot, tot) : 100, tk = v.q ? v.tot / v.q : 0;
     const sp = v.v ? (porVend[v.v] || {}) : null;
     const barra = sp ? en.T.concat(["Recebimento"]).filter(t => sp[t]).map(t => `<i style="width:${pct(sp[t], v.tot || 1).toFixed(2)}%;background:${COR[t]}" title="${t}: ${es(en.fmt(sp[t]))}"></i>`).join("") : `<i style="width:100%"></i>`;
@@ -298,6 +300,7 @@
     const pv = (Array.isArray(d.provaveis) ? d.provaveis : []).filter(o => !jaTem.has(semZ(o.gerencial)));
     const lin = (o, tipo) => `<div class="cv ${tipo}"><span class="mn">${en.esc(String(o.hora || "").slice(0, 5) || "—")}</span><span title="Gerencial ${en.esc(o.gerencial || "—")} convertida em ${o.docNumero ? (Number(o.docModelo) === 55 ? "NF-e" : "NFC-e") + " " + en.esc(o.docNumero) : "documento fiscal"}"><b class="mn">${en.esc(o.gerencial || "—")}</b> → ${o.docNumero ? (Number(o.docModelo) === 55 ? "NF-e" : "NFC-e") + ` <b class="mn">${en.esc(o.docNumero)}</b>` : "nota fiscal"}</span><span class="mn">${o.total != null ? num(o.total) : ""}</span><em>Gerencial · ${tipo === "cf" ? "confirmada" : "provável"}</em></div>`;
     const n = cf.length + pv.length, cont = $("#conv-n"); if (cont) cont.textContent = n ? String(n) : "";
+    el.classList.toggle("semHora", n > 0 && !cf.concat(pv).some(o => o.hora));
     el.innerHTML = n ? cf.map(o => lin(o, "cf")).join("") + pv.map(o => lin(o, "pv")).join("") : `<div class="obs">Nenhuma gerencial convertida em nota hoje (nada contado em dobro).</div>`;
   }
   function pKpis(l){

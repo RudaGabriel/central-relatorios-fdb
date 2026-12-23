@@ -1,6 +1,6 @@
 /* paineis/base.css — Central de Relatórios FDB · estrutura comum dos painéis de tela única.
-   @version 1.15.1
-     1.15.1 - 2026-12-23 - Listas estreitas, desempenho centralizado, título de conversões e data no período.
+   @version 1.16.0
+     1.16.0 - 2026-12-23 - Nomes e títulos sem cortes, botões de 32 px, conversões sem coluna vazia e avisos no canto inferior direito.
    Histórico completo das versões: CHANGELOG.md no repositório.
    Cores e relevo vêm de cada tema (variáveis --bg, --pn, --tx, --mu, --ln, --ac, --hv, --sel). */
 *{box-sizing:border-box;margin:0;padding:0}
@@ -60,7 +60,7 @@ button{font:inherit;color:inherit}
 /* Tabela de vendas */
 .tabela{display:flex;flex-direction:column;min-height:0;min-width:0;flex:1;container-type:inline-size}
 .tb-sc{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;position:relative}
-#cab,.lv{display:grid;grid-template-columns:var(--cols,86px 68px 66px 44px minmax(100px,1fr) minmax(90px,.9fr) minmax(170px,2.6fr) 58px 112px max(92px,var(--wtot,0px)));align-items:center}
+#cab,.lv{display:grid;grid-template-columns:var(--cols,86px 76px 66px 44px minmax(100px,1fr) minmax(90px,.9fr) minmax(170px,2.6fr) 72px 112px max(92px,var(--wtot,0px)));align-items:center}
 #cab{position:sticky;top:0;z-index:3;background:var(--cab,var(--pn));border-bottom:1px solid var(--ln)}
 #cab>*{border:0;background:none;text-align:left;padding:7px 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:4px;align-items:center}
 #cab span{cursor:default}#cab .on{color:var(--tx)}#cab i{font-style:normal;font-size:8px;display:inline-flex}#cab i:empty{display:none}#cab i svg{width:11px;height:11px}#cab .c-total{justify-content:flex-end}
@@ -88,10 +88,10 @@ button{font:inherit;color:inherit}
 #filtros{display:flex;gap:6px;flex-wrap:wrap}#filtros.vazio{display:none}
 #filtros button{border:1px solid var(--ac);background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--tx);border-radius:999px;padding:2px 10px;font-size:12px;cursor:pointer}
 #vazio,#mais{padding:18px;text-align:center;color:var(--mu);font-size:12.5px}
-@container (max-width:980px){#cab,.lv{--cols:84px 68px 64px minmax(100px,1fr) minmax(150px,2.4fr) 56px 108px max(90px,var(--wtot,0px))}.c-caixa,.c-cliente{display:none!important}}
-@container (max-width:700px){#cab,.lv{--cols:82px 68px minmax(90px,1fr) minmax(110px,1.6fr) 54px max(88px,var(--wtot,0px))}.c-numero,.c-pag{display:none!important}}
+@container (max-width:980px){#cab,.lv{--cols:84px 76px 64px minmax(90px,1fr) minmax(116px,2.4fr) 72px 108px max(90px,var(--wtot,0px))}.c-caixa,.c-cliente{display:none!important}}
+@container (max-width:700px){#cab,.lv{--cols:82px 76px minmax(90px,1fr) minmax(110px,1.6fr) 72px max(88px,var(--wtot,0px))}.c-numero,.c-pag{display:none!important}}
 /* Lista estreita (tablet em pé ou celular deitado, com a coluna lateral ao lado): colunas mais justas, para o total não ser cortado. */
-@container (max-width:520px){#cab,.lv{--cols:76px 60px minmax(70px,1fr) minmax(80px,1.4fr) 50px max(80px,var(--wtot,0px))}}
+@container (max-width:520px){#cab,.lv{--cols:76px 72px minmax(70px,1fr) minmax(80px,1.4fr) 70px max(80px,var(--wtot,0px))}}
 
 /* Detalhe da venda */
 #ov .det{width:min(640px,100%);padding:24px 26px 20px}
@@ -233,7 +233,7 @@ body{zoom:var(--zoom,1);height:calc(100vh / var(--zoom,1));height:calc(100dvh / 
 .logo.semImg:before{content:"FDB"}
 
 /* Avisos: mesmo padrão do relatório clássico (texto, fechar e barra de tempo restante) */
-#toasts{position:fixed;top:16px;left:16px;right:auto;bottom:auto;z-index:2147483000;display:flex;flex-direction:column;gap:10px;pointer-events:none;width:max-content;max-width:min(440px,calc(100vw - 32px))}
+#toasts{position:fixed;right:16px;bottom:16px;left:auto;top:auto;z-index:2147483000;display:flex;flex-direction:column;gap:10px;pointer-events:none;width:max-content;max-width:min(440px,calc(100vw - 32px))}
 .tst{pointer-events:auto;position:relative;overflow:hidden;background:var(--mbg,var(--cab,var(--pn)));color:var(--tx);border:1px solid var(--ln);border-radius:12px;box-shadow:0 16px 36px -14px rgba(0,0,0,.5);padding:12px 38px 15px 14px;font:600 13px/1.4 Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:0;text-transform:none;opacity:0;transform:translateY(-10px);transition:opacity .22s,transform .22s}
 .tst.on{opacity:1;transform:none}
 .tst b{color:var(--ac);font-weight:700}
@@ -483,3 +483,17 @@ select.edIn{cursor:pointer;padding-right:8px}
 }
 /* Período: o dia fica acima da hora. */
 .lv>.c-dh{display:flex;flex-direction:column;justify-content:center;line-height:1.2}.c-dh small{font-size:12px;opacity:.8}
+/* Nomes e títulos longos quebram em até duas linhas em vez de serem cortados. */
+#cab>*{white-space:normal;line-height:1.2;text-align:center}
+.lv>.c-vendedor,.lv>.c-cliente,.vd-n{white-space:normal;overflow-wrap:anywhere;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.vd-s{white-space:normal;line-height:1.25}
+.lv>.c-tipo{text-overflow:clip}
+.tbAc button{min-width:32px;min-height:32px;justify-content:center}
+/* Conversões sem horário registrado: a coluna de hora deixa de ocupar espaço. */
+.semHora .cv{grid-template-columns:minmax(0,1fr) auto}.semHora .cv>span:first-child{display:none}.semHora .cv em{grid-column:1/-1}
+.lv>.c-desc,#cab>.c-desc{padding-inline:2px}
+.c-pag i,.br-n{white-space:normal;overflow-wrap:anywhere;line-height:1.2;text-align:center;min-width:0}.br-n{text-align:left}
+.cv span:nth-child(2){white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+/* Avisos no canto inferior direito, acima das barras fixas do rodapé. */
+body:has(#dock) #toasts{bottom:100px}
+@media (max-width:820px){#toasts,body:has(#dock) #toasts{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}

@@ -350,3 +350,15 @@ test("valores grandes em dinheiro: o total da lista e os totais dos produtos res
     const render = fs.readFileSync(path.join(RAIZ_PROJETO, "relatorio", "script", "55-renderizacao.js"), "utf8");
     assert.match(render, /_ajustarLarguraTotal\(\);/, "clássico: largura calculada a cada renderização");
 });
+
+test("painéis: desconto ínfimo aparece como <0,1% e o ranking de vendedores acompanha a busca", () => {
+  const painel = fs.readFileSync(path.join(RAIZ_PROJETO, "paineis", "painel.js"), "utf8");
+  const trecho = painel.match(/const pctDesc = [^\n]+\n[\s\S]*?const selo = [^\n]+/);
+  assert.ok(trecho, "funções pctDesc e selo");
+  const selo = new Function(trecho[0] + "\nreturn selo;")();
+  assert.strictEqual(selo(0.01), "<0,1%");
+  assert.strictEqual(selo(0.07), "−0,1%");
+  assert.strictEqual(selo(5.02), "−5,02%");
+  const motor = fs.readFileSync(path.join(RAIZ_PROJETO, "paineis", "motor.js"), "utf8");
+  assert.match(motor, /const base = resumo\(doFiltro\)/);
+});

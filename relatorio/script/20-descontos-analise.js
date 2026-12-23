@@ -1,8 +1,6 @@
 /* relatorio/script/20-descontos-analise.js — Central de Relatórios FDB · script do relatório clássico: análise de descontos acima do permitido por grupo (trecho comum com os painéis).
-   @version 1.4.0
-     1.4.0 - 2026-12-16 - Lista de grupos vazia: quadro "Detalhes técnicos do banco" com as colunas e tabelas vistas e botão para copiar; com grupos, informa de onde vêm.
-     1.2.0 - 2026-12-10 - Sem a lista do banco, o editor não deixa mais digitar um grupo novo (botão Adicionar desativado); os grupos já salvos continuam editáveis.
-     1.1.0 - 2026-12-10 - Lista de grupos vinda do banco: o editor mostra o motivo e as colunas e tabelas parecidas quando a lista fica vazia.
+   @version 1.4.1
+     1.4.1 - 2026-12-23 - "Adicionar grupo" nasce desativado quando o banco não informa os grupos.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 /* ==BUSCA-COMUM== (trecho compartilhado com os painéis de tela única: o servidor o embute em /painel/<id>/; manter sem interpolação do template) */
@@ -232,6 +230,7 @@ const _dgEditor = (raiz, lim, op) => {
     };
     gruposIni.slice(0, _DG_MAX_GRUPOS).forEach(g => novaLinha(g));
     add.addEventListener("click", () => { const r = novaLinha({}); r.nome.focus(); });
+    renumerar();   // sem grupos salvos, o botão também precisa nascer desativado quando o banco não informou grupos
     raiz.appendChild(add);
     const pad = entrada("text", lim && lim.padraoPct != null ? lim.padraoPct : "", 6, "vazio = sem limite", "Desconto máximo dos demais itens (%)"); pad.inputMode = "decimal";
     const padBox = el("div", "dgPad");

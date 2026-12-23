@@ -512,6 +512,13 @@ test("gerador: grupos de produto — tabela de grupos achada sozinha quando ESTO
     assert.strictEqual(d.gruposDiag, null, "sem diagnóstico quando os grupos foram achados");
     assert.match(d.gruposFonte, /tabela GRUPOS .*coluna CLASSIF/, "a janela informa de onde saem os grupos");
     assert.ok(d.vendas[0].itensDetalhe.some(i => i.grupo === "Rações"), "o grupo do item vem pelo nome, ligado pela coluna CLASSIF");
+    // Banco em que ESTOQUE guarda o NOME do grupo (coluna NOME) e a tabela GRUPO não tem código: a ligação é pelo próprio nome.
+    d = dadosDoHtml(gerar(montarPasta(politica, Object.assign({ estoqueColunas: ["CODIGO", "DESCRICAO", "NOME"],
+        estoque: [{ codigo: "123", grupo: "RAÇÕES" }, { codigo: "555", grupo: "Brinquedos" }],
+        tabelasExtras: { GRUPO: { colunas: ["FOTO", "DESTINO", "REGISTRO", "NOME"], linhas: [{ k: 1, n: "Rações" }, { k: 2, n: "Brinquedos" }] } } }, base))));
+    assert.deepStrictEqual(d.gruposProduto, ["Brinquedos", "Rações"]);
+    assert.match(d.gruposFonte, /tabela GRUPO .*coluna NOME/);
+    assert.ok(d.vendas[0].itensDetalhe.some(i => i.grupo === "Rações"), "o grupo do item vem pelo nome (maiúsculas não diferenciam)");
     // Tabela de grupos que não casa com nenhuma coluna de ESTOQUE (valores de outro tipo de código): não vira grupo e o diagnóstico mostra tudo.
     d = dadosDoHtml(gerar(montarPasta(politica, Object.assign({ estoqueColunas: ["CODIGO", "DESCRICAO", "CLASSIF"],
         estoque: [{ codigo: "123", grupo: "AAA" }],

@@ -1,6 +1,6 @@
 /* paineis/painel.js — Central de Relatórios FDB · conteúdo comum dos painéis de tela única.
- * @version 1.13.0
- *   1.13.0 - 2026-12-17 - Configurações: nova seção "Atualização automática" (só no computador do servidor).
+ * @version 1.14.0
+ *   1.14.0 - 2026-12-23 - No detalhe da venda, o total vem antes do pagamento; o menu Ferramentas mostra só as duplicatas pendentes.
  * Histórico completo das versões: CHANGELOG.md no repositório.
  * Usa o motor (ENG) para os dados reais e o ao vivo. Cada tema só posiciona e estiliza os blocos
  * (ids): #kpis, #tipos, #pagtos, #caixas, #horas, #produtos, #conv, #vends, #cab, #feed, #rod,
@@ -429,8 +429,8 @@
     const faixa = acima.length ? `<div class="dt-dg" role="alert">${DG().svg(18)}<div><b>Desconto acima do permitido</b><ul>${acima.map(i => `<li>${es(DG().textoItem(i))}</li>`).join("")}</ul></div></div>` : "";
     return `<div class="dt-k" style="--c:${COR[x.t] || "#94a3b8"}"><i class="tg">${es(SIG[x.t] || x.t)}</i> Nº ${es(x.n)} · ${es(x.seg || x.h)}</div><h2 class="mn">${es(en.fmt(x.tot))}</h2>` + faixa +
       `<div class="dt-g">${info.map(([a, b]) => `<div><small>${a}</small><span>${es(b)}</span></div>`).join("")}</div>` +
-      `<div class="dt-s">Itens</div><div class="dt-t">${x.itens.length ? x.itens.map(i => i.aj ? `<div class="dt-p dt-aj"><span>${es(i.d)}</span><b class="mn">${i.tot != null ? num(i.tot) : "—"}</b></div>` : `<div${marcados.has(i.di) ? ' class="dt-ac"' : ""}><span class="mn">${qtd(i.q)}×</span><span>${marcados.has(i.di) ? `<i class="dgAl" title="Desconto acima do permitido">${DG().svg(12)}</i>` : ""}${es(i.d)}</span><b class="mn">${i.tot != null ? num(i.tot) : "—"}</b></div>`).join("") : `<div class="dt-p"><span>Sem itens.</span><b></b></div>`}</div>` +
-      `<div class="dt-s dt-sc">Pagamento</div><div class="dt-t">${fs.map(f => `<div class="dt-pg"><span>${es(f.k)}</span><b class="mn">${f.v != null ? num(f.v) : "—"}</b></div>`).join("")}<div class="dt-p dt-tot"><span>Total</span><b class="mn">${num(x.tot)}</b></div></div>`;
+      `<div class="dt-s">Itens</div><div class="dt-t">${x.itens.length ? x.itens.map(i => i.aj ? `<div class="dt-p dt-aj"><span>${es(i.d)}</span><b class="mn">${i.tot != null ? num(i.tot) : "—"}</b></div>` : `<div${marcados.has(i.di) ? ' class="dt-ac"' : ""}><span class="mn">${qtd(i.q)}×</span><span>${marcados.has(i.di) ? `<i class="dgAl" title="Desconto acima do permitido">${DG().svg(12)}</i>` : ""}${es(i.d)}</span><b class="mn">${i.tot != null ? num(i.tot) : "—"}</b></div>`).join("") : `<div class="dt-p"><span>Sem itens.</span><b></b></div>`}<div class="dt-p dt-tot"><span>Total</span><b class="mn">${num(x.tot)}</b></div></div>` +
+      `<div class="dt-s dt-sc">Formas de pagamento</div><div class="dt-t">${fs.map(f => `<div class="dt-pg"><span>${es(f.k)}</span><b class="mn">${f.v != null ? num(f.v) : "—"}</b></div>`).join("")}</div>`;
   }
 
   // ── Ordenação e filtros extras ──────────────────────────────────────────────
@@ -1430,7 +1430,7 @@
       (per ? `<button type="button" data-fer="hoje">Voltar para hoje</button>` : "") +
       `<button type="button" data-fer="qr" class="cfgSoPc">Abrir no celular (QR code)</button>` +
       (dgContar() ? `<button type="button" data-fer="desc">Descontos acima do permitido (${es(dgContar())})</button>` : "") +
-      (dup.todas.length ? `<button type="button" data-fer="dup">Duplicatas (${es(dup.todas.length)}${dup.pend.length ? ", " + es(dup.pend.length) + " pendente" + (dup.pend.length === 1 ? "" : "s") : ""})</button>` : "") +
+      (dup.todas.length ? `<button type="button" data-fer="dup">Duplicatas${dup.pend.length ? " (" + es(dup.pend.length) + " pendente" + (dup.pend.length === 1 ? "" : "s") + ")" : ""}</button>` : "") +
       `<button type="button" data-fer="auto">Auto-teste${al ? " (" + es(al) + (al === 1 ? " alerta" : " alertas") + ")" : ""}</button>`;
   }
   function acaoFerramenta(a){

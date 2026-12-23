@@ -1,11 +1,11 @@
 /**
  * gerar-relatorio-html.js
- * @version 3.49.0
+ * @version 3.50.0
  * @author Ruda Gabriel
  * @description Gerador de relatório HTML (subprocesso spawnado pelo servidor). SOMENTE LEITURA.
  * @changelog (único, exclusivo desta versão — sem acumular histórico de versões anteriores)
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   3.49.0 - 2026-12-16 - Descontos por grupo: quando ESTOQUE não tem coluna com nome de grupo, procura sozinho a tabela de grupos e a coluna que a liga aos produtos; diagnóstico completo (colunas e tabelas) quando não acha.
+ *   3.50.0 - 2026-12-23 - Grupos de produto ligados também pelo nome (ESTOQUE guarda o nome do grupo e a tabela não tem código).
  */
 
 (function() {
@@ -13,7 +13,7 @@
     // Embutida no HTML gerado (comentário + atributo data-*) para rastreabilidade:
     // suporte técnico consegue identificar qual versão do script gerou um relatório
     // específico sem precisar abrir o gerar-relatorio-html.js.
-    const SCRIPT_VERSION = "3.49.0";
+    const SCRIPT_VERSION = "3.50.0";
     // Lista-mestra dos temas. id = valor de data-theme no HTML e de "fdb_theme" salvo no navegador;
     // ordem = ordem no menu e no "próximo tema". O CSS de cada id é o bloco [data-theme="id"] do relatorio/estilo.css
     // (variáveis) mais, nos temas de estilo, as regras html[data-theme="id"] (forma: cantos, bordas,
@@ -1844,6 +1844,8 @@
 			let _mapaGrp = null;   // código do grupo -> nome, quando o vínculo é por código (coluna de ESTOQUE ou tabela de grupos)
 			let _fonteGrp = "";    // de onde saem os grupos (texto para a janela de Configurações)
 			const _normCod = c => String(c).trim().replace(/^0+(?=\d)/, "");
+			// Chave de comparação entre ESTOQUE e a tabela de grupos: serve tanto para código quanto para o nome do grupo (maiúsculas e espaços não diferenciam).
+			const _chave = c => _normCod(c).replace(/\s+/g, " ").toUpperCase();
 			// v3.49.0: banco cuja tabela ESTOQUE não tem coluna com nome de grupo. Procura uma tabela de grupos (nome parecido com
 			// grupo, categoria, departamento, seção, setor, família, classe ou linha) e a coluna de ESTOQUE, de qualquer nome, cujos
 			// valores batem com a chave dessa tabela (pelo menos 80 %). Só SELECT; nomes de colunas e tabelas vêm do próprio banco
@@ -1856,10 +1858,10 @@
 					if (![t, k, n, c].every(x => IDENTIFICADOR_SQL_SEGURO.test(x)) || !camEst.has(c)) return null;
 					const cs = await camposTabela(t);
 					if (!cs.has(k) || !cs.has(n)) return null;
-					const rl = await query(db, `select first 5000 cast(${k} as varchar(40)) as LK, ${_txt("trim(" + n + ")", 80)} as LN from ${t}`, []);
+					const rl = await query(db, `select first 5000 ${_txt("trim(" + k + ")", 80)} as LK, ${_txt("trim(" + n + ")", 80)} as LN from ${t}`, []);
 					if (rl.e || !rl.rows || !rl.rows.length) return null;
 					const m = new Map();
-					for (const r of rl.rows) { const nome = String(r.LN ?? "").replace(/\s+/g, " ").trim().slice(0, 80), ch = _normCod(r.LK ?? ""); if (ch && nome) m.set(ch, nome); }
+					for (const r of rl.rows) { const nome = String(r.LN ?? "").replace(/\s+/g, " ").trim().slice(0, 80), ch = _chave(r.LK ?? ""); if (ch && nome) m.set(ch, nome); }
 					return m.size ? { campo: c, mapa: m, tabela: t, chave: k, nome: n } : null;
 				}
 				const RE_TAB = /GRU|GRP|CATEG|DEPART|DPTO|SECAO|SECO|SETOR|FAMIL|CLASSE|LINHA/;
@@ -1879,22 +1881,27 @@
 					diag.candidatas.push({ tabela: t, colunas: cs.slice(0, 30) });
 					const n = cs.find(c => RE_NOME.test(c) && !RE_CHAVE.test(c)) || cs.find(c => RE_NOME.test(c));
 					if (!n) continue;
-					for (const k of cs.filter(c => RE_CHAVE.test(c) && c !== n).slice(0, 3)) {
+					// Chaves possíveis: colunas de código e, por último, o próprio nome (há bancos em que ESTOQUE guarda o NOME do grupo, sem código).
+					for (const k of cs.filter(c => RE_CHAVE.test(c) && c !== n).slice(0, 3).concat(n)) {
 						if (estourou()) break;
-						const rl = await query(db, `select first 5000 cast(${k} as varchar(40)) as LK, ${_txt("trim(" + n + ")", 80)} as LN from ${t}`, []);
+						const rl = await query(db, `select first 5000 ${_txt("trim(" + k + ")", 80)} as LK, ${_txt("trim(" + n + ")", 80)} as LN from ${t}`, []);
 						if (rl.e || !rl.rows || !rl.rows.length) continue;
 						const m = new Map();
-						for (const r of rl.rows) { const nome = String(r.LN ?? "").replace(/\s+/g, " ").trim().slice(0, 80), ch = _normCod(r.LK ?? ""); if (ch && nome) m.set(ch, nome); }
+						for (const r of rl.rows) { const nome = String(r.LN ?? "").replace(/\s+/g, " ").trim().slice(0, 80), ch = _chave(r.LK ?? ""); if (ch && nome) m.set(ch, nome); }
 						if (m.size) fontes.push({ t, k, n, mapa: m });
 					}
 				}
 				if (!fontes.length) return null;
 				let melhor = null;
-				for (const c of [...camEst].filter(x => !RE_IGNORA.test(x)).slice(0, 80)) {
+				// Colunas com nome sugestivo primeiro, para não estourar o tempo antes de chegar nelas.
+				const RE_PREF = /GRU|GRP|CATEG|DEPART|SETOR|FAMIL|SECAO|^NOME$/;
+				const colunasEst = [...camEst].filter(x => !RE_IGNORA.test(x));
+				colunasEst.sort((a, b) => Number(RE_PREF.test(b)) - Number(RE_PREF.test(a)));
+				for (const c of colunasEst.slice(0, 80)) {
 					if (estourou()) break;
-					const rv = await query(db, `select first 2001 distinct trim(cast(${c} as varchar(40))) as GRP from ESTOQUE where ${c} is not null`, []);
+					const rv = await query(db, `select first 2001 distinct ${_txt("trim(" + c + ")", 80)} as GRP from ESTOQUE where ${c} is not null`, []);
 					if (rv.e || !rv.rows || !rv.rows.length || rv.rows.length > 2000) continue;
-					const vals = new Set(rv.rows.map(r => _normCod(r.GRP ?? "")).filter(Boolean));
+					const vals = new Set(rv.rows.map(r => _chave(r.GRP ?? "")).filter(Boolean));
 					if (!vals.size) continue;
 					for (const f of fontes) {
 						let ok = 0;
@@ -1920,7 +1927,7 @@
 						// A procura varre colunas de ESTOQUE; como o gerador roda a cada venda, o resultado fica em grupos-descoberta.json
 						// (achou: vale 12 h; não achou: 20 min; muda de assinatura se as colunas de ESTOQUE mudarem).
 						const _arqDesc = require("node:path").join(__dirname, "grupos-descoberta.json");
-						const _assin = [..._camEst].sort().join(",");
+						const _assin = "v2|" + [..._camEst].sort().join(",");   // "v2": a ligação pelo nome do grupo refaz a procura já guardada
 						let _cacheD = null;
 						try { _cacheD = JSON.parse(require("node:fs").readFileSync(_arqDesc, "utf8")); } catch (_) { _cacheD = null; }
 						const _idade = _cacheD && Number.isFinite(_cacheD.em) ? Date.now() - _cacheD.em : Infinity;
@@ -1974,14 +1981,14 @@
 									const _rl = await query(db, `select cast(${k} as varchar(40)) as LK, ${_txt("trim(" + n + ")", 80)} as LN from ${t}`, []);
 									if (_rl.e || !_rl.rows || !_rl.rows.length) continue;
 									const m = new Map();
-									for (const r of _rl.rows) { const nome = String(r.LN ?? "").replace(/\s+/g, " ").trim().slice(0, 80); if (nome) m.set(_normCod(r.LK), nome); }
-									if (_brutos.some(g => m.has(_normCod(g)))) { _mapaGrp = m; break; }
+									for (const r of _rl.rows) { const nome = String(r.LN ?? "").replace(/\s+/g, " ").trim().slice(0, 80); if (nome) m.set(_chave(r.LK), nome); }
+									if (_brutos.some(g => m.has(_chave(g)))) { _mapaGrp = m; break; }
 								}
 							} catch (eTab) { console.log("AVISO GRUPOS: não foi possível procurar a tabela com os nomes dos grupos (" + String((eTab && eTab.message) || eTab).slice(0, 120) + ")."); }
 							if (!_mapaGrp) console.log("AVISO GRUPOS: a coluna " + _campoGrp + " guarda só códigos numéricos e a tabela com os nomes dos grupos não foi encontrada; a lista mostra \"Grupo <código>\".");
 						}
 						// Sem a tabela de nomes, o código vira "Grupo 12": o usuário escolhe na lista em vez de digitar.
-						const _nomeGrp = g => _mapaGrp ? (_mapaGrp.get(_normCod(g)) || "") : (/^\d+$/.test(g) ? "Grupo " + _normCod(g) : g);
+						const _nomeGrp = g => _mapaGrp ? (_mapaGrp.get(_chave(g)) || "") : (/^\d+$/.test(g) ? "Grupo " + _normCod(g) : g);
 												const _vistosGrp = new Set();
 						for (const b of _brutos) {
 							const g = _nomeGrp(b);
@@ -1999,7 +2006,7 @@
 							const parte = _lista.slice(k, k + 80);
 							const _rc = await query(db, `select cast(CODIGO as varchar(40)) as COD, ${_selGrp} as GRP from ESTOQUE where CODIGO in (${parte.map(() => "?").join(",")})`, parte);
 							if (_rc.e) { console.log("AVISO GRUPOS: não foi possível ler o grupo de parte dos produtos (" + String(_rc.e.message || _rc.e).slice(0, 160) + ")."); continue; }
-							for (const r of _rc.rows || []) { let g = String(r.GRP ?? "").replace(/\s+/g, " ").trim(); if (g && _mapaGrp) g = _mapaGrp.get(_normCod(g)) || g; else if (g && /^\d+$/.test(g)) g = "Grupo " + _normCod(g); if (g) _porCodigo.set(_normCod(r.COD), g); }
+							for (const r of _rc.rows || []) { let g = String(r.GRP ?? "").replace(/\s+/g, " ").trim(); if (g && _mapaGrp) g = _mapaGrp.get(_chave(g)) || g; else if (g && /^\d+$/.test(g)) g = "Grupo " + _normCod(g); if (g) _porCodigo.set(_normCod(r.COD), g); }
 						}
 						for (const lista of altItensMap.values()) for (const it of lista) { const g = it.cod ? _porCodigo.get(_normCod(it.cod)) : null; if (g) it.grupo = g; }
 					}

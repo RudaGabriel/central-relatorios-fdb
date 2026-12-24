@@ -1256,7 +1256,6 @@ thead th { white-space: normal; overflow: visible; text-overflow: clip; line-hei
   .top .right .radioBusca .radio { flex: 0 0 auto; padding-inline: 12px; }
   .top .right .btnLabel { padding: 7px 10px; }
   .tableTop { padding: 10px 14px; position: relative; }
-  .tableTitle { padding-right: 80px; }
   .tableWrap tbody td, .tableWrap thead th { padding-inline: 6px; }
   .tableWrap td:last-child { width: 40%; }
   .tableTitle { font-size: 17px; }

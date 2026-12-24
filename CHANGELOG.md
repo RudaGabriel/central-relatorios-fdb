@@ -7,7 +7,7 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.45.2 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.45.3 |
 | [`escolher-banco.js`](#escolher-bancojs) | 1.0.0 |
 | [`atualizador.js`](#atualizadorjs) | 1.0.0 |
 | [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.51.0 |
@@ -47,6 +47,10 @@ Versões em uso hoje:
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.45.3 — 2026-12-24
+
+- O selo **auto** / **ao vivo** volta ao canto inferior esquerdo, no fim da barra lateral: aparece com cor forte e, após 3 segundos, fica semitransparente. Em telas sem a barra lateral, fica fixo no mesmo canto; no celular, continua oculto.
 
 ### 2.45.2 — 2026-12-23
 
@@ -1838,7 +1842,7 @@ Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cad
 
 ### 1.19.0 — 2026-12-24
 
-- **Botões do topo na linha da busca** (`estilo.css` 1.10.0): como era antes, a busca, os tipos e os botões dividem a mesma linha; os botões que não couberem descem alinhados à direita.
+- **Botões do topo na linha da busca** (`estilo.css` 1.10.0): como era antes, a busca, os tipos e os botões dividem a mesma linha; os botões que não couberem descem alinhados à direita. O título da tabela deixa de reservar espaço para o selo de atualização.
 
 ### 1.18.0 — 2026-12-24
 

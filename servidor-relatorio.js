@@ -5,13 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.45.4
+ * @version 2.45.5
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.45.4 - 2026-12-24 - Selo de atualização automática se recolhe em uma bolinha verde no canto inferior esquerdo.
+ *   2.45.5 - 2026-12-24 - Selo com animação própria e pulso; avisos no topo, ao centro.
  */
 
 
@@ -19,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.45.4";
+const SERVER_VERSION = "2.45.5";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -2583,7 +2583,21 @@ var gerarEmBackground=function(inicio,fim,chave,_pollTriggered){
             "var _sb=document.querySelector('.sidebar');" +
             "if(_sb&&_sb.offsetParent)_badge.style.left=(parseFloat(getComputedStyle(_sb).paddingLeft)||14)+'px';" +
             "document.body.appendChild(_badge);" +
-            "setTimeout(function(){_badge.style.left='';_badge.classList.add('ponto');},3000);" +
+            // element.animate alcança também o modo leve e o "reduzir movimento" do sistema.
+            "var _an=function(el,q,o){try{return el&&el.animate?el.animate(q,o):null;}catch(_){return null;}};" +
+            // Entrada: desliza da borda, passa um pouco do ponto e assenta; o ícone dá duas voltas.
+            "_an(_badge,[{transform:'translateX(-140%)',opacity:0},{transform:'translateX(14px)',opacity:1,offset:.65}," +
+            "{transform:'translateX(-4px)',offset:.85},{transform:'none',opacity:1}],{duration:1000,delay:600,easing:'ease-out',fill:'backwards'});" +
+            "_an(_badge.querySelector('svg'),[{transform:'rotate(0deg)'},{transform:'rotate(720deg)'}],{duration:1500,delay:900,easing:'ease-in-out'});" +
+            // Saída: o texto some, o selo encolhe até virar bolinha, vai para o canto e passa a pulsar.
+            "setTimeout(function(){try{var r=_badge.getBoundingClientRect(),e=_badge.style.left||'14px';" +
+            "var de={left:e,bottom:'16px',maxWidth:r.width+'px',height:'24px',padding:'4px 12px',color:'#fff',backgroundColor:'#15803d'};" +
+            "_badge.style.left='';_badge.classList.add('ponto');" +
+            "_an(_badge,[de,{left:e,bottom:'16px',maxWidth:'24px',height:'24px',padding:'4px 0px',color:'transparent',offset:.55}," +
+            "{left:'5px',bottom:'5px',maxWidth:'10px',height:'10px',padding:'0px',color:'transparent',backgroundColor:'#22c55e'}]," +
+            "{duration:1200,easing:'ease-in-out'});" +
+            "_an(_badge,[{boxShadow:'0 0 0 0 rgba(34,197,94,.6)'},{boxShadow:'0 0 0 5px rgba(34,197,94,0)',offset:.7}," +
+            "{boxShadow:'0 0 0 0 rgba(34,197,94,0)'}],{duration:2400,delay:1200,iterations:Infinity});}catch(_){}},4000);" +
             "}catch(_){}" +
             // Estado interno — _loadTs marca quando esta página foi carregada
             // RELÓGIO (v2.24.2): changeTs vem do relógio do SERVIDOR; comparar com o
@@ -2752,10 +2766,10 @@ var gerarEmBackground=function(inicio,fim,chave,_pollTriggered){
             "if(c.seq&&c.seq<=_ultimaCorrecaoSeq)return;" + // já exibida nesta aba — pula
             "if(c.seq&&c.seq>_ultimaCorrecaoSeq)_ultimaCorrecaoSeq=c.seq;" +
             "try{" +
-            "var _tw=document.getElementById('__srv_tw')||" +
-            "(function(){var e=document.createElement('div');e.id='__srv_tw';" +
-            "e.style.cssText='position:fixed;bottom:20px;right:20px;z-index:2147483647;" +
-            "display:flex;flex-direction:column-reverse;gap:8px;pointer-events:none;max-width:320px';" +
+            "var _tw=document.querySelector('.__nc_toast_box')||document.getElementById('__srv_tw')||" +
+            "(function(){var e=document.createElement('div');e.id='__srv_tw';e.className='__nc_toast_box';" +
+            "e.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);width:max-content;z-index:2147483647;" +
+            "display:flex;flex-direction:column;gap:8px;pointer-events:none;max-width:min(440px,calc(100vw - 24px))';" +
             "document.body.appendChild(e);return e;})();" +
             "var _t=document.createElement('div');" +
             "_t.style.cssText='background:#0f172a;border:1px solid '+(c.cor||'rgba(14,165,233,.4)')" +

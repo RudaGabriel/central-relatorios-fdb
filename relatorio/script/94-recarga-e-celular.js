@@ -1,6 +1,6 @@
 /* relatorio/script/94-recarga-e-celular.js — Central de Relatórios FDB · script do relatório clássico: recarga sem piscar e uma linha só no celular.
-   @version 1.1.0
-     1.1.0 - 2026-12-24 - Botões do topo ficam só com o ícone quando não cabem em uma linha.
+   @version 1.2.0
+     1.2.0 - 2026-12-24 - Botões perdem o texto em dois passos.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── RECARREGAMENTO SEM PISCAR (v3.19.0) ─────────────────────────────────────
@@ -164,8 +164,9 @@ if (typeof window.__nc_iniciarResize === "function") {
 })();
 
 // ── BOTÕES DO TOPO SEM DESCER DE LINHA ──────────────────────────────────────
-// Acima de 680 px, quando a busca, os tipos e os botões não cabem em uma linha, os botões
-// ficam só com o ícone (e o contador); o balão de cada um diz o que ele faz.
+// Acima de 680 px, quando a busca, os tipos e os botões não cabem em uma linha, primeiro
+// Ajuda, Descontos e Auto-teste ficam só com o ícone (e o contador); se ainda não couber,
+// os demais botões também. O balão de cada um diz o que ele faz.
 (() => {
     try {
         const topo = document.querySelector(".top"), fila = topo && topo.querySelector(".right");
@@ -175,8 +176,10 @@ if (typeof window.__nc_iniciarResize === "function") {
             return meios.length > 1 && Math.max(...meios) - Math.min(...meios) > 20;
         };
         const ajustar = () => {
-            topo.classList.remove("compacto");
-            if (window.innerWidth > 680 && quebrou()) topo.classList.add("compacto");
+            topo.classList.remove("compacto1", "compacto");
+            if (window.innerWidth <= 680 || !quebrou()) return;
+            topo.classList.add("compacto1");
+            if (quebrou()) topo.classList.add("compacto");
         };
         let pendente = 0;
         const agendar = () => { if (!pendente) pendente = requestAnimationFrame(() => { pendente = 0; ajustar(); }); };

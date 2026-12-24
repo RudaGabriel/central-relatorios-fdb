@@ -183,8 +183,9 @@ if (typeof window.__nc_iniciarResize === "function") {
         });
         let pendente = 0;
         const agendar = () => { if (!pendente) pendente = requestAnimationFrame(() => { pendente = 0; ajustar(); }); };
-        // Auto-teste, Descontos e os contadores aparecem depois: a fileira é observada.
-        new MutationObserver(agendar).observe(fila, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["style"] });
+        // Auto-teste, Descontos e os contadores aparecem depois: a fileira é observada e ajustada antes do desenho da tela
+        // (o ajuste só muda classes do topo, fora da fileira, e por isso não se chama novamente).
+        new MutationObserver(ajustar).observe(fila, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["style"] });
         window.addEventListener("resize", agendar, { passive: true });
         try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(agendar).catch(() => {}); } catch (_) {}
         ajustar(); setTimeout(ajustar, 600);

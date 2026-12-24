@@ -50,7 +50,7 @@ Servidor.
 
 ### 2.45.4 — 2026-12-24
 
-- O selo **auto** / **ao vivo** ganha a forma de um canhoto de cupom no pé da barra lateral, na cor do tema, com o horário da última leitura do banco; fica vermelho quando o servidor não responde.
+- O selo **auto** / **ao vivo** fica mais baixo, junto à borda inferior, sem atrapalhar os nomes dos vendedores.
 
 ### 2.45.3 — 2026-12-24
 
@@ -1847,7 +1847,7 @@ Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cad
 ### 1.20.0 — 2026-12-24
 
 - **Botões do topo sem descer de linha** (`estilo.css` 1.11.0, `94-recarga-e-celular.js` 1.1.0): quando não couberem, ficam só com o ícone e o contador; o balão de cada um explica a função.
-- **Selo em forma de canhoto de cupom** no fim da barra lateral, nas cores do tema.
+- **Selo de atualização mais baixo**, junto à borda inferior.
 
 ### 1.19.0 — 2026-12-24
 

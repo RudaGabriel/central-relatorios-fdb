@@ -11,7 +11,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.45.4 - 2026-12-24 - Selo de atualização automática em forma de canhoto de cupom, com o horário da leitura.
+ *   2.45.4 - 2026-12-24 - Selo de atualização automática mais baixo, sem atrapalhar os nomes.
  */
 
 
@@ -2576,22 +2576,24 @@ var gerarEmBackground=function(inicio,fim,chave,_pollTriggered){
             "try{var _badge=document.createElement('div');" +
             "_badge.id='__srv_badge';_badge.setAttribute('aria-hidden','true');" +
             "_badge.setAttribute('data-tip','Auto-atualização ativa — detecta vendas em ~200ms');" +
-            // Canhoto: estado ("auto" recarrega a página; "ao vivo" troca os dados no lugar) e o
-            // horário da última leitura do banco, tirado do "Gerado em" do topo.
-            "_badge.innerHTML='<div class=\\\"seloTopo\\\"><span class=\\\"seloPonto\\\"></span><span class=\\\"seloModo\\\"></span></div><div class=\\\"seloHora\\\"></div>';" +
-            "var _seloModo=function(lig){_badge.querySelector('.seloModo').textContent=lig?'auto':'ao vivo';};" +
-            "_seloModo(!(typeof window.__recargaAutoDesligada==='function'&&window.__recargaAutoDesligada()));" +
-            "var _seloHora=function(){var g=document.querySelector('.badges .badgeHora'),m=g&&/(\\d\\d:\\d\\d)\\s*$/.exec(g.textContent);" +
-            "_badge.querySelector('.seloHora').textContent=m?'Leitura '+m[1]:'';};" +
-            "_seloHora();var _gb=document.querySelector('.top .badges');" +
-            "if(_gb)new MutationObserver(_seloHora).observe(_gb,{childList:true,characterData:true,subtree:true});" +
-            // Lugar do selo: canhoto no fim da barra lateral (aparência em estilo.css). Sem a
-            // barra (tablet em pé), fica fixa no canto inferior esquerdo. Forte ao aparecer e,
-            // após 3 s, semitransparente.
-            "var _poeSelo=function(){var sb=document.querySelector('.sidebar'),na=!!(sb&&sb.offsetParent),pai=na?sb:document.body;" +
-            "_badge.classList.toggle('fixo',!na);if(_badge.parentNode!==pai)pai.appendChild(_badge);};" +
+            // Selo forte ao aparecer; depois de 3 s fica semitransparente para não disputar a atenção.
+            "_badge.style.cssText='z-index:2;background:#15803d;border:1px solid #4ade80;border-radius:999px;" +
+            "padding:4px 12px;font-size:12px;font-weight:700;line-height:1.2;color:#fff;font-family:monospace;" +
+            "white-space:nowrap;transition:opacity .8s;opacity:1';" +
+            "window.__icoRecarga='<svg width=\\\"10\\\" height=\\\"10\\\" viewBox=\\\"0 0 24 24\\\" fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"2.6\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\" aria-hidden=\\\"true\\\" style=\\\"vertical-align:-1px;margin-right:4px\\\"><path d=\\\"M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8\\\"/><path d=\\\"M21 3v5h-5\\\"/></svg>';" +
+            "_badge.innerHTML=window.__icoRecarga+((typeof window.__recargaAutoDesligada==='function'&&window.__recargaAutoDesligada())?'ao vivo':'auto');" +
+            // Lugar do selo: embaixo da barra lateral (sem ficar solto sobre a tela). Sem a
+            // barra (celular e tablet em pé), fica fixo no canto inferior esquerdo.
+            "var _poeSelo=function(){var sb=document.querySelector('.sidebar');" +
+            "if(sb&&sb.offsetParent){_badge.classList.remove('fixo');_badge.style.position='static';_badge.style.alignSelf='flex-start';" +
+            "_badge.style.flex='none';_badge.style.marginTop='auto';_badge.style.left=_badge.style.bottom='';" +
+            // Desce para perto da borda: fica a 4 px do fim da barra, qualquer que seja o recuo dela.
+            "_badge.style.marginBottom=(4-(parseFloat(getComputedStyle(sb).paddingBottom)||0))+'px';" +
+            "if(_badge.parentNode!==sb)sb.appendChild(_badge);}" +
+            "else{_badge.classList.add('fixo');_badge.style.position='fixed';_badge.style.left='8px';_badge.style.bottom='4px';" +
+            "_badge.style.marginTop=_badge.style.marginBottom='0';if(_badge.parentNode!==document.body)document.body.appendChild(_badge);}};" +
             "_poeSelo();window.addEventListener('resize',_poeSelo);" +
-            "setTimeout(function(){_badge.classList.add('fraco');},3000);" +
+            "setTimeout(function(){_badge.style.opacity='0.45';},3000);" +
             "}catch(_){}" +
             // Estado interno — _loadTs marca quando esta página foi carregada
             // RELÓGIO (v2.24.2): changeTs vem do relógio do SERVIDOR; comparar com o
@@ -2663,7 +2665,7 @@ var gerarEmBackground=function(inicio,fim,chave,_pollTriggered){
             "try{if(typeof window.__antesRecarga==='function')window.__antesRecarga(forcar?{}:{limpar:true});}catch(_){}" +
             "window.location.replace(window.location.href);};" +
             // Chamada pelo menu ao trocar a opção: ligou com venda pendente → atualiza já.
-            "window.__srvRecargaMudou=function(lig){try{var bd=document.querySelector('#__srv_badge .seloModo');if(bd)bd.textContent=lig?'auto':'ao vivo';}catch(_){}" +
+            "window.__srvRecargaMudou=function(lig){try{var bd=document.getElementById('__srv_badge');if(bd)bd.innerHTML=(window.__icoRecarga||'')+(lig?'auto':'ao vivo');}catch(_){}" +
             "if(lig&&_recPend)_recarregar(true);};" +
             // SSE (primário)
             "var _es=null,_connTry=0;" +

@@ -427,8 +427,6 @@ Verificado num Firebird 3 em uso: milhares de transações observadas em `MON$TR
 
 > Quando a largura da tela não comporta a busca e os botões em uma linha, os botões do relatório clássico ficam só com o ícone; passe o ponteiro sobre cada um para ver o que ele faz.
 
-> No pé da barra lateral, um canhoto de cupom mostra se a atualização automática está ativa (**auto** ou **ao vivo**) e o horário da última leitura do banco; ele fica vermelho quando o servidor não responde.
-
 <a id="horario"></a>
 <details>
 <summary><b>Correção automática de horário (só na tela)</b></summary>

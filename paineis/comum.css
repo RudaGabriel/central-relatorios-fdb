@@ -1,6 +1,6 @@
 /* paineis/comum.css — Central de Relatórios FDB · comum aos painéis: controle de desempenho, avisos e modo Leve.
-   @version 1.1.0
-     1.1.0 - 2026-11-13 - Sem os estilos antigos dos avisos (agora no padrão do relatório clássico, em base.css).
+   @version 1.1.1
+     1.1.1 - 2026-12-24 - Regra para medir o layout sem transições.
    Histórico completo das versões: CHANGELOG.md no repositório. */
 /* A página nunca rola para o lado (nem durante as animações); os cabeçalhos fixos continuam funcionando. */
 html{overflow-x:hidden}
@@ -14,6 +14,7 @@ html{overflow-x:hidden}
 #mais{text-align:center;opacity:.7;font-size:13px;padding:18px 10px}
 #ov .det{max-height:calc(100vh - 40px);overflow:auto}
 /* MODO LEVE: sem desfoque, sem animações contínuas, transições curtas. */
+.medindo.medindo,.medindo.medindo *,.medindo.medindo *:before,.medindo.medindo *:after{transition:none!important}
 html[data-perf="leve"] *,html[data-perf="leve"] *:before,html[data-perf="leve"] *:after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation-duration:.001ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.08s!important;text-shadow:none!important;filter:none!important}
 html[data-perf="leve"] .so-completo{display:none!important}
 @media (max-width:700px){[data-perf-ctl] .perfRot{display:none}[data-perf-ctl] button{padding:6px 9px}}

@@ -1,6 +1,6 @@
 /* relatorio/script/75-botoes-e-interface.js — Central de Relatórios FDB · script do relatório clássico: editor de proibidos, cabeçalho, busca e botões das ações.
-   @version 1.0.2
-     1.0.2 - 2026-12-23 - Exemplo curto no campo de busca.
+   @version 1.0.3
+     1.0.3 - 2026-12-24 - Medição do layout sem transições (os botões do topo deixam de piscar).
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── Botões do mesmo tamanho (v3.28.0) ─────────────────────────────────────
@@ -12,7 +12,7 @@
     var SEL = ".mBtns";
     var obs = null, pend = false;
     var ajustar = function () {
-        document.querySelectorAll(SEL).forEach(function (g) {
+        document.querySelectorAll(SEL).forEach(function (g) { medirSemTransicao([g], function () {
             var bs = Array.prototype.filter.call(g.children, function (b) { return b.classList && b.classList.contains("btn"); });
             bs.forEach(function (b) { b.style.minWidth = ""; });
             var vis = bs.filter(function (b) { return b.offsetParent !== null && b.offsetWidth > 0; });
@@ -22,7 +22,7 @@
             var limite = g.clientWidth || maior;
             var w = Math.min(Math.ceil(maior), limite);
             vis.forEach(function (b) { b.style.minWidth = w + "px"; });
-        });
+        }); });
     };
     var ligar = function () {
         if (!obs) return;

@@ -1,6 +1,6 @@
 /* paineis/painel.js — Central de Relatórios FDB · conteúdo comum dos painéis de tela única.
- * @version 1.16.0
- *   1.16.0 - 2026-12-23 - Selo de desconto ínfimo (<0,1%) e ranking de vendedores conforme o filtro.
+ * @version 1.16.1
+ *   1.16.1 - 2026-12-24 - Ajuste dos valores grandes medido sem transições.
  * Histórico completo das versões: CHANGELOG.md no repositório.
  * Usa o motor (ENG) para os dados reais e o ao vivo. Cada tema só posiciona e estiliza os blocos
  * (ids): #kpis, #tipos, #pagtos, #caixas, #horas, #produtos, #conv, #vends, #cab, #feed, #rod,
@@ -607,6 +607,9 @@
   // Valores grandes (v1.12.0): o total da lista e os totais dos produtos reservam a largura do maior valor, e os indicadores reduzem a fonte
   // até o valor caber (antes eram cortados, com reticências, a partir de R$ 100 mil; um período de um mês passa disso com facilidade).
   function ajustarNumeros(){
+    // Sem transições durante a medição (modo leve), para que o tamanho lido seja o final.
+    const medidos = document.querySelectorAll("#feed .c-total, #produtos .pd-t, #kpis .kp b");
+    medidos.forEach(e => e.classList.add("medindo"));
     try {
       const raiz = document.documentElement.style, maior = sel => {
         let m = 0, corta = false;
@@ -622,6 +625,10 @@
         while (b.scrollWidth > b.clientWidth + 1 && tam > 12 && n++ < 12) { tam -= 1; b.style.fontSize = tam + "px"; }
       });
     } catch (e) { /* ajuste só de aparência: nunca atrapalha o painel */ }
+    finally {
+      void document.documentElement.offsetHeight;
+      medidos.forEach(e => e.classList.remove("medindo"));
+    }
   }
   let ajusteQuadro = 0;
   const agendarAjuste = () => { if (ajusteQuadro) return; ajusteQuadro = requestAnimationFrame(() => { ajusteQuadro = 0; ajustarNumeros(); }); };

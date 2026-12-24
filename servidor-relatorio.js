@@ -5,13 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.45.2
+ * @version 2.45.3
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.45.2 - 2026-12-23 - Selo de atualização automática no título da tabela, sem cobrir as vendas.
+ *   2.45.3 - 2026-12-24 - Selo de atualização automática de volta ao canto inferior esquerdo.
  */
 
 
@@ -19,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.45.2";
+const SERVER_VERSION = "2.45.3";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -2576,17 +2576,22 @@ var gerarEmBackground=function(inicio,fim,chave,_pollTriggered){
             "try{var _badge=document.createElement('div');" +
             "_badge.id='__srv_badge';_badge.setAttribute('aria-hidden','true');" +
             "_badge.setAttribute('data-tip','Auto-atualização ativa — detecta vendas em ~200ms');" +
-            "_badge.style.cssText='position:fixed;bottom:8px;left:8px;z-index:2147483646;" +
-            "background:rgba(4,48,22,.92);border:1px solid rgba(74,222,128,.55);border-radius:6px;" +
-            "padding:3px 8px;font-size:12px;color:#86efac;font-family:monospace;" +
-            "pointer-events:none;transition:opacity .5s;opacity:1';" +
+            // Selo forte ao aparecer; depois de 3 s fica semitransparente para não disputar a atenção.
+            "_badge.style.cssText='z-index:2;background:#15803d;border:1px solid #4ade80;border-radius:999px;" +
+            "padding:4px 12px;font-size:12px;font-weight:700;line-height:1.2;color:#fff;font-family:monospace;" +
+            "white-space:nowrap;transition:opacity .8s;opacity:1';" +
             "window.__icoRecarga='<svg width=\\\"10\\\" height=\\\"10\\\" viewBox=\\\"0 0 24 24\\\" fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"2.6\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\" aria-hidden=\\\"true\\\" style=\\\"vertical-align:-1px;margin-right:4px\\\"><path d=\\\"M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8\\\"/><path d=\\\"M21 3v5h-5\\\"/></svg>';" +
             "_badge.innerHTML=window.__icoRecarga+((typeof window.__recargaAutoDesligada==='function'&&window.__recargaAutoDesligada())?'ao vivo':'auto');" +
-            // No computador e no tablet o selo fica no canto do título da tabela, sem cobrir linhas.
-            "var _bx=document.querySelector('.tableTop');" +
-            "if(_bx&&_bx.offsetParent&&innerWidth>680){_badge.style.cssText+=';position:absolute;top:14px;right:14px;left:auto;bottom:auto;z-index:2';_bx.appendChild(_badge);}" +
-            "else{document.body.appendChild(_badge);" +
-            "setTimeout(function(){_badge.style.opacity='0.18';},3000);}" +
+            // Lugar do selo: embaixo da barra lateral (sem ficar solto sobre a tela). Sem a
+            // barra (celular e tablet em pé), fica fixo no canto inferior esquerdo.
+            "var _poeSelo=function(){var sb=document.querySelector('.sidebar');" +
+            "if(sb&&sb.offsetParent){_badge.style.position='static';_badge.style.alignSelf='flex-start';" +
+            "_badge.style.flex='none';_badge.style.marginTop='auto';_badge.style.left=_badge.style.bottom='';" +
+            "if(_badge.parentNode!==sb)sb.appendChild(_badge);}" +
+            "else{_badge.style.position='fixed';_badge.style.left='8px';_badge.style.bottom='8px';" +
+            "_badge.style.marginTop='0';if(_badge.parentNode!==document.body)document.body.appendChild(_badge);}};" +
+            "_poeSelo();window.addEventListener('resize',_poeSelo);" +
+            "setTimeout(function(){_badge.style.opacity='0.45';},3000);" +
             "}catch(_){}" +
             // Estado interno — _loadTs marca quando esta página foi carregada
             // RELÓGIO (v2.24.2): changeTs vem do relógio do SERVIDOR; comparar com o

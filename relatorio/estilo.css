@@ -1,6 +1,6 @@
 /* relatorio/estilo.css — Central de Relatórios FDB · estilo (CSS) do relatório clássico, lido pelo gerar-relatorio-html.js.
-   @version 1.9.0
-     1.9.0 - 2026-12-24 - Itens da venda como eram antes (empilhados) e botões do topo alinhados à direita.
+   @version 1.10.0
+     1.10.0 - 2026-12-24 - Botões do topo de volta à linha da busca.
    Histórico completo das versões: CHANGELOG.md no repositório. Este cabeçalho não vai para a página. */
 
 :root {
@@ -1256,7 +1256,6 @@ thead th { white-space: normal; overflow: visible; text-overflow: clip; line-hei
   .top .right .radioBusca .radio { flex: 0 0 auto; padding-inline: 12px; }
   .top .right .btnLabel { padding: 7px 10px; }
   .tableTop { padding: 10px 14px; position: relative; }
-  .tableTitle { padding-right: 80px; }
   .tableWrap tbody td, .tableWrap thead th { padding-inline: 6px; }
   .tableWrap td:last-child { width: 40%; }
   .tableTitle { font-size: 17px; }
@@ -1274,12 +1273,5 @@ html[data-theme="executivo"] .radioBusca .radio:has(input:checked) span { color:
 html[data-theme="light"] .tdItemDesc, html[data-theme="light"] tbody tr:hover .tdItemDesc, html[data-theme="light"] .tdItemAlerta { color: #991b1b; }
 /* Nome do vendedor na lateral em até duas linhas. */
 .item .nome, .sbResumo .rv .n { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
-/* Telas de 1101 a 1500 px: busca e tipos em uma linha, botões na outra, sem botão isolado. */
-@media (min-width: 1101px) and (max-width: 1500px) {
-  .top .right { gap: 7px; row-gap: 8px; }
-  .top .right .inputWrap { flex: 1 1 calc(100% - 340px); }
-  .top .right .radioBusca { flex: 0 0 auto; }
-  .top .right .btnLabel { padding: 8px 10px; }
-}
-/* No computador, a fileira de botões fica alinhada à direita (a linha da busca ocupa a largura toda). */
+/* No computador, os botões ficam na linha da busca; os que não couberem descem alinhados à direita. */
 @media (min-width: 1101px) { .top .right { justify-content: flex-end; } }

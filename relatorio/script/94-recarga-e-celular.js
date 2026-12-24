@@ -1,6 +1,6 @@
 /* relatorio/script/94-recarga-e-celular.js — Central de Relatórios FDB · script do relatório clássico: recarga sem piscar e uma linha só no celular.
-   @version 1.0.0
-     1.0.0 - 2026-12-10 - Trecho tirado do script único (divisão do gerador, fase 2, parte 2); o conteúdo é o mesmo de antes.
+   @version 1.1.0
+     1.1.0 - 2026-12-24 - Botões do topo ficam só com o ícone quando não cabem em uma linha.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── RECARREGAMENTO SEM PISCAR (v3.19.0) ─────────────────────────────────────
@@ -160,5 +160,30 @@ if (typeof window.__nc_iniciarResize === "function") {
         try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(tudo).catch(() => {}); } catch (_) {}
         window.__linhaUnica = tudo;
         tudo(); setTimeout(tudo, 600);
+    } catch (_) {}
+})();
+
+// ── BOTÕES DO TOPO SEM DESCER DE LINHA ──────────────────────────────────────
+// Acima de 680 px, quando a busca, os tipos e os botões não cabem em uma linha, os botões
+// ficam só com o ícone (e o contador); o balão de cada um diz o que ele faz.
+(() => {
+    try {
+        const topo = document.querySelector(".top"), fila = topo && topo.querySelector(".right");
+        if (!fila) return;
+        const quebrou = () => {
+            const meios = [...fila.children].filter(e => e.offsetParent).map(e => e.offsetTop + e.offsetHeight / 2);
+            return meios.length > 1 && Math.max(...meios) - Math.min(...meios) > 20;
+        };
+        const ajustar = () => {
+            topo.classList.remove("compacto");
+            if (window.innerWidth > 680 && quebrou()) topo.classList.add("compacto");
+        };
+        let pendente = 0;
+        const agendar = () => { if (!pendente) pendente = requestAnimationFrame(() => { pendente = 0; ajustar(); }); };
+        // Auto-teste, Descontos e os contadores aparecem depois: a fileira é observada.
+        new MutationObserver(agendar).observe(fila, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["style"] });
+        window.addEventListener("resize", agendar, { passive: true });
+        try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(agendar).catch(() => {}); } catch (_) {}
+        ajustar(); setTimeout(ajustar, 600);
     } catch (_) {}
 })();

@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img alt="servidor: v2.45.3" src="https://img.shields.io/badge/servidor-v2.45.3-2563EB?style=flat">
+  <img alt="servidor: v2.45.4" src="https://img.shields.io/badge/servidor-v2.45.4-2563EB?style=flat">
   <img alt="gerador: v3.51.0" src="https://img.shields.io/badge/gerador-v3.51.0-2563EB?style=flat">
   <img alt="bandeja: v1.9.3" src="https://img.shields.io/badge/bandeja-v1.9.3-2563EB?style=flat">
   <img alt="testes: 104 passando" src="https://img.shields.io/badge/testes-104%20passando-22C55E?style=flat">
@@ -425,6 +425,10 @@ Verificado num Firebird 3 em uso: milhares de transações observadas em `MON$TR
 
 </details>
 
+> Quando a largura da tela não comporta a busca e os botões em uma linha, os botões do relatório clássico ficam só com o ícone; passe o ponteiro sobre cada um para ver o que ele faz.
+
+> Ao abrir o relatório de hoje, o selo **auto** (ou **ao vivo**) aparece no canto inferior esquerdo e depois se recolhe em uma bolinha verde, sinal de que a atualização automática está ativa.
+
 <a id="horario"></a>
 <details>
 <summary><b>Correção automática de horário (só na tela)</b></summary>
@@ -522,7 +526,7 @@ Tudo vai para o **`relatorio.log`**, na pasta do sistema, no formato `[DD-MM-AAA
 | `[DEBUG]` · `[SISTEMA]` | Detalhes (com `"logDebug": true`) · demais mensagens |
 
 ```
-[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.45.3 | Gerador v3.51.0
+[07-10-2026] [08:00:01] [SERVIDOR] === Servidor iniciado 07/10/2026 === Servidor v2.45.4 | Gerador v3.51.0
 [07-10-2026] [08:00:06] [BANCO] Índices: NFCE.DATA, PAGAMENT.DATA — ok (consultas rápidas).
 [07-10-2026] [12:43:31] [VENDAS] FastPoll: Gerencial: vendas 30 → 31 (↑ +1) ... → regerando.
 ```

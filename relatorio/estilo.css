@@ -1,6 +1,6 @@
 /* relatorio/estilo.css — Central de Relatórios FDB · estilo (CSS) do relatório clássico, lido pelo gerar-relatorio-html.js.
    @version 1.11.0
-     1.11.0 - 2026-12-24 - Botões só com ícone quando não cabem na linha; espaço para o selo fixo.
+     1.11.0 - 2026-12-24 - Botões só com ícone quando não cabem na linha; selo de atualização que se recolhe em uma bolinha.
    Histórico completo das versões: CHANGELOG.md no repositório. Este cabeçalho não vai para a página. */
 
 :root {
@@ -1282,5 +1282,9 @@ html[data-theme="light"] .tdItemDesc, html[data-theme="light"] tbody tr:hover .t
 .top.compacto .right .btnLabel > span { font-size: 12px; margin-left: 4px; }
 .top.compacto .right .btnLabel .tmChev { display: none; }
 
-/* Sem barra lateral, o selo fica fixo no canto e a tabela termina acima dele. */
-@media (min-width: 681px) { body:has(#__srv_badge.fixo) .content { padding-bottom: 36px; } }
+/* Selo da atualização automática: entra no canto inferior esquerdo e depois se recolhe em uma
+   bolinha verde. A regra do celular (display: none) continua valendo. */
+#__srv_badge { position: fixed; left: 14px; bottom: 16px; z-index: 5; box-sizing: border-box; height: 24px; max-width: 140px; padding: 4px 12px; overflow: hidden; white-space: nowrap; background: #15803d; border: 1px solid #4ade80; border-radius: 999px; color: #fff; font: 700 12px/14px monospace; animation: seloEntra .5s var(--easing); transition: left .6s var(--easing), bottom .6s var(--easing), max-width .6s var(--easing), height .6s var(--easing), padding .6s var(--easing), color .2s, background-color .6s; }
+#__srv_badge.ponto { left: 3px; bottom: 3px; max-width: 10px; height: 10px; padding: 0; color: transparent; background: #22c55e; }
+@keyframes seloEntra { from { opacity: 0; transform: translateX(-24px); } }
+@media (prefers-reduced-motion: reduce) { #__srv_badge { animation: none; transition: none; } }

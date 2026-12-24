@@ -50,7 +50,7 @@ Servidor.
 
 ### 2.45.4 — 2026-12-24
 
-- O selo **auto** / **ao vivo** fica mais baixo, junto à borda inferior, sem atrapalhar os nomes dos vendedores.
+- O selo **auto** / **ao vivo** aparece com animação no canto inferior esquerdo e, após 3 segundos, recolhe-se em uma bolinha verde, sem cobrir os textos.
 
 ### 2.45.3 — 2026-12-24
 
@@ -1847,7 +1847,7 @@ Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cad
 ### 1.20.0 — 2026-12-24
 
 - **Botões do topo sem descer de linha** (`estilo.css` 1.11.0, `94-recarga-e-celular.js` 1.1.0): quando não couberem, ficam só com o ícone e o contador; o balão de cada um explica a função.
-- **Selo de atualização mais baixo**, junto à borda inferior.
+- **Selo de atualização** que se recolhe em uma bolinha verde.
 
 ### 1.19.0 — 2026-12-24
 

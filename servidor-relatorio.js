@@ -11,7 +11,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.45.4 - 2026-12-24 - Selo de atualização automática mais baixo, sem atrapalhar os nomes.
+ *   2.45.4 - 2026-12-24 - Selo de atualização automática se recolhe em uma bolinha verde no canto inferior esquerdo.
  */
 
 
@@ -2576,24 +2576,14 @@ var gerarEmBackground=function(inicio,fim,chave,_pollTriggered){
             "try{var _badge=document.createElement('div');" +
             "_badge.id='__srv_badge';_badge.setAttribute('aria-hidden','true');" +
             "_badge.setAttribute('data-tip','Auto-atualização ativa — detecta vendas em ~200ms');" +
-            // Selo forte ao aparecer; depois de 3 s fica semitransparente para não disputar a atenção.
-            "_badge.style.cssText='z-index:2;background:#15803d;border:1px solid #4ade80;border-radius:999px;" +
-            "padding:4px 12px;font-size:12px;font-weight:700;line-height:1.2;color:#fff;font-family:monospace;" +
-            "white-space:nowrap;transition:opacity .8s;opacity:1';" +
             "window.__icoRecarga='<svg width=\\\"10\\\" height=\\\"10\\\" viewBox=\\\"0 0 24 24\\\" fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"2.6\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\" aria-hidden=\\\"true\\\" style=\\\"vertical-align:-1px;margin-right:4px\\\"><path d=\\\"M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8\\\"/><path d=\\\"M21 3v5h-5\\\"/></svg>';" +
             "_badge.innerHTML=window.__icoRecarga+((typeof window.__recargaAutoDesligada==='function'&&window.__recargaAutoDesligada())?'ao vivo':'auto');" +
-            // Lugar do selo: embaixo da barra lateral (sem ficar solto sobre a tela). Sem a
-            // barra (celular e tablet em pé), fica fixo no canto inferior esquerdo.
-            "var _poeSelo=function(){var sb=document.querySelector('.sidebar');" +
-            "if(sb&&sb.offsetParent){_badge.classList.remove('fixo');_badge.style.position='static';_badge.style.alignSelf='flex-start';" +
-            "_badge.style.flex='none';_badge.style.marginTop='auto';_badge.style.left=_badge.style.bottom='';" +
-            // Desce para perto da borda: fica a 4 px do fim da barra, qualquer que seja o recuo dela.
-            "_badge.style.marginBottom=(4-(parseFloat(getComputedStyle(sb).paddingBottom)||0))+'px';" +
-            "if(_badge.parentNode!==sb)sb.appendChild(_badge);}" +
-            "else{_badge.classList.add('fixo');_badge.style.position='fixed';_badge.style.left='8px';_badge.style.bottom='4px';" +
-            "_badge.style.marginTop=_badge.style.marginBottom='0';if(_badge.parentNode!==document.body)document.body.appendChild(_badge);}};" +
-            "_poeSelo();window.addEventListener('resize',_poeSelo);" +
-            "setTimeout(function(){_badge.style.opacity='0.45';},3000);" +
+            // O selo se apresenta no canto inferior esquerdo e, após 3 s, recolhe-se em uma bolinha
+            // verde, que não cobre textos (aparência e animações em estilo.css).
+            "var _sb=document.querySelector('.sidebar');" +
+            "if(_sb&&_sb.offsetParent)_badge.style.left=(parseFloat(getComputedStyle(_sb).paddingLeft)||14)+'px';" +
+            "document.body.appendChild(_badge);" +
+            "setTimeout(function(){_badge.style.left='';_badge.classList.add('ponto');},3000);" +
             "}catch(_){}" +
             // Estado interno — _loadTs marca quando esta página foi carregada
             // RELÓGIO (v2.24.2): changeTs vem do relógio do SERVIDOR; comparar com o

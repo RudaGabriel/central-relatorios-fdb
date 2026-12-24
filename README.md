@@ -427,6 +427,8 @@ Verificado num Firebird 3 em uso: milhares de transações observadas em `MON$TR
 
 > Quando a largura da tela não comporta a busca e os botões em uma linha, os botões do relatório clássico ficam só com o ícone; passe o ponteiro sobre cada um para ver o que ele faz.
 
+> Ao abrir o relatório de hoje, o selo **auto** (ou **ao vivo**) aparece no canto inferior esquerdo e depois se recolhe em uma bolinha verde, sinal de que a atualização automática está ativa.
+
 <a id="horario"></a>
 <details>
 <summary><b>Correção automática de horário (só na tela)</b></summary>

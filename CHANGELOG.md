@@ -7,7 +7,7 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.45.3 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.45.4 |
 | [`escolher-banco.js`](#escolher-bancojs) | 1.0.0 |
 | [`atualizador.js`](#atualizadorjs) | 1.0.0 |
 | [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.51.0 |
@@ -25,9 +25,9 @@ Versões em uso hoje:
 | [`gerar_relatorio_por_data.bat`](#gerar_relatorio_por_databat) | 1.5.1 |
 | [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.1 |
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
-| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.10.0 |
+| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.11.0 |
 | [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.1.2 |
-| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (24 arquivos; `20-descontos-analise.js` em 1.4.3, `55-renderizacao.js` em 1.2.2, `60-paineis-e-hud.js` em 1.1.0, `90-qr-code.js` em 1.1.0, `45-busca-filtros.js` em 1.2.0, `70-ajuda-e-importacao.js` em 1.1.1, `92-configuracoes.js` em 1.4.1, `10-opcoes-da-tela.js` em 1.0.1, `50-copia.js` em 1.0.1, `80-atualizar-sem-recarregar.js` em 1.0.1, `85-atalhos.js` em 1.0.1, `30-duplicatas.js` em 1.0.1, `40-preferencias.js` em 1.0.1, `65-recarregar-mudancas.js` em 1.0.1, `75-botoes-e-interface.js` em 1.0.2, os demais em 1.0.0) | 1.0.0 |
+| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (24 arquivos; `20-descontos-analise.js` em 1.4.3, `55-renderizacao.js` em 1.2.2, `60-paineis-e-hud.js` em 1.1.0, `90-qr-code.js` em 1.1.0, `45-busca-filtros.js` em 1.2.0, `70-ajuda-e-importacao.js` em 1.1.1, `92-configuracoes.js` em 1.4.1, `94-recarga-e-celular.js` em 1.1.0, `10-opcoes-da-tela.js` em 1.0.1, `50-copia.js` em 1.0.1, `80-atualizar-sem-recarregar.js` em 1.0.1, `85-atalhos.js` em 1.0.1, `30-duplicatas.js` em 1.0.1, `40-preferencias.js` em 1.0.1, `65-recarregar-mudancas.js` em 1.0.1, `75-botoes-e-interface.js` em 1.0.2, os demais em 1.0.0) | 1.0.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.0 |
 | [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.16.0 |
@@ -47,6 +47,10 @@ Versões em uso hoje:
 ## `servidor-relatorio.js`
 
 Servidor.
+
+### 2.45.4 — 2026-12-24
+
+- O selo **auto** / **ao vivo** ganha a forma de etiqueta, presa à borda de baixo da barra lateral, sem cobrir os nomes dos vendedores.
 
 ### 2.45.3 — 2026-12-24
 
@@ -1839,6 +1843,11 @@ Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cad
 - `estilo.css`: todo o CSS do relatório (temas, tabelas, janelas, impressão e celular).
 - `pagina.html`: o HTML fixo (cabeçalho, barras, tabelas e janelas), com marcadores `{{NOME}}` que o gerador preenche.
 - `script/`: o script do navegador, em módulos por assunto `NN-nome.js` (juntados em ordem de nome), com marcadores `__GERADOR_NOME__`.
+
+### 1.20.0 — 2026-12-24
+
+- **Botões do topo sem descer de linha** (`estilo.css` 1.11.0, `94-recarga-e-celular.js` 1.1.0): quando não couberem, ficam só com o ícone e o contador; o balão de cada um explica a função.
+- **Selo em forma de etiqueta** no fim da barra lateral.
 
 ### 1.19.0 — 2026-12-24
 

@@ -1,6 +1,6 @@
 /* relatorio/estilo.css — Central de Relatórios FDB · estilo (CSS) do relatório clássico, lido pelo gerar-relatorio-html.js.
    @version 1.11.0
-     1.11.0 - 2026-12-24 - Botões só com ícone quando não cabem na linha; selo de atualização em forma de etiqueta.
+     1.11.0 - 2026-12-24 - Botões só com ícone quando não cabem na linha; selo de atualização em forma de canhoto de cupom.
    Histórico completo das versões: CHANGELOG.md no repositório. Este cabeçalho não vai para a página. */
 
 :root {
@@ -930,7 +930,7 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
   .top { padding: 10px 20px; gap: 10px; }
   .main { grid-template-columns: 236px minmax(0, 1fr); }
   .sidebar { padding: 16px 14px; }
-  #__srv_badge { margin-bottom: -16px; }
+  #__srv_badge { margin-bottom: -16px; padding-bottom: 8px; }
   .content { padding: 12px; }
   .tableTop { padding: 10px 16px; gap: 2px; }
   .tableTitle { font-size: 17px; }
@@ -1283,11 +1283,21 @@ html[data-theme="light"] .tdItemDesc, html[data-theme="light"] tbody tr:hover .t
 .top.compacto .right .btnLabel > span { font-size: 12px; margin-left: 4px; }
 .top.compacto .right .btnLabel .tmChev { display: none; }
 
-/* Selo da atualização automática, em forma de etiqueta presa à borda de baixo. */
-#__srv_badge { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 3px; box-sizing: border-box; width: 52px; padding: 16px 4px 9px; flex: none; align-self: flex-start; margin: auto 0 -24px 0; color: #fff; font: 800 12px/1.15 'JetBrains Mono', Consolas, monospace; text-align: center; text-transform: uppercase; transition: opacity .8s; }
-#__srv_badge::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, #0f8f82, #0b6b62); clip-path: polygon(0 0, 50% 11px, 100% 0, 100% 100%, 0 100%); }
-#__srv_badge::after { content: ""; position: absolute; left: -9px; bottom: 0; width: 9px; height: 13px; background: #084c46; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
-#__srv_badge.fraco { opacity: .5; }
-#__srv_badge.fixo { position: fixed; left: 12px; bottom: 0; margin: 0; }
-/* Sem barra lateral, a tabela termina acima da etiqueta, que não cobre os nomes. */
-@media (min-width: 681px) { body:has(#__srv_badge.fixo) .content { padding-bottom: 56px; } }
+/* Selo da atualização automática: um canhoto de cupom (borda serrilhada) que sai do pé da barra
+   lateral, na cor de destaque do tema, com o horário da última leitura do banco. */
+#__srv_badge { --dente: 6px; position: relative; flex: none; align-self: stretch; margin: auto 0 -24px 0; box-sizing: border-box; padding: 13px 12px 10px; background: var(--accent); color: var(--on-accent); font-family: 'JetBrains Mono', Consolas, monospace; line-height: 1.3; transition: background-color .8s, color .8s; -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) top / calc(var(--dente) * 2) var(--dente) repeat-x, linear-gradient(#000 0 0) bottom / 100% calc(100% - var(--dente)) no-repeat; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) top / calc(var(--dente) * 2) var(--dente) repeat-x, linear-gradient(#000 0 0) bottom / 100% calc(100% - var(--dente)) no-repeat; }
+#__srv_badge .seloTopo { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+#__srv_badge .seloPonto { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+#__srv_badge .seloHora { margin-top: 7px; padding-top: 6px; border-top: 1px dashed currentColor; text-align: center; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#__srv_badge .seloHora:empty { display: none; }
+/* Depois de 3 s, só o fundo fica semitransparente; o texto continua legível. */
+#__srv_badge.fraco { background: var(--accent-bg); background: color-mix(in srgb, var(--accent) 24%, transparent); color: var(--text-main); }
+#__srv_badge.fixo { position: fixed; left: 12px; bottom: 0; margin: 0; width: 148px; z-index: 5; }
+/* Sem conexão com o servidor: o canhoto fica vermelho e volta a chamar atenção. */
+body:has(#__srv_fora) #__srv_badge { background: var(--danger); color: #fff; }
+body:has(#__srv_fora) #__srv_badge .seloHora { text-decoration: line-through; }
+html[data-perf="completo"] #__srv_badge .seloPonto { animation: seloPulso 2s ease-in-out infinite; }
+@keyframes seloPulso { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { #__srv_badge, #__srv_badge .seloPonto { transition: none; animation: none !important; } }
+/* Sem barra lateral, a tabela termina acima do canhoto, que não cobre os nomes. */
+@media (min-width: 681px) { body:has(#__srv_badge.fixo) .content { padding-bottom: 72px; } }

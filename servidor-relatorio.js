@@ -11,7 +11,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.45.4 - 2026-12-24 - Selo de atualização automática em forma de etiqueta.
+ *   2.45.4 - 2026-12-24 - Selo de atualização automática em forma de canhoto de cupom, com o horário da leitura.
  */
 
 
@@ -2576,9 +2576,16 @@ var gerarEmBackground=function(inicio,fim,chave,_pollTriggered){
             "try{var _badge=document.createElement('div');" +
             "_badge.id='__srv_badge';_badge.setAttribute('aria-hidden','true');" +
             "_badge.setAttribute('data-tip','Auto-atualização ativa — detecta vendas em ~200ms');" +
-            "window.__icoRecarga='<svg width=\\\"10\\\" height=\\\"10\\\" viewBox=\\\"0 0 24 24\\\" fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"2.6\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\" aria-hidden=\\\"true\\\" style=\\\"vertical-align:-1px;margin-right:4px\\\"><path d=\\\"M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8\\\"/><path d=\\\"M21 3v5h-5\\\"/></svg>';" +
-            "_badge.innerHTML=window.__icoRecarga+((typeof window.__recargaAutoDesligada==='function'&&window.__recargaAutoDesligada())?'ao vivo':'auto');" +
-            // Lugar do selo: etiqueta no fim da barra lateral (aparência em estilo.css). Sem a
+            // Canhoto: estado ("auto" recarrega a página; "ao vivo" troca os dados no lugar) e o
+            // horário da última leitura do banco, tirado do "Gerado em" do topo.
+            "_badge.innerHTML='<div class=\\\"seloTopo\\\"><span class=\\\"seloPonto\\\"></span><span class=\\\"seloModo\\\"></span></div><div class=\\\"seloHora\\\"></div>';" +
+            "var _seloModo=function(lig){_badge.querySelector('.seloModo').textContent=lig?'auto':'ao vivo';};" +
+            "_seloModo(!(typeof window.__recargaAutoDesligada==='function'&&window.__recargaAutoDesligada()));" +
+            "var _seloHora=function(){var g=document.querySelector('.badges .badgeHora'),m=g&&/(\\d\\d:\\d\\d)\\s*$/.exec(g.textContent);" +
+            "_badge.querySelector('.seloHora').textContent=m?'Leitura '+m[1]:'';};" +
+            "_seloHora();var _gb=document.querySelector('.top .badges');" +
+            "if(_gb)new MutationObserver(_seloHora).observe(_gb,{childList:true,characterData:true,subtree:true});" +
+            // Lugar do selo: canhoto no fim da barra lateral (aparência em estilo.css). Sem a
             // barra (tablet em pé), fica fixa no canto inferior esquerdo. Forte ao aparecer e,
             // após 3 s, semitransparente.
             "var _poeSelo=function(){var sb=document.querySelector('.sidebar'),na=!!(sb&&sb.offsetParent),pai=na?sb:document.body;" +
@@ -2656,7 +2663,7 @@ var gerarEmBackground=function(inicio,fim,chave,_pollTriggered){
             "try{if(typeof window.__antesRecarga==='function')window.__antesRecarga(forcar?{}:{limpar:true});}catch(_){}" +
             "window.location.replace(window.location.href);};" +
             // Chamada pelo menu ao trocar a opção: ligou com venda pendente → atualiza já.
-            "window.__srvRecargaMudou=function(lig){try{var bd=document.getElementById('__srv_badge');if(bd)bd.innerHTML=(window.__icoRecarga||'')+(lig?'auto':'ao vivo');}catch(_){}" +
+            "window.__srvRecargaMudou=function(lig){try{var bd=document.querySelector('#__srv_badge .seloModo');if(bd)bd.textContent=lig?'auto':'ao vivo';}catch(_){}" +
             "if(lig&&_recPend)_recarregar(true);};" +
             // SSE (primário)
             "var _es=null,_connTry=0;" +

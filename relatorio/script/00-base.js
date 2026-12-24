@@ -1,8 +1,19 @@
 /* relatorio/script/00-base.js — Central de Relatórios FDB · script do relatório clássico: constantes, dados da página, formatação e funções de apoio da tela.
-   @version 1.0.0
-     1.0.0 - 2026-12-10 - Trecho tirado do script único (divisão do gerador, fase 2, parte 2); o conteúdo é o mesmo de antes.
+   @version 1.1.0
+     1.1.0 - 2026-12-24 - Medição do layout sem transições (os botões do topo deixam de piscar).
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
+// Mede o layout com as transições desligadas nos elementos informados. No modo leve, todo elemento ganha uma transição
+// curta; sem isto, a medição feita logo após uma mudança ainda enxergava o tamanho anterior (os botões do topo piscavam).
+function medirSemTransicao(elementos, fn) {
+    const els = Array.prototype.filter.call(elementos, Boolean);
+    els.forEach(el => el.classList.add("medindo"));
+    try { return fn(); }
+    finally {
+        void document.documentElement.offsetHeight; // aplica o estado final antes de religar as transições
+        els.forEach(el => el.classList.remove("medindo"));
+    }
+}
 const qs = s => document.querySelector(s);
 // SUAVIZAÇÃO (ajuste solicitado): fecha um overlay dinâmico (criado via
 // document.createElement, ao contrário de #ov/#ovVend/#ovAcoes que já

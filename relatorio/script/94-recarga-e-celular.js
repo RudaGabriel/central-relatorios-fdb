@@ -1,6 +1,6 @@
 /* relatorio/script/94-recarga-e-celular.js — Central de Relatórios FDB · script do relatório clássico: recarga sem piscar e uma linha só no celular.
-   @version 1.2.0
-     1.2.0 - 2026-12-24 - Botões perdem o texto em dois passos.
+   @version 1.3.0
+     1.3.0 - 2026-12-24 - Medição do layout sem transições (os botões do topo deixam de piscar).
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── RECARREGAMENTO SEM PISCAR (v3.19.0) ─────────────────────────────────────
@@ -130,7 +130,7 @@ if (typeof window.__nc_iniciarResize === "function") {
             try {
                 const cards = Array.prototype.slice.call(document.querySelectorAll("#cards .cardMeta, #cards .cardPay"));
                 if (!ehCelular()) desfazer(alvosFixos().concat(cards));
-                else ajustar(alvosFixos().concat(cards));
+                else { const els = alvosFixos().concat(cards); medirSemTransicao(els, () => ajustar(els)); }
             } catch (_) { /* cosmético — nunca derruba a página */ }
             descartarProprios();
         });
@@ -140,7 +140,7 @@ if (typeof window.__nc_iniciarResize === "function") {
         if (rafCards || !ehCelular()) return;
         rafCards = requestAnimationFrame(() => {
             rafCards = 0;
-            try { ajustar(Array.prototype.slice.call(document.querySelectorAll("#cards .cardMeta:not([data-linha]), #cards .cardPay:not([data-linha])"))); } catch (_) {}
+            try { const els = Array.prototype.slice.call(document.querySelectorAll("#cards .cardMeta:not([data-linha]), #cards .cardPay:not([data-linha])")); medirSemTransicao(els, () => ajustar(els)); } catch (_) {}
         });
     };
     try {
@@ -175,16 +175,17 @@ if (typeof window.__nc_iniciarResize === "function") {
             const meios = [...fila.children].filter(e => e.offsetParent).map(e => e.offsetTop + e.offsetHeight / 2);
             return meios.length > 1 && Math.max(...meios) - Math.min(...meios) > 20;
         };
-        const ajustar = () => {
+        const ajustar = () => medirSemTransicao([topo], () => {
             topo.classList.remove("compacto1", "compacto");
             if (window.innerWidth <= 680 || !quebrou()) return;
             topo.classList.add("compacto1");
             if (quebrou()) topo.classList.add("compacto");
-        };
+        });
         let pendente = 0;
         const agendar = () => { if (!pendente) pendente = requestAnimationFrame(() => { pendente = 0; ajustar(); }); };
-        // Auto-teste, Descontos e os contadores aparecem depois: a fileira é observada.
-        new MutationObserver(agendar).observe(fila, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["style"] });
+        // Auto-teste, Descontos e os contadores aparecem depois: a fileira é observada e ajustada antes do desenho da tela
+        // (o ajuste só muda classes do topo, fora da fileira, e por isso não se chama novamente).
+        new MutationObserver(ajustar).observe(fila, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["style"] });
         window.addEventListener("resize", agendar, { passive: true });
         try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(agendar).catch(() => {}); } catch (_) {}
         ajustar(); setTimeout(ajustar, 600);

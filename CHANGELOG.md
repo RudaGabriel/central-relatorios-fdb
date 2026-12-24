@@ -25,14 +25,14 @@ Versões em uso hoje:
 | [`gerar_relatorio_por_data.bat`](#gerar_relatorio_por_databat) | 1.5.1 |
 | [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.1 |
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
-| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.12.0 |
+| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.12.1 |
 | [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.1.2 |
-| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (24 arquivos; `20-descontos-analise.js` em 1.4.3, `55-renderizacao.js` em 1.2.2, `60-paineis-e-hud.js` em 1.1.0, `90-qr-code.js` em 1.1.0, `45-busca-filtros.js` em 1.2.0, `70-ajuda-e-importacao.js` em 1.1.1, `92-configuracoes.js` em 1.4.1, `94-recarga-e-celular.js` em 1.2.0, `10-opcoes-da-tela.js` em 1.0.1, `50-copia.js` em 1.0.1, `80-atualizar-sem-recarregar.js` em 1.0.1, `85-atalhos.js` em 1.0.1, `30-duplicatas.js` em 1.0.1, `40-preferencias.js` em 1.1.0, `65-recarregar-mudancas.js` em 1.0.1, `75-botoes-e-interface.js` em 1.0.2, os demais em 1.0.0) | 1.0.0 |
+| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (24 arquivos; `20-descontos-analise.js` em 1.4.3, `55-renderizacao.js` em 1.2.2, `60-paineis-e-hud.js` em 1.1.0, `90-qr-code.js` em 1.1.0, `45-busca-filtros.js` em 1.2.0, `70-ajuda-e-importacao.js` em 1.1.1, `92-configuracoes.js` em 1.4.2, `94-recarga-e-celular.js` em 1.3.0, `10-opcoes-da-tela.js` em 1.0.2, `50-copia.js` em 1.0.1, `80-atualizar-sem-recarregar.js` em 1.0.1, `85-atalhos.js` em 1.0.1, `30-duplicatas.js` em 1.0.1, `40-preferencias.js` em 1.1.0, `65-recarregar-mudancas.js` em 1.0.1, `75-botoes-e-interface.js` em 1.0.3, `00-base.js` em 1.1.0, os demais em 1.0.0) | 1.0.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.0 |
-| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.16.0 |
+| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.16.1 |
 | [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.17.0 |
-| [`paineis/comum.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.0 |
+| [`paineis/comum.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.1 |
 | [`paineis/corpo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.5.0 |
 | [`paineis/relevo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.3 |
 | [`paineis/relevo-escuro.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.3 |
@@ -1849,6 +1849,10 @@ Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cad
 - `pagina.html`: o HTML fixo (cabeçalho, barras, tabelas e janelas), com marcadores `{{NOME}}` que o gerador preenche.
 - `script/`: o script do navegador, em módulos por assunto `NN-nome.js` (juntados em ordem de nome), com marcadores `__GERADOR_NOME__`.
 
+### 1.22.0 — 2026-12-24
+
+- **Botões do topo sem piscar** (`00-base.js` 1.1.0, `94-recarga-e-celular.js` 1.3.0, `92-configuracoes.js` 1.4.2, `75-botoes-e-interface.js` 1.0.3, `10-opcoes-da-tela.js` 1.0.2, `estilo.css` 1.12.1): no modo leve, a medição ocorria antes de o tamanho mudar, o texto dos botões alternava e o botão Configurações descia de linha.
+
 ### 1.21.0 — 2026-12-24
 
 - **Avisos no topo, ao centro** (`40-preferencias.js` 1.1.0, `estilo.css` 1.12.0).
@@ -1965,6 +1969,10 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.30.0 — 2026-12-24
+
+- **Valores grandes** (`painel.js` 1.16.1, `comum.css` 1.1.1): o ajuste de tamanho é medido sem transições.
 
 ### 1.29.0 — 2026-12-24
 

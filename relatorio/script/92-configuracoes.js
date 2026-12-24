@@ -1,6 +1,6 @@
 /* relatorio/script/92-configuracoes.js — Central de Relatórios FDB · script do relatório clássico: janela de configurações.
-   @version 1.4.1
-     1.4.1 - 2026-12-23 - Dicas no balão próprio do sistema (data-tip), sem o title nativo do navegador.
+   @version 1.4.2
+     1.4.2 - 2026-12-24 - Medição do layout sem transições (os botões do topo deixam de piscar).
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── Modal de configurações (acionado via botão Editar configurações ou tray → SSE navigate-hash:config) ───
@@ -615,11 +615,13 @@ const fixHead=()=>{
         if (!alvo || verificando) return;
         verificando = true;
         try {
-            restaurar();
-            for (const etapa of etapas) {
-                if (!precisaAjuste(alvo)) break;
-                etapa();
-            }
+            medirSemTransicao([$("div.top")], () => {
+                restaurar();
+                for (const etapa of etapas) {
+                    if (!precisaAjuste(alvo)) break;
+                    etapa();
+                }
+            });
         } catch (_) { /* layout é cosmético — nunca derruba a página */ }
         finally { verificando = false; }
     };

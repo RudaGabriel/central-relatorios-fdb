@@ -1,6 +1,6 @@
 /* relatorio/estilo.css — Central de Relatórios FDB · estilo (CSS) do relatório clássico, lido pelo gerar-relatorio-html.js.
-   @version 1.12.0
-     1.12.0 - 2026-12-24 - Avisos no topo, botões em dois passos e selo com animação própria.
+   @version 1.12.1
+     1.12.1 - 2026-12-24 - Medição do layout sem transições (os botões do topo deixam de piscar).
    Histórico completo das versões: CHANGELOG.md no repositório. Este cabeçalho não vai para a página. */
 
 :root {
@@ -585,6 +585,8 @@ html[data-perf="leve"] .ov { background: rgba(0, 0, 0, 0.72); }
     scroll-behavior: auto !important;
   }
 }
+/* Durante a medição do layout (medirSemTransicao), nenhuma transição: o tamanho medido é o final. */
+.medindo.medindo, .medindo.medindo *, .medindo.medindo *::before, .medindo.medindo *::after { transition: none !important; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; margin: 0; background: var(--bg-app); color: var(--text-main); font-family: 'Inter', sans-serif; overflow: hidden; -webkit-font-smoothing: antialiased; }
 .mono { font-family: 'JetBrains Mono', Consolas, monospace; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }

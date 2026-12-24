@@ -1,6 +1,6 @@
 /* relatorio/script/10-opcoes-da-tela.js — Central de Relatórios FDB · script do relatório clássico: opções da tela e menu Tema.
-   @version 1.0.1
-     1.0.1 - 2026-12-23 - Dicas no balão próprio do sistema (data-tip), sem o title nativo do navegador.
+   @version 1.0.2
+     1.0.2 - 2026-12-24 - Medição do layout sem transições (os botões do topo deixam de piscar).
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── Opções da tela (v3.24.0) ────────────────────────────────────────────────
@@ -170,7 +170,7 @@ const _tmPosicionar = () => {
 // compactação (CSS .tmMenu[data-compacto]) até caber — sem rolagem. Colunas: no nível 1-3,
 // as necessárias para 2 linhas de temas; no 4, todos numa linha só (se a largura permitir).
 // Cada nível só é aplicado se as colunas couberem na largura (cartão de no mínimo ~92 px).
-const _tmAjustar = (disp, larg) => {
+const _tmAjustar = (disp, larg) => medirSemTransicao(_tmMenu ? _tmMenu.children : [], () => {
     const m = _tmMenu; if (!m) return;
     const grid = m.querySelector(".tmGrid");
     const n = grid ? grid.children.length : 0;
@@ -201,7 +201,7 @@ const _tmAjustar = (disp, larg) => {
         if (cabe()) return;
     }
     // Nem o nível 4 coube (janela muito baixa): fica no mais compacto, com rolagem interna.
-};
+});
 const _tmAbrir = () => {
     if (_tmAberto) return;
     _tmConstruir();

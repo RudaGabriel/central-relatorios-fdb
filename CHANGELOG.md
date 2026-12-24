@@ -25,7 +25,7 @@ Versões em uso hoje:
 | [`gerar_relatorio_por_data.bat`](#gerar_relatorio_por_databat) | 1.5.1 |
 | [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.1 |
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
-| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.8.0 |
+| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.9.0 |
 | [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.1.2 |
 | [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (24 arquivos; `20-descontos-analise.js` em 1.4.3, `55-renderizacao.js` em 1.2.2, `60-paineis-e-hud.js` em 1.1.0, `90-qr-code.js` em 1.1.0, `45-busca-filtros.js` em 1.2.0, `70-ajuda-e-importacao.js` em 1.1.1, `92-configuracoes.js` em 1.4.1, `10-opcoes-da-tela.js` em 1.0.1, `50-copia.js` em 1.0.1, `80-atualizar-sem-recarregar.js` em 1.0.1, `85-atalhos.js` em 1.0.1, `30-duplicatas.js` em 1.0.1, `40-preferencias.js` em 1.0.1, `65-recarregar-mudancas.js` em 1.0.1, `75-botoes-e-interface.js` em 1.0.2, os demais em 1.0.0) | 1.0.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
@@ -1835,6 +1835,11 @@ Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cad
 - `estilo.css`: todo o CSS do relatório (temas, tabelas, janelas, impressão e celular).
 - `pagina.html`: o HTML fixo (cabeçalho, barras, tabelas e janelas), com marcadores `{{NOME}}` que o gerador preenche.
 - `script/`: o script do navegador, em módulos por assunto `NN-nome.js` (juntados em ordem de nome), com marcadores `__GERADOR_NOME__`.
+
+### 1.18.0 — 2026-12-24
+
+- **Itens empilhados novamente** (`estilo.css` 1.9.0): na tabela, cada item volta a ocupar a largura da coluna, um abaixo do outro, em uma única linha; o nome que não couber termina em reticências e aparece completo no balão.
+- **Botões do topo à direita:** no computador, a fileira de botões (atualizar, celular, tema etc.) passa a ficar alinhada à direita.
 
 ### 1.17.0 — 2026-12-23
 

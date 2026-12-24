@@ -1,6 +1,6 @@
 /* relatorio/estilo.css — Central de Relatórios FDB · estilo (CSS) do relatório clássico, lido pelo gerar-relatorio-html.js.
-   @version 1.8.0
-     1.8.0 - 2026-12-23 - Tipo selecionado sólido nos sete temas, contraste no tema claro, nomes sem corte e topo sem botão isolado.
+   @version 1.9.0
+     1.9.0 - 2026-12-24 - Itens da venda como eram antes (empilhados) e botões do topo alinhados à direita.
    Histórico completo das versões: CHANGELOG.md no repositório. Este cabeçalho não vai para a página. */
 
 :root {
@@ -750,7 +750,7 @@ tbody tr:hover .tdItemDesc { color: var(--danger, #e55); border-color: var(--dan
 .tdItemChip.tdItemAlerta { display: inline-flex; align-items: center; justify-content: center; width: auto; flex: none; padding: 5px 8px; color: var(--danger, #e55); border-color: var(--danger, #e55); border-color: color-mix(in srgb, var(--danger, #e55) 55%, transparent); background: color-mix(in srgb, var(--danger, #e55) 14%, transparent); }
 tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55) 22%, transparent); }
 /* O chip de desconto fica na mesma linha do alerta e ocupa o resto dela. */
-.tdItemAlerta + .tdItemDesc { flex: 0 0 auto; width: auto; max-width: 100%; }
+.tdItemAlerta + .tdItemDesc { flex: 1 1 0; width: auto; min-width: 0; }
 .cardNum .cardAlerta { display: inline-flex; vertical-align: middle; margin-left: 8px; color: var(--danger, #e55); }
 /* Faixa no detalhe da venda e marca nas linhas dos itens. */
 .dgNota { flex-shrink: 0; display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-radius: var(--radius-md); color: var(--danger, #e55); border: 1px solid var(--danger, #e55); border: 1px solid color-mix(in srgb, var(--danger, #e55) 50%, transparent); background: color-mix(in srgb, var(--danger, #e55) 10%, transparent); }
@@ -1244,9 +1244,6 @@ thead th { white-space: normal; overflow: visible; text-overflow: clip; line-hei
 [data-theme="light"] .radioBusca .radio:has(input:checked) { background: var(--accent); }
 [data-theme="light"] .radioBusca .radio:has(input:checked) span { color: #fff; }
 .input::placeholder { color: var(--text-muted); opacity: 1; }
-/* Itens lado a lado na tabela (linhas mais baixas) e nomes longos quebrando em vez de serem cortados. */
-.tdItemsWrap { justify-content: center; align-items: center; }
-.tdItemChip { flex: 0 0 auto; max-width: 100%; width: auto; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; padding: 4px 10px; border-radius: 14px; }
 .itensChip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; line-height: 1.25; border-radius: 14px; }
 .itensChip .itensQtd { flex: none; white-space: nowrap; }
 .cardRow .itensChip { height: auto; overflow: visible; }
@@ -1284,3 +1281,5 @@ html[data-theme="light"] .tdItemDesc, html[data-theme="light"] tbody tr:hover .t
   .top .right .radioBusca { flex: 0 0 auto; }
   .top .right .btnLabel { padding: 8px 10px; }
 }
+/* No computador, a fileira de botões fica alinhada à direita (a linha da busca ocupa a largura toda). */
+@media (min-width: 1101px) { .top .right { justify-content: flex-end; } }

@@ -5,13 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.45.5
+ * @version 2.45.6
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.45.5 - 2026-12-24 - Selo com animação própria e pulso; avisos no topo, ao centro.
+ *   2.45.6 - 2026-12-25 - "Atualizar" e "Gerar por período" no relatório clássico continuam no clássico, mesmo com um painel escolhido como início.
  */
 
 
@@ -19,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.45.5";
+const SERVER_VERSION = "2.45.6";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -7487,7 +7487,10 @@ var server=http.createServer(function(req,res){
     }
 
     // /
+    // "?classico=1" (relatório clássico sem trocar o painel salvo) acompanha o carregamento e o botão Atualizar.
+    var _cl = parsed.searchParams.get("classico") === "1";
     if(rota==="/"){
+        var _dCl = _cl ? "/?classico=1" : "/";
         // Se FDB não encontrado automaticamente, exibe picker manual
         if(_aguardandoFdbManual){
             res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});
@@ -7500,8 +7503,8 @@ var server=http.createServer(function(req,res){
         // ser agendado, então ent deveria sempre existir aqui — mas se algum erro
         // inesperado escapou sem popular o cache, exibir undefined.html quebrava
         // a página sem nenhuma mensagem. Trata como erro recuperável.
-        if(!ent){res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});res.end(paginaLoading("Gerando o relatório de hoje...",isoParaBR(dh),dh,"/"));return;}
-        if(ent.gerando||ent.matando){res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});res.end(paginaLoading("Gerando o relatório de hoje...",isoParaBR(dh),dh,"/"));return;}
+        if(!ent){res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});res.end(paginaLoading("Gerando o relatório de hoje...",isoParaBR(dh),dh,_dCl));return;}
+        if(ent.gerando||ent.matando){res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});res.end(paginaLoading("Gerando o relatório de hoje...",isoParaBR(dh),dh,_dCl));return;}
         if(ent.erro){var em=ent.erro;delete cache[dh];res.writeHead(500,{"Content-Type":"text/html; charset=utf-8"});res.end(paginaErro("Erro ao gerar o relatório de "+isoParaBR(dh),em,"/"));return;}
         if(!ent.html){delete cache[dh];res.writeHead(500,{"Content-Type":"text/html; charset=utf-8"});res.end(paginaErro("Erro ao gerar o relatório de "+isoParaBR(dh),"Conteúdo não disponível — tente novamente.","/"));return;}
         res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});res.end(_htmlComAparelho(ent.html, req));return;
@@ -7522,7 +7525,7 @@ var server=http.createServer(function(req,res){
         var _chAt = _ai + "|" + _af, _epAt = cache[_chAt];
         if (_epAt && !_epAt.gerando && !_epAt.matando) delete cache[_chAt];
         logDebug("Atualizando o período " + isoParaBR(_ai) + " a " + isoParaBR(_af) + "...");
-        res.writeHead(302,{"Location":"/periodo?i=" + encodeURIComponent(_ai) + "&f=" + encodeURIComponent(_af)});res.end();return;
+        res.writeHead(302,{"Location":"/periodo?i=" + encodeURIComponent(_ai) + "&f=" + encodeURIComponent(_af) + (_cl ? "&classico=1" : "")});res.end();return;
     }
     if(rota==="/atualizar"){
         logDebug("Atualizando "+isoParaBR(hoje())+"...");
@@ -7532,7 +7535,7 @@ var server=http.createServer(function(req,res){
             delete cache[_dhAtual];
             _gerarTentativas[_dhAtual] = 0; // reseta contador para a nova geração começar limpa
         }
-        res.writeHead(302,{"Location":"/"});res.end();return;
+        res.writeHead(302,{"Location":_cl ? "/?classico=1" : "/"});res.end();return;
     }
 
     // /periodo
@@ -7568,7 +7571,7 @@ var server=http.createServer(function(req,res){
         }
         var chave=inicio+"|"+fim;
         var label=(inicio===fim)?isoParaBR(inicio):(isoParaBR(inicio)+" a "+isoParaBR(fim));
-        var urlDest="/periodo?i="+encodeURIComponent(inicio)+"&f="+encodeURIComponent(fim);
+        var urlDest="/periodo?i="+encodeURIComponent(inicio)+"&f="+encodeURIComponent(fim)+(_cl?"&classico=1":"");
         var ep=cache[chave];
         // v2.15.5: no máximo _MAX_PERIODOS_SIMULTANEOS períodos gerando ao mesmo
         // tempo — cada um é um processo e conexões próprias no banco do caixa;

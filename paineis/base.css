@@ -1,6 +1,6 @@
 /* paineis/base.css — Central de Relatórios FDB · estrutura comum dos painéis de tela única.
-   @version 1.17.0
-     1.17.0 - 2026-12-24 - Avisos no topo, ao centro.
+   @version 1.18.0
+     1.18.0 - 2026-12-25 - Colunas com rolagem no texto ampliado e posição dos avisos abaixo do topo.
    Histórico completo das versões: CHANGELOG.md no repositório.
    Cores e relevo vêm de cada tema (variáveis --bg, --pn, --tx, --mu, --ln, --ac, --hv, --sel). */
 *{box-sizing:border-box;margin:0;padding:0}
@@ -215,6 +215,10 @@ html[data-perf="leve"] .tmMenu{transition:none}
 /* Tamanho do texto (Configurações → Tamanho do texto): a página inteira cresce ou diminui e a
    altura é compensada, para continuar cabendo exatamente na tela. */
 body{zoom:var(--zoom,1);height:calc(100vh / var(--zoom,1));height:calc(100dvh / var(--zoom,1))}
+/* Antes da primeira carga não há valores: os zeros não aparecem como se fossem o resultado do dia. */
+html:not([data-carregado]) :is(#kpis b,#kpis span,#conv,#rod,section [data-tipo],section [data-vend]){visibility:hidden}
+/* Texto ampliado: os blocos laterais mantêm a altura e a coluna rola, em vez de um cobrir o outro. */
+@media (min-width:821px){html[data-texto-ampliado] .col{overflow-y:auto;overflow-x:hidden;min-height:0}html[data-texto-ampliado] .col>.pn{flex-shrink:0!important}}
 
 /* Barras de rolagem finas, nas cores do tema (como no relatório clássico) */
 *{scrollbar-width:thin;scrollbar-color:var(--sbt,color-mix(in srgb,var(--mu) 45%,transparent)) transparent}
@@ -233,7 +237,7 @@ body{zoom:var(--zoom,1);height:calc(100vh / var(--zoom,1));height:calc(100dvh / 
 .logo.semImg:before{content:"FDB"}
 
 /* Avisos: mesmo padrão do relatório clássico (texto, fechar e barra de tempo restante) */
-#toasts{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:2147483000;display:flex;flex-direction:column;gap:10px;pointer-events:none;width:max-content;max-width:min(440px,calc(100vw - 32px))}
+#toasts{position:fixed;top:var(--toasts-topo,calc(12px + env(safe-area-inset-top,0px)));left:50%;transform:translateX(-50%);z-index:2147483000;display:flex;flex-direction:column;gap:10px;pointer-events:none;width:max-content;max-width:min(440px,calc(100vw - 32px))}
 .tst{pointer-events:auto;position:relative;overflow:hidden;background:var(--mbg,var(--cab,var(--pn)));color:var(--tx);border:1px solid var(--ln);border-radius:12px;box-shadow:0 16px 36px -14px rgba(0,0,0,.5);padding:12px 38px 15px 14px;font:600 13px/1.4 Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:0;text-transform:none;opacity:0;transform:translateY(-10px);transition:opacity .22s,transform .22s}
 .tst.on{opacity:1;transform:none}
 .tst b{color:var(--ac);font-weight:700}
@@ -495,4 +499,4 @@ select.edIn{cursor:pointer;padding-right:8px}
 .c-pag i,.br-n{white-space:normal;overflow-wrap:anywhere;line-height:1.2;text-align:center;min-width:0}.br-n{text-align:left}
 .cv span:nth-child(2){white-space:normal;overflow-wrap:anywhere;line-height:1.25}
 /* Avisos no canto inferior direito, acima das barras fixas do rodapé. */
-body:has(#__srv_novas[style*="display: flex"]) #toasts{top:64px}
+body:has(#__srv_novas[style*="display: flex"]) #toasts{top:max(64px,var(--toasts-topo,0px))}

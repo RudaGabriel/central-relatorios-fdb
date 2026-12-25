@@ -1,6 +1,6 @@
 /* relatorio/script/85-atalhos.js — Central de Relatórios FDB · script do relatório clássico: ações vinculáveis e teclas de atalho personalizadas.
-   @version 1.0.1
-     1.0.1 - 2026-12-23 - Aviso dentro da janela de período quando a data final é anterior à inicial.
+   @version 1.0.2
+     1.0.2 - 2026-12-25 - "Atualizar" e "Gerar por período" continuam no relatório clássico.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── AÇÕES VINCULÁVEIS A TECLAS DE ATALHO ──────────────────────────────
@@ -95,6 +95,7 @@ qs("#atualizar")?.addEventListener("click", () => {
     try {
         const p = new URLSearchParams(location.search), i = p.get("i") || "", f = p.get("f") || "", ok = v => /^\d{4}-\d{2}-\d{2}$/.test(v);
         if (location.pathname === "/periodo" && ok(i) && ok(f)) destino = "/atualizar?i=" + encodeURIComponent(i) + "&f=" + encodeURIComponent(f);
+        if (p.get("classico") === "1") destino += (destino.indexOf("?") >= 0 ? "&" : "?") + "classico=1"; // continua no clássico
     } catch (_) {}
     window.location.href = destino;
 });
@@ -162,7 +163,7 @@ var __abrirModalPeriodo = function() {
         var _btn = document.getElementById("perGerar");
         if (_st)  _st.style.display = "block";
         if (_btn) { _btn.disabled = true; _btn.textContent = "Gerando..."; }
-        window.location.href = "/periodo?i=" + encodeURIComponent(inicio) + "&f=" + encodeURIComponent(fim);
+        window.location.href = "/periodo?i=" + encodeURIComponent(inicio) + "&f=" + encodeURIComponent(fim) + (/[?&]classico=1(&|$)/.test(location.search) ? "&classico=1" : "");
     });
 };
 

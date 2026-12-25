@@ -1,6 +1,6 @@
 /* relatorio/script/20-descontos-analise.js — Central de Relatórios FDB · script do relatório clássico: análise de descontos acima do permitido por grupo (trecho comum com os painéis).
-   @version 1.4.3
-     1.4.3 - 2026-12-23 - Percentual do desconto com duas casas.
+   @version 1.4.4
+     1.4.4 - 2026-12-25 - Excesso de desconto menor que um centavo deixa de gerar alerta.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 /* ==BUSCA-COMUM== (trecho compartilhado com os painéis de tela única: o servidor o embute em /painel/<id>/; manter sem interpolação do template) */
@@ -75,7 +75,8 @@ const _dgAnalisar = v => {
             const pct = p.bruto > 0 ? valor / p.bruto * 100 : 0;
             const g = _dgGrupoDe(p.desc, p.grupoBanco);
             const max = g ? g.maxPct : _dgPadrao;
-            const acima = valor > 0 && max !== null && _dgPct2(pct) > _dgPct2(max);
+            // Excesso menor que um centavo não é alerta (antes aparecia "excede R$ 0,00").
+            const acima = valor > 0 && max !== null && _dgPct2(pct) > _dgPct2(max) && Math.round((valor - p.bruto * max / 100) * 100) >= 1;
             return { idx: p.idx, desc: p.desc, qtd: p.qtd, bruto: p.bruto, valor: valor, pct: pct, grupo: g ? g.nome : "Demais itens", max: max, acima: acima,
                      excesso: acima ? Math.round((valor - p.bruto * max / 100) * 100) / 100 : 0 };
         });

@@ -1,6 +1,6 @@
 /* paineis/painel.js — Central de Relatórios FDB · conteúdo comum dos painéis de tela única.
- * @version 1.16.1
- *   1.16.1 - 2026-12-24 - Ajuste dos valores grandes medido sem transições.
+ * @version 1.17.0
+ *   1.17.0 - 2026-12-25 - Tamanho do texto limitado ao que a tela comporta; avisos abaixo do topo; última venda e conversões acompanham a busca.
  * Histórico completo das versões: CHANGELOG.md no repositório.
  * Usa o motor (ENG) para os dados reais e o ao vivo. Cada tema só posiciona e estiliza os blocos
  * (ids): #kpis, #tipos, #pagtos, #caixas, #horas, #produtos, #conv, #vends, #cab, #feed, #rod,
@@ -295,13 +295,20 @@
     // convertidas; as prováveis (reconciliação por valor) vêm das duplicatas. Gerador antigo: só as duplicatas.
     const conv = en.dados && Array.isArray(en.dados.conversoes) ? en.dados.conversoes : null;
     const semZ = v => String(v || "").replace(/^0+/, "");
-    const cf = conv || (Array.isArray(d.confirmadas) ? d.confirmadas : []);
+    let cf = conv || (Array.isArray(d.confirmadas) ? d.confirmadas : []);
     const jaTem = new Set(cf.map(o => semZ(o.gerencial)));
-    const pv = (Array.isArray(d.provaveis) ? d.provaveis : []).filter(o => !jaTem.has(semZ(o.gerencial)));
+    let pv = (Array.isArray(d.provaveis) ? d.provaveis : []).filter(o => !jaTem.has(semZ(o.gerencial)));
+    // Com busca ou filtro, ficam só as conversões cujo documento está na lista.
+    const filtrando = !!listaKpis && listaKpis.length < en.vendas.length;
+    if (filtrando) {
+      const nums = new Set(listaKpis.map(x => semZ(x.n)));
+      cf = cf.filter(o => nums.has(semZ(o.docNumero)) || nums.has(semZ(o.gerencial)));
+      pv = pv.filter(o => nums.has(semZ(o.docNumero)) || nums.has(semZ(o.gerencial)));
+    }
     const lin = (o, tipo) => `<div class="cv ${tipo}"><span class="mn">${en.esc(String(o.hora || "").slice(0, 5) || "—")}</span><span title="Gerencial ${en.esc(o.gerencial || "—")} convertida em ${o.docNumero ? (Number(o.docModelo) === 55 ? "NF-e" : "NFC-e") + " " + en.esc(o.docNumero) : "documento fiscal"}"><b class="mn">${en.esc(o.gerencial || "—")}</b> → ${o.docNumero ? (Number(o.docModelo) === 55 ? "NF-e" : "NFC-e") + ` <b class="mn">${en.esc(o.docNumero)}</b>` : "nota fiscal"}</span><span class="mn">${o.total != null ? num(o.total) : ""}</span><em>Gerencial · ${tipo === "cf" ? "confirmada" : "provável"}</em></div>`;
     const n = cf.length + pv.length, cont = $("#conv-n"); if (cont) cont.textContent = n ? String(n) : "";
     el.classList.toggle("semHora", n > 0 && !cf.concat(pv).some(o => o.hora));
-    el.innerHTML = n ? cf.map(o => lin(o, "cf")).join("") + pv.map(o => lin(o, "pv")).join("") : `<div class="obs">Nenhuma gerencial convertida em nota hoje (nada contado em dobro).</div>`;
+    el.innerHTML = n ? cf.map(o => lin(o, "cf")).join("") + pv.map(o => lin(o, "pv")).join("") : `<div class="obs">${filtrando ? "Nenhuma conversão entre as vendas deste filtro." : "Nenhuma gerencial convertida em nota hoje (nada contado em dobro)."}</div>`;
   }
   function pKpis(l){
     const en = E(); if (!$("#kpis")) return;
@@ -315,10 +322,12 @@
     en.numero($("#k-hr"), hs ? tot / hs : 0); set("#k-hr2", hs ? (l.length / hs).toLocaleString("pt-BR", {maximumFractionDigits: 1}) + " vendas/h em " + hs + " h" : "—");
     const fi = l.filter(x => x.t === "NFC-e" || x.t === "NF-e").reduce((s, x) => s + x.tot, 0);
     set("#k-fi", pctTxt(pct(fi, tot))); set("#k-fi2", en.fmt(fi));
-    ultima();
+    listaKpis = l; ultima(); pConv(); // a última venda e as conversões acompanham a busca e os filtros
   }
+  let listaKpis = null;
+  // Num relatório por período, o dia vale antes da hora.
   function ultima(){
-    const en = E(), v = en.vendas[0], b = $("#k-ul"), s = $("#k-ul2"); if (!b) return;
+    const en = E(), l = listaKpis || en.vendas, quando = x => x.dt + " " + x.seg, v = l.reduce((m, x) => !m || quando(x) > quando(m) ? x : m, null), b = $("#k-ul"), s = $("#k-ul2"); if (!b) return;
     if (!v) { b.textContent = "—"; if (s) s.textContent = "nenhuma ainda"; return; }
     const hoje = en.dados && en.dados.data, d = new Date(), iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     const m = d.getHours() * 60 + d.getMinutes() - vendaMin(v);
@@ -713,14 +722,101 @@
   const ZOOM = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4];
   const zCel = () => { try { return matchMedia("(max-width: 680px)").matches; } catch (e) { return false; } };
   const zChave = () => zCel() ? "fdb_zoom_mob" : "fdb_zoom_pc";
-  function zLer(){ let v = 1; try { v = parseFloat(localStorage.getItem(zChave())); } catch (e) {} return ZOOM.indexOf(v) >= 0 ? v : 1; }
-  function zAplicar(){ const z = zLer(); if (z === 1) document.documentElement.style.removeProperty("--zoom"); else document.documentElement.style.setProperty("--zoom", String(z)); }
-  function zPasso(d){
-    const at = zLer(), i = ZOOM.indexOf(at), n = d === 0 ? 1 : ZOOM[Math.max(0, Math.min(ZOOM.length - 1, (i < 0 ? 2 : i) + (d > 0 ? 1 : -1)))];
-    try { if (n === 1) localStorage.removeItem(zChave()); else localStorage.setItem(zChave(), String(n)); } catch (e) {}
-    zAplicar(); cfgEstado(); if (cfgM && cfgM.classList.contains("on")) posMenu(cfgM, $("#btnCfg"));
+  // Escolha guardada neste aparelho; o valor aplicado (zLer) para onde a tela ainda comporta o texto sem cortes.
+  function zEscolhido(){ let v = 1; try { v = parseFloat(localStorage.getItem(zChave())); } catch (e) {} return ZOOM.indexOf(v) >= 0 ? v : 1; }
+  let zEfetivo = null;
+  function zLer(){ return zEfetivo === null ? zEscolhido() : zEfetivo; }
+  function zPor(z){
+    const h = document.documentElement;
+    if (z === 1) h.style.removeProperty("--zoom"); else h.style.setProperty("--zoom", String(z));
+    h.toggleAttribute("data-texto-ampliado", z > 1); // as colunas laterais passam a rolar (base.css)
+    ajustarNumeros();
   }
-  zAplicar(); addEventListener("resize", zAplicar);
+  // O que está cortado, fora da tela ou sobreposto no tamanho aplicado.
+  function zProblemas(){
+    const p = new Set(), larg = document.documentElement.clientWidth || innerWidth;
+    const visivel = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? r : null; };
+    if (document.documentElement.scrollWidth > larg + 1) p.add("pagina");
+    document.querySelectorAll(".top button, header button, #dock button").forEach((b, i) => {
+      const r = visivel(b); if (!r) return;
+      let rola = false; for (let a = b.parentElement; a && a !== document.body; a = a.parentElement) if (/(auto|scroll)/.test(getComputedStyle(a).overflowX)) { rola = true; break; }
+      if (!rola && (r.right > larg + 1 || r.left < -1)) p.add("botao" + i);
+    });
+    const lista = $("#feed") && $("#feed").closest(".tb-sc"), rl = lista && visivel(lista);
+    if (lista && lista.offsetParent && (!rl || rl.height < (zCel() ? 120 : 200))) p.add("lista");
+    // Primeira venda da lista: hora abreviada ou vendedor espremido (nome partido no meio).
+    const linha = $("#feed > *");
+    if (linha) {
+      const hora = linha.querySelector(".c-hora"), vend = linha.querySelector(".c-vendedor");
+      if (hora && hora.scrollWidth > hora.clientWidth + 1) p.add("hora");
+      if (vend && vend.offsetParent && vend.clientWidth < 84) p.add("vendedor");
+    }
+    document.querySelectorAll("#kpis b").forEach((b, i) => { if (b.offsetParent && b.scrollWidth > b.clientWidth + 1) p.add("kpi" + i); });
+    const secoes = [...document.querySelectorAll("section")].filter(e => e.offsetParent && visivel(e));
+    // Só a parte à vista conta: o que está recortado por uma coluna com rolagem não cobre nada.
+    const aVista = e => {
+      let {top, right, bottom, left} = e.getBoundingClientRect();
+      for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) {
+        if (getComputedStyle(a).overflowY === "visible") continue;
+        const c = a.getBoundingClientRect();
+        top = Math.max(top, c.top); bottom = Math.min(bottom, c.bottom); left = Math.max(left, c.left); right = Math.min(right, c.right);
+      }
+      return {top, right, bottom, left};
+    };
+    secoes.forEach((e, i) => {
+      const a = aVista(e);
+      if (e.scrollHeight > e.clientHeight + 4 && !/(auto|scroll)/.test(getComputedStyle(e).overflowY)) p.add("corte" + i);
+      if (a.right > larg + 1) p.add("fora" + i);
+      secoes.forEach((o, j) => {
+        if (j <= i || e.contains(o) || o.contains(e)) return;
+        const c = aVista(o);
+        if (Math.min(a.right, c.right) - Math.max(a.left, c.left) > 4 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 4) p.add("sobre" + i + "-" + j);
+      });
+    });
+    return p;
+  }
+  function zAplicar(){
+    const escolhido = zEscolhido();
+    const medidos = [document.body];
+    medidos.forEach(e => e.classList.add("medindo"));
+    try {
+      let z = escolhido;
+      if (escolhido > 1) {
+        zPor(1);
+        const base = zProblemas(); // o que já acontece em 100% não é motivo para reduzir
+        for (;;) {
+          zPor(z);
+          if (z <= 1 || [...zProblemas()].every(k => base.has(k))) break;
+          z = Math.max(1, Math.round((z - 0.05) * 100) / 100);
+        }
+      } else zPor(z);
+      zEfetivo = z;
+      setTimeout(posAvisos, 0);
+    } finally {
+      void document.documentElement.offsetHeight;
+      medidos.forEach(e => e.classList.remove("medindo"));
+    }
+    cfgEstado();
+  }
+  let zEspera = 0;
+  const zAgendar = () => { clearTimeout(zEspera); zEspera = setTimeout(() => { try { zAplicar(); } catch (e) { /* aparência: nunca atrapalha o painel */ } }, 120); };
+  function zPasso(d){
+    const at = zEscolhido(), i = ZOOM.indexOf(at), n = d === 0 ? 1 : ZOOM[Math.max(0, Math.min(ZOOM.length - 1, (i < 0 ? 2 : i) + (d > 0 ? 1 : -1)))];
+    try { if (n === 1) localStorage.removeItem(zChave()); else localStorage.setItem(zChave(), String(n)); } catch (e) {}
+    zAplicar(); if (cfgM && cfgM.classList.contains("on")) posMenu(cfgM, $("#btnCfg"));
+    if (zLer() < n) E().toast("<b>Tamanho do texto</b> · limitado a " + Math.round(zLer() * 100) + "% nesta tela, para nada ficar cortado.");
+  }
+  if (zEscolhido() !== 1) document.documentElement.style.setProperty("--zoom", String(zEscolhido())); // já no 1º desenho
+  zAgendar(); addEventListener("resize", zAgendar);
+  // Avisos logo abaixo do topo, sem cobrir a busca nem os botões de tipo.
+  function posAvisos(){ const t = document.querySelector(".top, body > header"), b = t ? t.getBoundingClientRect().bottom : 0; if (b > 0 && b < innerHeight / 2) document.documentElement.style.setProperty("--toasts-topo", Math.round(b / zLer() + 8) + "px"); }
+  addEventListener("resize", () => setTimeout(posAvisos, 200)); setTimeout(posAvisos, 600);
+  // Os dados chegam depois (e mudam ao vivo): o tamanho é conferido de novo quando os indicadores e a lista mudam.
+  if (typeof MutationObserver === "function") {
+    const zObs = new MutationObserver(() => { if (zEscolhido() > 1) zAgendar(); });
+    ["#kpis", "#feed"].forEach(s => { const e = $(s); if (e) zObs.observe(e, {childList: true}); });
+    addEventListener("click", ev => { if (zEscolhido() > 1 && ev.target.closest && ev.target.closest("[role=tab], #dock, .nav")) zAgendar(); });
+  }
   // Atualização: mesma opção do relatório clássico ("fdb_recarga_auto"; ligada por padrão).
   const recLigada = () => { try { return localStorage.getItem("fdb_recarga_auto") !== "0"; } catch (e) { return true; } };
   function cfgEstado(){
@@ -728,7 +824,7 @@
     const e = cfgM.querySelector(".cfgEst"); if (e) e.textContent = PERF_EST();
     const r = cfgM.querySelector("#cfgRec"); if (r) r.checked = recLigada();
     const re = cfgM.querySelector(".cfgRecEst"); if (re) re.textContent = recLigada() ? "Automática" : "Manual";
-    const z = zLer(), ze = cfgM.querySelector(".cfgZEst"); if (ze) ze.textContent = Math.round(z * 100) + "%";
+    const z = zEscolhido(), ze = cfgM.querySelector(".cfgZEst"); if (ze) ze.textContent = Math.round(z * 100) + "%" + (zLer() < z ? " (nesta tela: " + Math.round(zLer() * 100) + "%)" : "");
     cfgM.querySelectorAll("[data-z]").forEach(b => { const d = Number(b.dataset.z); b.disabled = (d < 0 && z <= ZOOM[0]) || (d > 0 && z >= ZOOM[ZOOM.length - 1]); if (!d) b.setAttribute("aria-pressed", z === 1 ? "true" : "false"); });
   }
   function fecharCfg(){ if (!cfgM) return; cfgM.classList.remove("on"); const b = $("#btnCfg"); if (b) b.setAttribute("aria-expanded", "false"); }

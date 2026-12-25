@@ -195,19 +195,22 @@ test("gerador: duplicata gerencial→NFC-e vai para o painel e sai da tabela", (
     assert.ok(!dados.vendas.some(v => v.numero === "300" || v.numero === "000300"), "gerencial absorvida continuou na tabela");
 });
 
-test("gerador: gerencial convertida sem vínculo é absorvida pelo documento fiscal usando os valores FINAIS", () => {
+test("gerador: gerencial convertida sem vínculo é absorvida pelo documento fiscal usando os valores FINAIS", (t) => {
+    // Horas logo após a meia-noite, para nunca ficarem no futuro (hora futura é sempre corrigida para a atual).
+    const agora = new Date();
+    if (agora.getHours() * 60 + agora.getMinutes() < 12) { t.skip("logo após a meia-noite: as vendas do teste ainda estariam dentro da janela de correção"); return; }
     // Caso real (v3.8.3): o NFCE.TOTAL bruto da gerencial (1000) difere do total
     // final (itens do ALTERACA = 1215,51) — a 1ª reconciliação não via o par,
     // só o auto-teste. Agora o documento fiscal prevalece automaticamente.
-    // Janela de correção de 5 min: com a padrão (180 min), entre 13:00 e 13:07 a venda das 10:07 ganhava
-    // a hora atual e a das 10:00 não, e o par se desfazia só nesse horário do dia.
+    // Janela de correção de 5 min: com a padrão (180 min), uma das duas vendas do par podia ganhar a hora
+    // atual e a outra não, desfazendo o par em certos horários do dia.
     const dir = montarPasta({ janelaCorrecaoHoraMin: 5 }, {
         nfce: [
-            { numero: "62418", hora: "10:00:00", modelo: 99, total: 1000, vendedor: "VENDEDOR A" },
-            { numero: "306", hora: "10:07:00", modelo: 65, total: 1215.51, vendedor: "VENDEDOR A" },
+            { numero: "62418", hora: "00:00:00", modelo: 99, total: 1000, vendedor: "VENDEDOR A" },
+            { numero: "306", hora: "00:03:00", modelo: 65, total: 1215.51, vendedor: "VENDEDOR A" },
             // Mesmo valor e janela, vendedores diferentes: duas vendas — fica tudo.
-            { numero: "63538", hora: "11:00:00", modelo: 99, total: 19, vendedor: "VENDEDOR A" },
-            { numero: "125319", hora: "11:03:00", modelo: 65, total: 19, vendedor: "VENDEDOR B" }
+            { numero: "63538", hora: "00:01:00", modelo: 99, total: 19, vendedor: "VENDEDOR A" },
+            { numero: "125319", hora: "00:04:00", modelo: 65, total: 19, vendedor: "VENDEDOR B" }
         ],
         alt: [
             { pedido: "62418", desc: "PRODUTO A", qtd: 1, total: 1000 },
@@ -221,7 +224,7 @@ test("gerador: gerencial convertida sem vínculo é absorvida pelo documento fis
     const doc = dados.vendas.find(v => num(v) === "306");
     assert.ok(doc, "o documento fiscal tem que continuar");
     assert.ok(Math.abs(doc.total - 1215.51) < 0.001);
-    assert.strictEqual(String(doc.hora).substring(0, 5), "10:00", "a venda convertida mantém a hora da gerencial");
+    assert.strictEqual(String(doc.hora).substring(0, 5), "00:00", "a venda convertida mantém a hora da gerencial");
     const par = dados.duplicatas.provaveis.find(d => String(d.gerencial).replace(/^0+/, "") === "62418");
     assert.ok(par, "o par vai para o painel Duplicatas");
     assert.strictEqual(String(par.docNumero).replace(/^0+/, ""), "306");

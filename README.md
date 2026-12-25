@@ -12,10 +12,10 @@
 </p>
 
 <p align="center">
-  <img alt="servidor: v2.45.5" src="https://img.shields.io/badge/servidor-v2.45.5-2563EB?style=flat">
+  <img alt="servidor: v2.45.6" src="https://img.shields.io/badge/servidor-v2.45.6-2563EB?style=flat">
   <img alt="gerador: v3.51.0" src="https://img.shields.io/badge/gerador-v3.51.0-2563EB?style=flat">
   <img alt="bandeja: v1.9.3" src="https://img.shields.io/badge/bandeja-v1.9.3-2563EB?style=flat">
-  <img alt="testes: 104 passando" src="https://img.shields.io/badge/testes-104%20passando-22C55E?style=flat">
+  <img alt="testes: 105 passando" src="https://img.shields.io/badge/testes-105%20passando-22C55E?style=flat">
   <img alt="plataforma: Windows 10 | 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4?style=flat">
   <img alt="banco: somente leitura" src="https://img.shields.io/badge/banco-somente%20leitura-DC2626?style=flat">
   <a href="LICENSE"><img alt="licença: proprietária" src="https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-6B7280?style=flat"></a>
@@ -313,7 +313,7 @@ Cada celular ou computador tem as **suas** preferências; quando um muda, os out
 
 | Onde | O quê |
 |---|---|
-| **Configurações → Nesta tela** | Visualização, desempenho, recarregar ou não ao detectar mudanças e tamanho do texto (salvos no próprio navegador) |
+| **Configurações → Nesta tela** | Visualização, desempenho, recarregar ou não ao detectar mudanças e tamanho do texto (salvos no próprio navegador; com busca, tipo ou vendedor, o topo do clássico mostra os valores do filtro; o tamanho é aplicado até onde a tela comporta sem cortar nada, e o menu mostra o valor em uso) |
 | **Configurações → Minhas preferências** | **Nome deste aparelho** (apelido, ex.: "Celular do Caixa 1"), duração dos avisos, termos proibidos (com **Importar do servidor** e **Juntar com os do servidor**) e teclas de atalho |
 
 Só é guardado o que foi alterado; o resto segue o **padrão do servidor**, e **Voltar ao padrão do servidor** desfaz (o apelido fica). O **computador do servidor** é o único que muda o padrão de todos, as configurações do sistema e o banco; ele também pode aplicar o padrão a todos os aparelhos e editar ou restaurar um aparelho conectado. As preferências ficam em `preferencias-aparelhos.json`, na pasta do sistema, e cada aparelho é reconhecido por um cookie com um código aleatório (`fdb_ap`).
@@ -669,7 +669,7 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 Os testes rodam **sem Firebird real**: um banco simulado em `test/mock-firebird` responde às consultas.
 
 ```bash
-npm test          # 104 testes (Node.js 22 ou superior)
+npm test          # 105 testes (Node.js 22 ou superior)
 npm run lint      # verificação estática, sem dependências
 npm run layout    # confere alinhamento e encaixe em 25 tamanhos de tela (celular, tablet e computador)
 npm run comparar  # compara o relatório e as páginas gerados agora com os de outra versão do projeto (padrão: a main do GitHub); serve de prova nas mudanças que só reorganizam o código

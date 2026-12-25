@@ -1,6 +1,6 @@
 /* relatorio/script/60-paineis-e-hud.js — Central de Relatórios FDB · script do relatório clássico: movimento, painel detalhado, HUD e painéis minimizáveis.
-   @version 1.1.0
-     1.1.0 - 2026-12-10 - Gráficos do painel detalhado e do HUD desenhados na largura real do cartão: o texto dos eixos fica com 12 px ou mais também no celular.
+   @version 1.2.0
+     1.2.0 - 2026-12-25 - O tamanho do texto é aplicado até onde a tela comporta; formas de pagamento com acento.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── MOVIMENTO (v3.12.0) — só no modo de desempenho "Completo" ───────────────
@@ -346,7 +346,7 @@ const _hudRender = (d, el) => {
     // Linha acumulada + rosca de pagamentos + vendedores
     h += '<div class="dshCard dshW3"><div class="dshTit">Faturamento acumulado<span class="dshExtra">% do total ao longo do ' + (d.porDia ? "período" : "dia") + '</span></div>' + _dshGraf(W => _hudLinha(d.bk, W), 520) + '</div>';
     const formas = [...d.formas.entries()].sort((a, b) => b[1] - a[1]);
-    const segs = formas.slice(0, 5).map(([n, v], i) => ({ nome: n.charAt(0) + n.slice(1).toLowerCase(), valor: v, cor: ["#22d3ee", "#7dd3fc", "#bae6fd", "#0ea5e9", "#e0f2fe"][i] }));
+    const segs = formas.slice(0, 5).map(([n, v], i) => ({ nome: _NOMES_FORMA[n] || (n.charAt(0) + n.slice(1).toLowerCase()), valor: v, cor: ["#22d3ee", "#7dd3fc", "#bae6fd", "#0ea5e9", "#e0f2fe"][i] }));
     if (formas.length > 5) segs.push({ nome: "Outras", valor: formas.slice(5).reduce((a, f) => a + f[1], 0), cor: "#38bdf8" });
     h += '<div class="dshCard dshW3 hudPag"><div class="dshTit">Formas de pagamento</div>' + _dshRosca(segs, _dshCompacto(formas.reduce((a, f) => a + f[1], 0)), "PAGO") + '</div>';
     h += '<div class="dshCard dshW6"><div class="dshTit">Vendedores<span class="dshExtra">clique para filtrar</span></div><div class="hudVends">'
@@ -471,7 +471,7 @@ const _dshRender = () => {
     h += '<div class="dshCard dshW2"><div class="dshTit">Ranking de vendedores<span class="dshExtra">clique para filtrar</span></div>'
         + _dshBarras(vendArr.slice(0, 8).map(v => ({ nome: v.nome, valor: v.valor, txt: fmt(v.valor), extra: _dshPctTxt(_dshPct(v.valor, tot)), vend: v.nome === "(sem vendedor)" ? "" : v.nome, sel: vendAtual && v.nome === vendAtual, tip: v.nome + ": " + fmt(v.valor) + " em " + v.qtd + " venda(s)" }))) + '</div>';
     const formas = [...d.formas.entries()].sort((a, b) => b[1] - a[1]);
-    const formasSeg = formas.slice(0, 5).map(([n, v], i) => ({ nome: n.charAt(0) + n.slice(1).toLowerCase(), valor: v, cor: _DSH_CORES[i] }));
+    const formasSeg = formas.slice(0, 5).map(([n, v], i) => ({ nome: _NOMES_FORMA[n] || (n.charAt(0) + n.slice(1).toLowerCase()), valor: v, cor: _DSH_CORES[i] }));
     if (formas.length > 5) formasSeg.push({ nome: "Outras", valor: formas.slice(5).reduce((a, f) => a + f[1], 0), cor: "var(--dsh-6)" });
     const totFormas = formas.reduce((a, f) => a + f[1], 0);
     h += '<div class="dshCard dshW2"><div class="dshTit">Formas de pagamento</div>' + _dshRosca(formasSeg, _dshCompacto(totFormas), "PAGO") + '</div>';
@@ -536,7 +536,58 @@ const ZOOM_NIVEIS = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4];
 const _zoomEhCel = () => { try { return window.matchMedia("(max-width: 680px)").matches; } catch (e) { return false; } };
 const _zoomVar = () => _zoomEhCel() ? "--zoom-mob" : "--zoom-pc";
 const _zoomChave = () => _zoomEhCel() ? "fdb_zoom_mob" : "fdb_zoom_pc";
-const _zoomAtual = () => { const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(_zoomVar())); return ZOOM_NIVEIS.indexOf(v) >= 0 ? v : 1; };
+// Escolha guardada neste aparelho. O valor aplicado pode ser menor: ver _zoomAjustar.
+const _zoomAtual = () => { let v = 1; try { v = parseFloat(localStorage.getItem(_zoomChave())); } catch (e) {} return ZOOM_NIVEIS.indexOf(v) >= 0 ? v : 1; };
+let _zoomEfetivo = 1;
+// TAMANHO DO TEXTO ATÉ ONDE A TELA COMPORTA (computador): o zoom amplia a página, mas o layout continua calculado
+// para a largura inteira; acima de 100%, colunas se sobrepunham e botões saíam da tela. Lista o que está cortado.
+const _zoomProblemas = () => {
+    const p = new Set();
+    document.querySelectorAll(".tableWrap thead th").forEach((th, i) => { if (th.offsetParent && th.scrollWidth > th.clientWidth + 1) p.add("th" + i); });
+    const itens = document.querySelector(".tableWrap thead th:last-child");
+    if (itens && itens.offsetParent && itens.getBoundingClientRect().width < 170) p.add("itens");
+    const tabela = document.querySelector(".tableWrap table");
+    for (let el = tabela && tabela.parentElement, n = 0; el && n < 2; el = el.parentElement, n++) if (el.scrollWidth > el.clientWidth + 1) p.add("rolagem" + n);
+    if (tabela && tabela.parentElement.getBoundingClientRect().height < 200) p.add("altura");
+    const limpar = document.getElementById("limparTabela"), acoes = limpar && limpar.parentElement;
+    if (acoes && acoes.scrollWidth > acoes.clientWidth + 1) p.add("acoes");
+    const fila = document.querySelector(".top .right");
+    if (fila) {
+        const meios = [...fila.children].filter(e => e.offsetParent).map(e => e.offsetTop + e.offsetHeight / 2);
+        if (meios.length > 1 && Math.max(...meios) - Math.min(...meios) > 20) p.add("linhas");
+    }
+    document.querySelectorAll(".dshKpi .dshVal, .dshKpi .dshTit").forEach((e, i) => { if (e.offsetParent && e.scrollWidth > e.clientWidth + 1) p.add("cartao" + i); });
+    return p;
+};
+const _zoomAjustar = () => {
+    if (_zoomEhCel()) { _zoomEfetivo = _zoomAtual(); return; }
+    const escolhido = _zoomAtual(), h = document.documentElement.style;
+    const aplicar = (z) => {
+        if (z === 1) h.removeProperty("--zoom-pc"); else h.setProperty("--zoom-pc", String(z));
+        if (typeof window.__ajustarTopo === "function") window.__ajustarTopo();
+    };
+    medirSemTransicao([document.querySelector(".app")], () => {
+        let z = escolhido;
+        if (escolhido > 1) {
+            aplicar(1);
+            const base = _zoomProblemas(); // o que já acontece em 100% não é motivo para reduzir
+            for (;;) {
+                aplicar(z);
+                if (z <= 1 || [..._zoomProblemas()].every(k => base.has(k))) break;
+                z = Math.max(1, Math.round((z - 0.05) * 100) / 100);
+            }
+        } else aplicar(z);
+        _zoomEfetivo = z;
+    });
+    _zoomMarcarMenu();
+};
+let _zoomEspera = 0;
+const _zoomAgendar = () => { clearTimeout(_zoomEspera); _zoomEspera = setTimeout(() => { try { _zoomAjustar(); } catch (e) { /* aparência: nunca derruba a página */ } }, 120); };
+window.__zoomAjustar = _zoomAgendar;
+window.addEventListener("resize", _zoomAgendar, { passive: true });
+window.addEventListener("load", _zoomAgendar);
+try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(_zoomAgendar).catch(() => {}); } catch (e) {}
+_zoomAgendar();
 const _zoomPasso = (dir) => {
     const i = ZOOM_NIVEIS.indexOf(_zoomAtual());
     const novo = dir === 0 ? 1 : ZOOM_NIVEIS[Math.max(0, Math.min(ZOOM_NIVEIS.length - 1, (i < 0 ? 2 : i) + (dir > 0 ? 1 : -1)))];
@@ -548,11 +599,15 @@ const _zoomPasso = (dir) => {
     // Sem disparar "resize": o menu fica parado sob o dedo (A+ / A− várias vezes seguidas);
     // só os textos de "uma linha só" são reajustados ao novo tamanho.
     try { if (typeof window.__linhaUnica === "function") window.__linhaUnica(); } catch (e) {}
+    try {
+        _zoomAjustar();
+        if (!cel && _zoomEfetivo < novo) toast("Tamanho do texto", "Limitado a " + Math.round(_zoomEfetivo * 100) + "% nesta tela, para nada ficar cortado.");
+    } catch (e) {}
 };
 const _zoomMarcarMenu = () => {
     const m = document.getElementById("cfgTela"); if (!m) return;
     const z = _zoomAtual();
-    const est = m.querySelector(".tmZoomEstado"); if (est) est.textContent = Math.round(z * 100) + "%";
+    const est = m.querySelector(".tmZoomEstado"); if (est) est.textContent = Math.round(z * 100) + "%" + (!_zoomEhCel() && _zoomEfetivo < z ? " (nesta tela: " + Math.round(_zoomEfetivo * 100) + "%)" : "");
     m.querySelectorAll(".tmZoomOp").forEach(b => {
         const d = parseInt(b.getAttribute("data-zoom"), 10) || 0;
         b.disabled = (d < 0 && z <= ZOOM_NIVEIS[0]) || (d > 0 && z >= ZOOM_NIVEIS[ZOOM_NIVEIS.length - 1]);

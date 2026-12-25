@@ -313,7 +313,7 @@ Cada celular ou computador tem as **suas** preferências; quando um muda, os out
 
 | Onde | O quê |
 |---|---|
-| **Configurações → Nesta tela** | Visualização, desempenho, recarregar ou não ao detectar mudanças e tamanho do texto (salvos no próprio navegador; o tamanho é aplicado até onde a tela comporta sem cortar nada, e o menu mostra o valor em uso) |
+| **Configurações → Nesta tela** | Visualização, desempenho, recarregar ou não ao detectar mudanças e tamanho do texto (salvos no próprio navegador; com busca, tipo ou vendedor, o topo do clássico mostra os valores do filtro; o tamanho é aplicado até onde a tela comporta sem cortar nada, e o menu mostra o valor em uso) |
 | **Configurações → Minhas preferências** | **Nome deste aparelho** (apelido, ex.: "Celular do Caixa 1"), duração dos avisos, termos proibidos (com **Importar do servidor** e **Juntar com os do servidor**) e teclas de atalho |
 
 Só é guardado o que foi alterado; o resto segue o **padrão do servidor**, e **Voltar ao padrão do servidor** desfaz (o apelido fica). O **computador do servidor** é o único que muda o padrão de todos, as configurações do sistema e o banco; ele também pode aplicar o padrão a todos os aparelhos e editar ou restaurar um aparelho conectado. As preferências ficam em `preferencias-aparelhos.json`, na pasta do sistema, e cada aparelho é reconhecido por um cookie com um código aleatório (`fdb_ap`).

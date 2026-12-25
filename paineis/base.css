@@ -215,6 +215,8 @@ html[data-perf="leve"] .tmMenu{transition:none}
 /* Tamanho do texto (Configurações → Tamanho do texto): a página inteira cresce ou diminui e a
    altura é compensada, para continuar cabendo exatamente na tela. */
 body{zoom:var(--zoom,1);height:calc(100vh / var(--zoom,1));height:calc(100dvh / var(--zoom,1))}
+/* Antes da primeira carga não há valores: os zeros não aparecem como se fossem o resultado do dia. */
+html:not([data-carregado]) :is(#kpis b,#kpis span,#conv,#rod,section [data-tipo],section [data-vend]){visibility:hidden}
 /* Texto ampliado: os blocos laterais mantêm a altura e a coluna rola, em vez de um cobrir o outro. */
 @media (min-width:821px){html[data-texto-ampliado] .col{overflow-y:auto;overflow-x:hidden;min-height:0}html[data-texto-ampliado] .col>.pn{flex-shrink:0!important}}
 
@@ -497,4 +499,4 @@ select.edIn{cursor:pointer;padding-right:8px}
 .c-pag i,.br-n{white-space:normal;overflow-wrap:anywhere;line-height:1.2;text-align:center;min-width:0}.br-n{text-align:left}
 .cv span:nth-child(2){white-space:normal;overflow-wrap:anywhere;line-height:1.25}
 /* Avisos no canto inferior direito, acima das barras fixas do rodapé. */
-body:has(#__srv_novas[style*="display: flex"]) #toasts{top:64px}
+body:has(#__srv_novas[style*="display: flex"]) #toasts{top:max(64px,var(--toasts-topo,0px))}

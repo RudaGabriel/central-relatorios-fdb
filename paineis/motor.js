@@ -1,6 +1,6 @@
 /* paineis/motor.js — Central de Relatórios FDB · motor dos painéis de tela única (dados reais, somente leitura).
  * @version 1.7.1
- *   1.7.1 - 2026-12-25 - Novo clique em "Por tipo" desfaz o filtro; durante a primeira carga, a lista informa que está carregando.
+ *   1.7.1 - 2026-12-25 - Novo clique em "Por tipo" desfaz o filtro; durante a primeira carga, a lista informa que está carregando e os valores ficam em branco.
  * Histórico completo das versões: CHANGELOG.md no repositório.
  * Nada aqui escreve no banco: as páginas só leem o que o servidor já entrega ao relatório. */
 (function(){
@@ -261,7 +261,7 @@
       const m = /<script id="dados" type="application\/json">([\s\S]*?)<\/script>/.exec(txt);
       if (!m) { aviso(FONTE === "/" ? "Gerando o relatório de hoje… aguarde." : "Gerando o relatório do período… aguarde."); setTimeout(() => { carregando = false; carregar(); }, Math.min(8000, 1500 + 500 * tentativas++)); return; }
       tentativas = 0; aviso("");
-      DADOS = JSON.parse(m[1]); inicioCarga = inicio; dataISO = String(DADOS.data || "");
+      DADOS = JSON.parse(m[1]); document.documentElement.setAttribute("data-carregado", ""); inicioCarga = inicio; dataISO = String(DADOS.data || "");
       if (window.BUSCA) { try { BUSCA.indexar(DADOS); proibidosIniciais(); } catch (e) {} }
       // Duplicatas: as mesmas escolhas salvas do relatório clássico (manter as duas, só o documento
       // final ou só a gerencial) valem aqui antes de montar a lista.
@@ -383,7 +383,7 @@
     if (p) { try { if (p.dataset.perfOp === "auto") localStorage.removeItem("fdb_perf"); else localStorage.setItem("fdb_perf", p.dataset.perfOp); } catch (er) {}
       LEVE = perfDecidir(); controlePerf(); if (window.PAINEL && PAINEL.perfMudou) PAINEL.perfMudou(LEVE);
       toast("<b>Desempenho</b> · " + (LEVE ? "Leve (sem animações pesadas)" : "Completo")); return; }
-    const tp = e.target.closest("[data-tipo]"); if (tp) { st.tipo = tp.dataset.tipo === st.tipo && tp.closest("section") ? "todos" : tp.dataset.tipo; $$("[data-tipo]").forEach(b => b.classList.toggle("on", b.dataset.tipo === st.tipo)); renderLista(); return; }
+    const tp = e.target.closest("[data-tipo]"); if (tp) { st.tipo = e.isTrusted && tp.dataset.tipo === st.tipo && tp.closest("section") ? "todos" : tp.dataset.tipo; $$("[data-tipo]").forEach(b => b.classList.toggle("on", b.dataset.tipo === st.tipo)); renderLista(); return; }
     const vd = e.target.closest("[data-vend]"); if (vd) { st.vend = vd.dataset.vend || null; renderLista(); return; }
     const cd = e.target.closest("#feed [data-id]"); if (cd) abrir(cd.dataset.id, cd);
   });

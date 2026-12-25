@@ -325,8 +325,9 @@
     listaKpis = l; ultima(); pConv(); // a última venda e as conversões acompanham a busca e os filtros
   }
   let listaKpis = null;
+  // Num relatório por período, o dia vale antes da hora.
   function ultima(){
-    const en = E(), l = listaKpis || en.vendas, v = l.reduce((m, x) => !m || vendaMin(x) > vendaMin(m) ? x : m, null), b = $("#k-ul"), s = $("#k-ul2"); if (!b) return;
+    const en = E(), l = listaKpis || en.vendas, quando = x => x.dt + " " + x.seg, v = l.reduce((m, x) => !m || quando(x) > quando(m) ? x : m, null), b = $("#k-ul"), s = $("#k-ul2"); if (!b) return;
     if (!v) { b.textContent = "—"; if (s) s.textContent = "nenhuma ainda"; return; }
     const hoje = en.dados && en.dados.data, d = new Date(), iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     const m = d.getHours() * 60 + d.getMinutes() - vendaMin(v);
@@ -790,6 +791,7 @@
         }
       } else zPor(z);
       zEfetivo = z;
+      setTimeout(posAvisos, 0);
     } finally {
       void document.documentElement.offsetHeight;
       medidos.forEach(e => e.classList.remove("medindo"));
@@ -807,7 +809,7 @@
   if (zEscolhido() !== 1) document.documentElement.style.setProperty("--zoom", String(zEscolhido())); // já no 1º desenho
   zAgendar(); addEventListener("resize", zAgendar);
   // Avisos logo abaixo do topo, sem cobrir a busca nem os botões de tipo.
-  const posAvisos = () => { const t = document.querySelector(".top, body > header"), b = t ? t.getBoundingClientRect().bottom : 0; if (b > 0 && b < innerHeight / 2) document.documentElement.style.setProperty("--toasts-topo", Math.round(b / zLer() + 8) + "px"); };
+  function posAvisos(){ const t = document.querySelector(".top, body > header"), b = t ? t.getBoundingClientRect().bottom : 0; if (b > 0 && b < innerHeight / 2) document.documentElement.style.setProperty("--toasts-topo", Math.round(b / zLer() + 8) + "px"); }
   addEventListener("resize", () => setTimeout(posAvisos, 200)); setTimeout(posAvisos, 600);
   // Os dados chegam depois (e mudam ao vivo): o tamanho é conferido de novo quando os indicadores e a lista mudam.
   if (typeof MutationObserver === "function") {

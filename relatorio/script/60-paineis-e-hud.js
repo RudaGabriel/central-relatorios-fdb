@@ -556,6 +556,7 @@ const _zoomProblemas = () => {
         const meios = [...fila.children].filter(e => e.offsetParent).map(e => e.offsetTop + e.offsetHeight / 2);
         if (meios.length > 1 && Math.max(...meios) - Math.min(...meios) > 20) p.add("linhas");
     }
+    document.querySelectorAll(".dshKpi .dshVal, .dshKpi .dshTit").forEach((e, i) => { if (e.offsetParent && e.scrollWidth > e.clientWidth + 1) p.add("cartao" + i); });
     return p;
 };
 const _zoomAjustar = () => {

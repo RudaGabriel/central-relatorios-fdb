@@ -1,6 +1,6 @@
 /* relatorio/script/55-renderizacao.js — Central de Relatórios FDB · script do relatório clássico: motor de renderização assíncrona da tabela.
    @version 1.3.0
-     1.3.0 - 2026-12-25 - "Total por vendedor" acompanha a busca e o tipo; subtítulo com o total completo desde o início; mensagem quando nada é encontrado.
+     1.3.0 - 2026-12-25 - o topo (com busca, tipo ou vendedor) e o "Total por vendedor" (com busca ou tipo) acompanham o filtro; subtítulo com o total completo desde o início; mensagem quando nada é encontrado.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── Motor de renderização assíncrona ────────────────────────────────────────
@@ -26,6 +26,20 @@ const _limparTabelas = (tb, cards) => {
     if (cards) cards.innerHTML = "";
 };
 
+// Topo (quantidades e totais): com busca, tipo ou vendedor, mostra os valores do filtro; sem filtro, os do dia.
+let _topoFiltrado = false;
+const _topoDoFiltro = (lista) => {
+    const filtrando = !!String(qAtual || "").trim() || tipoBusca !== "todos" || !!vendAtual;
+    if (!filtrando && !_topoFiltrado) return;
+    _topoFiltrado = filtrando;
+    document.querySelectorAll(".top .badge").forEach(b => { if (b.querySelector("#tQtdGer, #tDiaSel")) b.classList.toggle("doFiltro", filtrando); });
+    if (!filtrando) { _atualizarCabecalho(); return; }
+    const q = { 99: 0, 65: 0, 55: 0 }, v = { 99: 0, 65: 0, 55: 0 }; let total = 0;
+    for (const x of lista) { const m = Number(x.modelo || 0); total += Number(x.total || 0); if (m in q) { q[m]++; v[m] += Number(x.total || 0); } }
+    const por = (id, t) => { const e = qs(id); if (e) e.textContent = t; };
+    por("#tQtdGer", q[99]); por("#tQtdNfce", q[65]); por("#tQtdNfe", q[55]);
+    por("#tDiaSel", fmt(total)); por("#tDiaGer", fmt(v[99])); por("#tDiaNfce", fmt(v[65])); por("#tDiaNfe", fmt(v[55]));
+};
 // Busca ou filtro sem resultado: a lista diz isso, em vez de ficar em branco.
 const _avisarListaVazia = (n) => {
     const tb = qs("#tb"), cards = qs("#cards"), texto = DADOS.vendas.length ? "Nenhuma venda encontrada para esta busca ou filtro." : "Ainda não há vendas.";
@@ -108,7 +122,9 @@ const renderTabela = () => {
 
     // O subtítulo mostra de imediato o total de TODAS as vendas do filtro, e não só o das linhas já desenhadas.
     let nTotal = filtradas.length, sTotal = soma;
-    for (let i = idx; i < total_itens; i++) if (passaFiltroFast(dados[i], i, ctx)) { nTotal++; sTotal += Number(dados[i].total || 0); }
+    const doFiltro = filtradas.map(o => o.x);
+    for (let i = idx; i < total_itens; i++) if (passaFiltroFast(dados[i], i, ctx)) { nTotal++; sTotal += Number(dados[i].total || 0); doFiltro.push(dados[i]); }
+    _topoDoFiltro(doFiltro);
     _updateCount(nTotal, sTotal, true);
     _avisarListaVazia(nTotal);
     renderResumoVend();
@@ -195,7 +211,7 @@ const renderResumoVend=()=>{
     let body=el.querySelector(".sbResumoBody");
     if(!body){ body=document.createElement("div"); body.className="sbResumoBody"; el.appendChild(body); }
     // Com busca ou tipo escolhido, a soma acompanha o filtro (o vendedor marcado não entra: os demais seguem à vista).
-    const filtrando=!!String(qAtual||"").trim()||tipoBusca!=="todos";
+    const filtrando=!!String(qAtual||"").trim()||tipoBusca!=="todos"; // o vendedor marcado não filtra esta soma
     head.firstElementChild.textContent=filtrando?"Total por vendedor (filtro)":"Total por vendedor";
     let arr=Array.isArray(DADOS.vendTotaisDia)?DADOS.vendTotaisDia:[];
     if(filtrando){

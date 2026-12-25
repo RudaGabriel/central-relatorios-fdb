@@ -1855,9 +1855,9 @@ Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cad
 
 ### 1.23.0 — 2026-12-25
 
-- `estilo.css` 1.13.0: Texto ampliado sem cortes: títulos das colunas em duas linhas, ações da lista quebram de linha, "Fechar" à direita, balões acompanham o tamanho e mensagem de lista vazia.
+- `estilo.css` 1.13.0: Texto ampliado sem cortes: títulos das colunas em duas linhas, ações da lista quebram de linha, "Fechar" à direita, balões e menu Tema acompanham o tamanho, cartões da visão Detalhada sem reticências e mensagem de lista vazia.
 - `script/20-descontos-analise.js` 1.4.4: Excesso de desconto menor que um centavo deixa de gerar alerta.
-- `script/55-renderizacao.js` 1.3.0: "Total por vendedor" acompanha a busca e o tipo; subtítulo com o total completo desde o início; mensagem quando nada é encontrado.
+- `script/55-renderizacao.js` 1.3.0: o topo (com busca, tipo ou vendedor) e o "Total por vendedor" (com busca ou tipo) acompanham o filtro; subtítulo com o total completo desde o início; mensagem quando nada é encontrado.
 - `script/60-paineis-e-hud.js` 1.2.0: O tamanho do texto é aplicado até onde a tela comporta; formas de pagamento com acento.
 - `script/80-atualizar-sem-recarregar.js` 1.0.2: Refaz o ajuste do tamanho do texto depois de atualizar os dados.
 - `script/85-atalhos.js` 1.0.2: "Atualizar" e "Gerar por período" continuam no relatório clássico.
@@ -1986,7 +1986,7 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 
 ### 1.31.0 — 2026-12-25
 
-- `motor.js` 1.7.1: Novo clique em "Por tipo" desfaz o filtro; durante a primeira carga, a lista informa que está carregando.
+- `motor.js` 1.7.1: Novo clique em "Por tipo" desfaz o filtro; durante a primeira carga, a lista informa que está carregando e os valores ficam em branco.
 - `painel.js` 1.17.0: Tamanho do texto limitado ao que a tela comporta; avisos abaixo do topo; última venda e conversões acompanham a busca.
 - `base.css` 1.18.0: Colunas com rolagem no texto ampliado e posição dos avisos abaixo do topo.
 

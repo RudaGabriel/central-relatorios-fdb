@@ -39,6 +39,7 @@
         try { const od = document.getElementById("ovDesc"); if (od && typeof od._render === "function") od._render(); } catch (_) {}   // janela Descontos aberta: dados novos
         try { if (_dshVisivel()) _dshRender(); } catch (_) {}
         try { if (typeof window.__linhaUnica === "function") window.__linhaUnica(); } catch (_) {}
+        try { if (typeof window.__zoomAjustar === "function") window.__zoomAjustar(); } catch (_) {}
     };
     window.__atualizarSemRecarregar = async () => {
         if (rodando) { deNovo = true; return true; }

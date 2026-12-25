@@ -181,6 +181,7 @@ if (typeof window.__nc_iniciarResize === "function") {
             topo.classList.add("compacto1");
             if (quebrou()) topo.classList.add("compacto");
         });
+        window.__ajustarTopo = ajustar;
         let pendente = 0;
         const agendar = () => { if (!pendente) pendente = requestAnimationFrame(() => { pendente = 0; ajustar(); }); };
         // Auto-teste, Descontos e os contadores aparecem depois: a fileira é observada e ajustada antes do desenho da tela

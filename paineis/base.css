@@ -1,6 +1,6 @@
 /* paineis/base.css — Central de Relatórios FDB · estrutura comum dos painéis de tela única.
-   @version 1.17.0
-     1.17.0 - 2026-12-24 - Avisos no topo, ao centro.
+   @version 1.18.0
+     1.18.0 - 2026-12-25 - Colunas com rolagem no texto ampliado e posição dos avisos abaixo do topo.
    Histórico completo das versões: CHANGELOG.md no repositório.
    Cores e relevo vêm de cada tema (variáveis --bg, --pn, --tx, --mu, --ln, --ac, --hv, --sel). */
 *{box-sizing:border-box;margin:0;padding:0}
@@ -235,7 +235,7 @@ body{zoom:var(--zoom,1);height:calc(100vh / var(--zoom,1));height:calc(100dvh / 
 .logo.semImg:before{content:"FDB"}
 
 /* Avisos: mesmo padrão do relatório clássico (texto, fechar e barra de tempo restante) */
-#toasts{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:2147483000;display:flex;flex-direction:column;gap:10px;pointer-events:none;width:max-content;max-width:min(440px,calc(100vw - 32px))}
+#toasts{position:fixed;top:var(--toasts-topo,calc(12px + env(safe-area-inset-top,0px)));left:50%;transform:translateX(-50%);z-index:2147483000;display:flex;flex-direction:column;gap:10px;pointer-events:none;width:max-content;max-width:min(440px,calc(100vw - 32px))}
 .tst{pointer-events:auto;position:relative;overflow:hidden;background:var(--mbg,var(--cab,var(--pn)));color:var(--tx);border:1px solid var(--ln);border-radius:12px;box-shadow:0 16px 36px -14px rgba(0,0,0,.5);padding:12px 38px 15px 14px;font:600 13px/1.4 Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:0;text-transform:none;opacity:0;transform:translateY(-10px);transition:opacity .22s,transform .22s}
 .tst.on{opacity:1;transform:none}
 .tst b{color:var(--ac);font-weight:700}

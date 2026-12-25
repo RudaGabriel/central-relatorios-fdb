@@ -5,13 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.45.5
+ * @version 2.45.6
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.45.5 - 2026-12-24 - Selo com animação própria e pulso; avisos no topo, ao centro.
+ *   2.45.6 - 2026-12-25 - "Atualizar" e "Gerar por período" no relatório clássico continuam no clássico, mesmo com um painel escolhido como início.
  */
 
 
@@ -19,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.45.5";
+const SERVER_VERSION = "2.45.6";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');

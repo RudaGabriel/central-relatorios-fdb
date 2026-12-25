@@ -1,6 +1,6 @@
 /* relatorio/script/94-recarga-e-celular.js — Central de Relatórios FDB · script do relatório clássico: recarga sem piscar e uma linha só no celular.
-   @version 1.3.0
-     1.3.0 - 2026-12-24 - Medição do layout sem transições (os botões do topo deixam de piscar).
+   @version 1.3.1
+     1.3.1 - 2026-12-25 - Ajuste do topo disponível para a mudança do tamanho do texto.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── RECARREGAMENTO SEM PISCAR (v3.19.0) ─────────────────────────────────────

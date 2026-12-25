@@ -1,6 +1,6 @@
 /* relatorio/estilo.css — Central de Relatórios FDB · estilo (CSS) do relatório clássico, lido pelo gerar-relatorio-html.js.
-   @version 1.12.1
-     1.12.1 - 2026-12-24 - Medição do layout sem transições (os botões do topo deixam de piscar).
+   @version 1.13.0
+     1.13.0 - 2026-12-25 - Texto ampliado sem cortes: títulos das colunas em duas linhas, ações da lista quebram de linha, "Fechar" à direita, balões acompanham o tamanho e mensagem de lista vazia.
    Histórico completo das versões: CHANGELOG.md no repositório. Este cabeçalho não vai para a página. */
 
 :root {
@@ -335,6 +335,7 @@ html[data-vis="detalhada"] .tableWrap { height: auto; flex: 1 0 min(calc(78vh / 
 @media (min-width: 681px) { html[data-vis="detalhada"] .content:has(.dshTopoBtn[data-acao="restaurar-tudo"]) .tableWrap { flex: 1 1 0; } }
 .dshCard { min-width: 0; background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; position: relative; overflow: hidden; }
 .dshKpi { grid-column: span 1; min-height: 112px; }
+.dshKpi .dshTit { flex-wrap: wrap; row-gap: 2px; } /* o pico desce de linha em vez de ser cortado */
 .dshW2 { grid-column: span 2; } .dshW3 { grid-column: span 3; } .dshW4 { grid-column: span 4; } .dshW6 { grid-column: span 6; }
 .dshTit { font-size:12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .dshTit .dshExtra { font-size:12px; font-weight: 700; letter-spacing: 0.02em; text-transform: none; color: var(--accent); white-space: nowrap; }
@@ -857,6 +858,10 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
 .ov.on .modal { animation: scaleIn 0.22s var(--easing) forwards; }
 .modal { width: min(720px, 100%); max-height: 90vh; display: flex; flex-direction: column; background: var(--bg-panel); border: 1px solid var(--border-focus); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); overflow: hidden; will-change: transform, opacity; }
 .mhead { display: flex; padding: 24px; background: var(--mhead-bg); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+/* "Fechar" sempre à direita do título: o texto longo quebra dentro do seu próprio espaço. */
+.mhead > div:first-child { flex: 1 1 220px; min-width: 0; }
+/* Balões e menu Tema acompanham o tamanho do texto. */
+@media (min-width: 681px) { #__tip, .tmMenu .tmNome, .tmMenu .tmPerfDica { font-size: calc(12px * var(--zoom-pc, 1)) !important; } }
 .mtitle { font-size: 22px; font-weight: 700; color: var(--text-main); letter-spacing: -0.02em; }
 .msub { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
 .mbody { display: flex; flex-direction: column; gap: 5px; padding: 12px; overflow: auto; flex: 1 1 auto; min-height: 0; }
@@ -1238,6 +1243,7 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
 @media (max-width: 440px) { .tmGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tmMenu { padding: 12px 12px 14px; } }
 
 /* Cabeçalhos longos (HORA / CLIENTE, FORMA / NATUREZA) quebram em duas linhas em vez de serem cortados. */
+.semVendas, tbody tr.semVendas td:nth-child(n) { text-align: center; white-space: normal; width: auto; padding: 28px 12px; color: var(--text-muted); }
 thead th, thead th:nth-child(n) { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
 /* Barra de ações da lista: sem espaço (texto ampliado ou janela estreita), quebra em vez de rolar para o lado. */
 @media (min-width: 681px) { .btns { flex-wrap: wrap; overflow-x: visible; } }

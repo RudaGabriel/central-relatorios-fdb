@@ -1,6 +1,6 @@
 /* relatorio/script/60-paineis-e-hud.js — Central de Relatórios FDB · script do relatório clássico: movimento, painel detalhado, HUD e painéis minimizáveis.
-   @version 1.1.0
-     1.1.0 - 2026-12-10 - Gráficos do painel detalhado e do HUD desenhados na largura real do cartão: o texto dos eixos fica com 12 px ou mais também no celular.
+   @version 1.2.0
+     1.2.0 - 2026-12-25 - O tamanho do texto é aplicado até onde a tela comporta; formas de pagamento com acento.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── MOVIMENTO (v3.12.0) — só no modo de desempenho "Completo" ───────────────
@@ -346,7 +346,7 @@ const _hudRender = (d, el) => {
     // Linha acumulada + rosca de pagamentos + vendedores
     h += '<div class="dshCard dshW3"><div class="dshTit">Faturamento acumulado<span class="dshExtra">% do total ao longo do ' + (d.porDia ? "período" : "dia") + '</span></div>' + _dshGraf(W => _hudLinha(d.bk, W), 520) + '</div>';
     const formas = [...d.formas.entries()].sort((a, b) => b[1] - a[1]);
-    const segs = formas.slice(0, 5).map(([n, v], i) => ({ nome: n.charAt(0) + n.slice(1).toLowerCase(), valor: v, cor: ["#22d3ee", "#7dd3fc", "#bae6fd", "#0ea5e9", "#e0f2fe"][i] }));
+    const segs = formas.slice(0, 5).map(([n, v], i) => ({ nome: _NOMES_FORMA[n] || (n.charAt(0) + n.slice(1).toLowerCase()), valor: v, cor: ["#22d3ee", "#7dd3fc", "#bae6fd", "#0ea5e9", "#e0f2fe"][i] }));
     if (formas.length > 5) segs.push({ nome: "Outras", valor: formas.slice(5).reduce((a, f) => a + f[1], 0), cor: "#38bdf8" });
     h += '<div class="dshCard dshW3 hudPag"><div class="dshTit">Formas de pagamento</div>' + _dshRosca(segs, _dshCompacto(formas.reduce((a, f) => a + f[1], 0)), "PAGO") + '</div>';
     h += '<div class="dshCard dshW6"><div class="dshTit">Vendedores<span class="dshExtra">clique para filtrar</span></div><div class="hudVends">'
@@ -471,7 +471,7 @@ const _dshRender = () => {
     h += '<div class="dshCard dshW2"><div class="dshTit">Ranking de vendedores<span class="dshExtra">clique para filtrar</span></div>'
         + _dshBarras(vendArr.slice(0, 8).map(v => ({ nome: v.nome, valor: v.valor, txt: fmt(v.valor), extra: _dshPctTxt(_dshPct(v.valor, tot)), vend: v.nome === "(sem vendedor)" ? "" : v.nome, sel: vendAtual && v.nome === vendAtual, tip: v.nome + ": " + fmt(v.valor) + " em " + v.qtd + " venda(s)" }))) + '</div>';
     const formas = [...d.formas.entries()].sort((a, b) => b[1] - a[1]);
-    const formasSeg = formas.slice(0, 5).map(([n, v], i) => ({ nome: n.charAt(0) + n.slice(1).toLowerCase(), valor: v, cor: _DSH_CORES[i] }));
+    const formasSeg = formas.slice(0, 5).map(([n, v], i) => ({ nome: _NOMES_FORMA[n] || (n.charAt(0) + n.slice(1).toLowerCase()), valor: v, cor: _DSH_CORES[i] }));
     if (formas.length > 5) formasSeg.push({ nome: "Outras", valor: formas.slice(5).reduce((a, f) => a + f[1], 0), cor: "var(--dsh-6)" });
     const totFormas = formas.reduce((a, f) => a + f[1], 0);
     h += '<div class="dshCard dshW2"><div class="dshTit">Formas de pagamento</div>' + _dshRosca(formasSeg, _dshCompacto(totFormas), "PAGO") + '</div>';

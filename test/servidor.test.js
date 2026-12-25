@@ -725,3 +725,12 @@ test("servidor: limites de desconto por grupo — validação e gravação em /a
         assert.strictEqual(lerCfg().limitesDesconto.padraoPct, null, "só o computador do servidor altera os limites (" + rp.status + ")");
     } finally { srv.parar(); }
 });
+
+test("servidor: \"Atualizar\" no relatório clássico continua no clássico", { timeout: 60000 }, async () => {
+    const srv = await iniciarServidor(montarPasta());
+    try {
+        const destino = async caminho => (await fetch(srv.base + caminho, { redirect: "manual" })).headers.get("location") || "";
+        assert.match(await destino("/atualizar?classico=1"), /classico=1/);
+        assert.doesNotMatch(await destino("/atualizar"), /classico=1/);
+    } finally { await srv.parar(); }
+});

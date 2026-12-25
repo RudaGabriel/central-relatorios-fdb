@@ -7,7 +7,7 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.45.5 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.45.6 |
 | [`escolher-banco.js`](#escolher-bancojs) | 1.0.0 |
 | [`atualizador.js`](#atualizadorjs) | 1.0.0 |
 | [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.51.0 |
@@ -25,13 +25,13 @@ Versões em uso hoje:
 | [`gerar_relatorio_por_data.bat`](#gerar_relatorio_por_databat) | 1.5.1 |
 | [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.1 |
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
-| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.12.1 |
+| [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.13.0 |
 | [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.1.2 |
-| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (24 arquivos; `20-descontos-analise.js` em 1.4.3, `55-renderizacao.js` em 1.2.2, `60-paineis-e-hud.js` em 1.1.0, `90-qr-code.js` em 1.1.0, `45-busca-filtros.js` em 1.2.0, `70-ajuda-e-importacao.js` em 1.1.1, `92-configuracoes.js` em 1.4.2, `94-recarga-e-celular.js` em 1.3.0, `10-opcoes-da-tela.js` em 1.0.2, `50-copia.js` em 1.0.1, `80-atualizar-sem-recarregar.js` em 1.0.1, `85-atalhos.js` em 1.0.1, `30-duplicatas.js` em 1.0.1, `40-preferencias.js` em 1.1.0, `65-recarregar-mudancas.js` em 1.0.1, `75-botoes-e-interface.js` em 1.0.3, `00-base.js` em 1.1.0, os demais em 1.0.0) | 1.0.0 |
+| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (24 arquivos; `20-descontos-analise.js` em 1.4.4, `55-renderizacao.js` em 1.3.0, `60-paineis-e-hud.js` em 1.2.0, `90-qr-code.js` em 1.1.0, `45-busca-filtros.js` em 1.2.0, `70-ajuda-e-importacao.js` em 1.1.1, `92-configuracoes.js` em 1.4.2, `94-recarga-e-celular.js` em 1.3.1, `10-opcoes-da-tela.js` em 1.0.2, `50-copia.js` em 1.0.1, `80-atualizar-sem-recarregar.js` em 1.0.2, `85-atalhos.js` em 1.0.2, `30-duplicatas.js` em 1.0.1, `40-preferencias.js` em 1.1.0, `65-recarregar-mudancas.js` em 1.0.1, `75-botoes-e-interface.js` em 1.0.3, `00-base.js` em 1.1.0, os demais em 1.0.0) | 1.0.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
-| [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.0 |
-| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.16.1 |
-| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.17.0 |
+| [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.1 |
+| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.17.0 |
+| [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.18.0 |
 | [`paineis/comum.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.1 |
 | [`paineis/corpo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.5.0 |
 | [`paineis/relevo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.4.3 |
@@ -45,6 +45,10 @@ Versões em uso hoje:
 ---
 
 ## `servidor-relatorio.js`
+
+### 2.45.6 — 2026-12-25
+
+- "Atualizar" e "Gerar por período" no relatório clássico continuam no clássico, mesmo com um painel escolhido como início.
 
 Servidor.
 
@@ -1849,6 +1853,16 @@ Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cad
 - `pagina.html`: o HTML fixo (cabeçalho, barras, tabelas e janelas), com marcadores `{{NOME}}` que o gerador preenche.
 - `script/`: o script do navegador, em módulos por assunto `NN-nome.js` (juntados em ordem de nome), com marcadores `__GERADOR_NOME__`.
 
+### 1.23.0 — 2026-12-25
+
+- `estilo.css` 1.13.0: Texto ampliado sem cortes: títulos das colunas em duas linhas, ações da lista quebram de linha, "Fechar" à direita, balões acompanham o tamanho e mensagem de lista vazia.
+- `script/20-descontos-analise.js` 1.4.4: Excesso de desconto menor que um centavo deixa de gerar alerta.
+- `script/55-renderizacao.js` 1.3.0: "Total por vendedor" acompanha a busca e o tipo; subtítulo com o total completo desde o início; mensagem quando nada é encontrado.
+- `script/60-paineis-e-hud.js` 1.2.0: O tamanho do texto é aplicado até onde a tela comporta; formas de pagamento com acento.
+- `script/80-atualizar-sem-recarregar.js` 1.0.2: Refaz o ajuste do tamanho do texto depois de atualizar os dados.
+- `script/85-atalhos.js` 1.0.2: "Atualizar" e "Gerar por período" continuam no relatório clássico.
+- `script/94-recarga-e-celular.js` 1.3.1: Ajuste do topo disponível para a mudança do tamanho do texto.
+
 ### 1.22.0 — 2026-12-24
 
 - **Botões do topo sem piscar** (`00-base.js` 1.1.0, `94-recarga-e-celular.js` 1.3.0, `92-configuracoes.js` 1.4.2, `75-botoes-e-interface.js` 1.0.3, `10-opcoes-da-tela.js` 1.0.2, `estilo.css` 1.12.1): no modo leve, a medição ocorria antes de o tamanho mudar, o texto dos botões alternava e o botão Configurações descia de linha.
@@ -1969,6 +1983,12 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.31.0 — 2026-12-25
+
+- `motor.js` 1.7.1: Novo clique em "Por tipo" desfaz o filtro; durante a primeira carga, a lista informa que está carregando.
+- `painel.js` 1.17.0: Tamanho do texto limitado ao que a tela comporta; avisos abaixo do topo; última venda e conversões acompanham a busca.
+- `base.css` 1.18.0: Colunas com rolagem no texto ampliado e posição dos avisos abaixo do topo.
 
 ### 1.30.0 — 2026-12-24
 

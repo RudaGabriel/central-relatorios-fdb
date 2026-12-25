@@ -1,6 +1,6 @@
 /* paineis/painel.js — Central de Relatórios FDB · conteúdo comum dos painéis de tela única.
- * @version 1.16.1
- *   1.16.1 - 2026-12-24 - Ajuste dos valores grandes medido sem transições.
+ * @version 1.17.0
+ *   1.17.0 - 2026-12-25 - Tamanho do texto limitado ao que a tela comporta; avisos abaixo do topo; última venda e conversões acompanham a busca.
  * Histórico completo das versões: CHANGELOG.md no repositório.
  * Usa o motor (ENG) para os dados reais e o ao vivo. Cada tema só posiciona e estiliza os blocos
  * (ids): #kpis, #tipos, #pagtos, #caixas, #horas, #produtos, #conv, #vends, #cab, #feed, #rod,
@@ -295,13 +295,20 @@
     // convertidas; as prováveis (reconciliação por valor) vêm das duplicatas. Gerador antigo: só as duplicatas.
     const conv = en.dados && Array.isArray(en.dados.conversoes) ? en.dados.conversoes : null;
     const semZ = v => String(v || "").replace(/^0+/, "");
-    const cf = conv || (Array.isArray(d.confirmadas) ? d.confirmadas : []);
+    let cf = conv || (Array.isArray(d.confirmadas) ? d.confirmadas : []);
     const jaTem = new Set(cf.map(o => semZ(o.gerencial)));
-    const pv = (Array.isArray(d.provaveis) ? d.provaveis : []).filter(o => !jaTem.has(semZ(o.gerencial)));
+    let pv = (Array.isArray(d.provaveis) ? d.provaveis : []).filter(o => !jaTem.has(semZ(o.gerencial)));
+    // Com busca ou filtro, ficam só as conversões cujo documento está na lista.
+    const filtrando = !!listaKpis && listaKpis.length < en.vendas.length;
+    if (filtrando) {
+      const nums = new Set(listaKpis.map(x => semZ(x.n)));
+      cf = cf.filter(o => nums.has(semZ(o.docNumero)) || nums.has(semZ(o.gerencial)));
+      pv = pv.filter(o => nums.has(semZ(o.docNumero)) || nums.has(semZ(o.gerencial)));
+    }
     const lin = (o, tipo) => `<div class="cv ${tipo}"><span class="mn">${en.esc(String(o.hora || "").slice(0, 5) || "—")}</span><span title="Gerencial ${en.esc(o.gerencial || "—")} convertida em ${o.docNumero ? (Number(o.docModelo) === 55 ? "NF-e" : "NFC-e") + " " + en.esc(o.docNumero) : "documento fiscal"}"><b class="mn">${en.esc(o.gerencial || "—")}</b> → ${o.docNumero ? (Number(o.docModelo) === 55 ? "NF-e" : "NFC-e") + ` <b class="mn">${en.esc(o.docNumero)}</b>` : "nota fiscal"}</span><span class="mn">${o.total != null ? num(o.total) : ""}</span><em>Gerencial · ${tipo === "cf" ? "confirmada" : "provável"}</em></div>`;
     const n = cf.length + pv.length, cont = $("#conv-n"); if (cont) cont.textContent = n ? String(n) : "";
     el.classList.toggle("semHora", n > 0 && !cf.concat(pv).some(o => o.hora));
-    el.innerHTML = n ? cf.map(o => lin(o, "cf")).join("") + pv.map(o => lin(o, "pv")).join("") : `<div class="obs">Nenhuma gerencial convertida em nota hoje (nada contado em dobro).</div>`;
+    el.innerHTML = n ? cf.map(o => lin(o, "cf")).join("") + pv.map(o => lin(o, "pv")).join("") : `<div class="obs">${filtrando ? "Nenhuma conversão entre as vendas deste filtro." : "Nenhuma gerencial convertida em nota hoje (nada contado em dobro)."}</div>`;
   }
   function pKpis(l){
     const en = E(); if (!$("#kpis")) return;
@@ -315,10 +322,11 @@
     en.numero($("#k-hr"), hs ? tot / hs : 0); set("#k-hr2", hs ? (l.length / hs).toLocaleString("pt-BR", {maximumFractionDigits: 1}) + " vendas/h em " + hs + " h" : "—");
     const fi = l.filter(x => x.t === "NFC-e" || x.t === "NF-e").reduce((s, x) => s + x.tot, 0);
     set("#k-fi", pctTxt(pct(fi, tot))); set("#k-fi2", en.fmt(fi));
-    ultima();
+    listaKpis = l; ultima(); pConv(); // a última venda e as conversões acompanham a busca e os filtros
   }
+  let listaKpis = null;
   function ultima(){
-    const en = E(), v = en.vendas[0], b = $("#k-ul"), s = $("#k-ul2"); if (!b) return;
+    const en = E(), l = listaKpis || en.vendas, v = l.reduce((m, x) => !m || vendaMin(x) > vendaMin(m) ? x : m, null), b = $("#k-ul"), s = $("#k-ul2"); if (!b) return;
     if (!v) { b.textContent = "—"; if (s) s.textContent = "nenhuma ainda"; return; }
     const hoje = en.dados && en.dados.data, d = new Date(), iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     const m = d.getHours() * 60 + d.getMinutes() - vendaMin(v);
@@ -798,6 +806,9 @@
   }
   if (zEscolhido() !== 1) document.documentElement.style.setProperty("--zoom", String(zEscolhido())); // já no 1º desenho
   zAgendar(); addEventListener("resize", zAgendar);
+  // Avisos logo abaixo do topo, sem cobrir a busca nem os botões de tipo.
+  const posAvisos = () => { const t = document.querySelector(".top, body > header"), b = t ? t.getBoundingClientRect().bottom : 0; if (b > 0 && b < innerHeight / 2) document.documentElement.style.setProperty("--toasts-topo", Math.round(b / zLer() + 8) + "px"); };
+  addEventListener("resize", () => setTimeout(posAvisos, 200)); setTimeout(posAvisos, 600);
   // Os dados chegam depois (e mudam ao vivo): o tamanho é conferido de novo quando os indicadores e a lista mudam.
   if (typeof MutationObserver === "function") {
     const zObs = new MutationObserver(() => { if (zEscolhido() > 1) zAgendar(); });

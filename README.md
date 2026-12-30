@@ -12,10 +12,10 @@
 </p>
 
 <p align="center">
-  <img alt="servidor: v2.45.6" src="https://img.shields.io/badge/servidor-v2.45.6-2563EB?style=flat">
+  <img alt="servidor: v2.46.0" src="https://img.shields.io/badge/servidor-v2.46.0-2563EB?style=flat">
   <img alt="gerador: v3.51.0" src="https://img.shields.io/badge/gerador-v3.51.0-2563EB?style=flat">
   <img alt="bandeja: v1.9.3" src="https://img.shields.io/badge/bandeja-v1.9.3-2563EB?style=flat">
-  <img alt="testes: 105 passando" src="https://img.shields.io/badge/testes-105%20passando-22C55E?style=flat">
+  <img alt="testes: 107 passando" src="https://img.shields.io/badge/testes-107%20passando-22C55E?style=flat">
   <img alt="plataforma: Windows 10 | 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4?style=flat">
   <img alt="banco: somente leitura" src="https://img.shields.io/badge/banco-somente%20leitura-DC2626?style=flat">
   <a href="LICENSE"><img alt="licença: proprietária" src="https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-6B7280?style=flat"></a>
@@ -83,7 +83,7 @@ Ela roda em segundo plano no Windows, com ícone na bandeja: inicia com o comput
 |---|---|
 | ![Janela com as vendas que passaram do desconto máximo do grupo, com o percentual aplicado, o limite e o valor excedido](docs/capturas/descontos-classico.png) | <img src="docs/capturas/descontos-painel.png" alt="Painel Relevo no celular, com a janela de descontos acima do permitido aberta" width="260"> |
 
-| PIN de acesso definido nas Configurações (só no computador do servidor) |
+| PIN de usuário e PIN de administrador definidos nas Configurações |
 |---|
 | <img src="docs/capturas/pin-configuracoes.png" alt="Janela Editar configurações na seção PIN de acesso, com o campo do novo PIN vazio, a escolha de onde pedir o PIN e o botão Salvar PIN" width="520"> |
 
@@ -110,10 +110,10 @@ As capturas usam dados fictícios e são geradas pelo próprio projeto (`npm run
 - **Busca poderosa.** Filtros por valor, intervalo, soma de vendas, teto da soma (`@5000`), horário, campo, "ou", "e" e exclusões, que podem ser combinados. Veja [Busca e filtros](#busca).
 - **Computador e celular.** Layout próprio para cada tela. O celular abre o relatório com um QR code, e as páginas saem compactadas (gzip) para gastar menos dados.
 - **De qualquer lugar.** Pelo Tailscale (gratuito), no 4G ou em outro Wi-Fi, sem abrir porta no roteador e sem expor nada na internet. Veja [Acesso fora da loja](#fora).
-- **Cada aparelho do seu jeito.** Avisos, termos proibidos, teclas de atalho, apelido e opções de tela são guardados por aparelho; só o computador do servidor muda o padrão de todos.
+- **Cada aparelho do seu jeito.** Avisos, termos proibidos, teclas de atalho, apelido e opções de tela são guardados por aparelho; só o computador do servidor (ou o administrador) muda o padrão de todos.
 - **Controle de descontos por grupo.** Você escolhe os grupos de produto do sistema e o desconto máximo de cada um; a venda com item acima do limite ganha um alerta e entra numa área só dela (botão **Descontos**, que só aparece quando há resultado). Veja [Descontos acima do permitido](#descontos).
 - **Somente leitura, de verdade.** Nenhum `INSERT`, `UPDATE` ou `DELETE`: duas travas independentes impedem qualquer escrita no banco do caixa. Veja [Segurança](#leitura).
-- **PIN de acesso opcional.** Definido em Configurações → *PIN de acesso*, só no computador do servidor. Pode valer para todos os aparelhos da rede ou só para o acesso de fora (Tailscale ou internet); cada aparelho digita uma vez e o computador do servidor nunca pede.
+- **PIN de acesso opcional.** Definido em Configurações → *PIN de acesso*, no computador do servidor ou pelo administrador. O **PIN de administrador** (opcional) libera para o aparelho tudo o que o computador do servidor faz. Pode valer para todos os aparelhos da rede ou só para o acesso de fora (Tailscale ou internet); cada aparelho digita uma vez e o computador do servidor nunca pede.
 - **Lê o banco certo.** Se a máquina guarda mais de um arquivo de banco (o do PDV e cópias paradas, de uma migração ou de uma cópia de segurança), o sistema compara a data da última venda de cada um e usa o de atividade mais recente, em vez de ficar com o primeiro que abre. Veja [Qual banco o sistema lê](#qual-banco).
 - **Fácil de ler e de usar.** Textos com contraste confortável, letras de no mínimo 12 px nos painéis, botões grandes o bastante para o toque no celular e navegação completa pelo teclado, com o foco sempre visível (leitores de tela também são atendidos).
 - **Atualização automática.** O sistema procura no GitHub, uma vez por dia (você escolhe o intervalo), se há uma versão nova e, se houver, troca os arquivos da própria pasta e reinicia automaticamente, sem nada a fazer. Há também o botão **Procurar agora**. Veja [Atualização automática](#atualizacao).
@@ -262,7 +262,7 @@ Endereço direto de cada painel: `http://localhost:7734/painel/relevo/` (troque 
 - **Abrir no celular:** clique em **Celular** no topo do relatório (ou na bandeja → *Abrir no celular*) e aponte a câmera para o QR code. O celular precisa estar no **mesmo Wi-Fi**; o endereço é o IP da máquina na rede (`http://IP:7734/`).
 - **Layout próprio:** a página rola inteira, com cartões compactos e uma barra fixa com **Copiar**, **Vendas** e **Mais**.
 - **Quem está conectado:** cada aparelho que abre o relatório aparece no log (`[CONEXAO]`) e na janela *Dispositivos conectados* da bandeja, com tipo, modelo, sistema, navegador, IP, **nome do aparelho** (e o apelido, se houver), preferências e páginas acessadas.
-- **PIN de acesso (opcional):** com `pinAcesso` preenchido no `config.json`, cada celular ou computador da rede pede o PIN na primeira vez e depois lembra dele. O computador do servidor nunca pede.
+- **PIN de acesso (opcional):** com `pinAcesso` preenchido no `config.json`, cada celular ou computador da rede pede o PIN na primeira vez e depois lembra dele. O computador do servidor nunca pede. Há também o **PIN de administrador** (`pinAdmin`, de 6 a 12 dígitos): quem entra com ele (Configurações → *Entrar como administrador*, ou o endereço `/entrar?admin=1`) altera configurações, banco de dados, atualização e PINs pela rede; **Sair do modo administrador** encerra esse acesso no aparelho. Entregue esse PIN somente a quem cuida do sistema.
 - **Menos dados e bateria:** as páginas saem compactadas (gzip) e, com a aba em segundo plano, o relatório consulta o servidor no máximo a cada 5 segundos.
 
 <details>
@@ -316,7 +316,7 @@ Cada celular ou computador tem as **suas** preferências; quando um muda, os out
 | **Configurações → Nesta tela** | Visualização, desempenho, recarregar ou não ao detectar mudanças e tamanho do texto (salvos no próprio navegador; o tamanho é aplicado até onde a tela comporta sem cortar nada, e o menu mostra o valor em uso) |
 | **Configurações → Minhas preferências** | **Nome deste aparelho** (apelido, ex.: "Celular do Caixa 1"), duração dos avisos, termos proibidos (com **Importar do servidor** e **Juntar com os do servidor**) e teclas de atalho |
 
-Só é guardado o que foi alterado; o resto segue o **padrão do servidor**, e **Voltar ao padrão do servidor** desfaz (o apelido fica). O **computador do servidor** é o único que muda o padrão de todos, as configurações do sistema e o banco; ele também pode aplicar o padrão a todos os aparelhos e editar ou restaurar um aparelho conectado. As preferências ficam em `preferencias-aparelhos.json`, na pasta do sistema, e cada aparelho é reconhecido por um cookie com um código aleatório (`fdb_ap`).
+Só é guardado o que foi alterado; o resto segue o **padrão do servidor**, e **Voltar ao padrão do servidor** desfaz (o apelido fica). O **computador do servidor** (e o aparelho que entrou com o PIN de administrador) é o único que muda o padrão de todos, as configurações do sistema e o banco; ele também pode aplicar o padrão a todos os aparelhos e editar ou restaurar um aparelho conectado. As preferências ficam em `preferencias-aparelhos.json`, na pasta do sistema, e cada aparelho é reconhecido por um cookie com um código aleatório (`fdb_ap`).
 
 <a id="qual-banco"></a>
 ## Qual banco o sistema lê
@@ -345,7 +345,7 @@ Na página **Selecionar banco** (`/selecionar-fdb`), cada arquivo encontrado nes
 
 Quando sai uma versão nova do sistema, ela chega à pasta de uso sem que ninguém precise baixar nem copiar arquivos. O sistema procura a versão nova no GitHub (o repositório do projeto), baixa o pacote, confere se ele está íntegro e **troca os arquivos na mesma pasta onde o sistema já roda**; em seguida o servidor reinicia (cerca de 10 segundos) e as telas abertas recarregam automaticamente.
 
-Em **Configurações → Atualização automática** (só no computador do servidor, tanto no relatório clássico quanto nos painéis):
+Em **Configurações → Atualização automática** (no computador do servidor ou como administrador, tanto no relatório clássico quanto nos painéis):
 
 | Opção | Padrão | O que faz |
 |---|---|---|
@@ -379,6 +379,7 @@ O `config.json` não vem com o sistema: ele é criado automaticamente na pasta d
 | `fbUser` / `fbPass` | `SYSDBA` / `masterkey` | Credenciais do Firebird (passadas por variável de ambiente, nunca pela linha de comando) |
 | `pinAcesso` | `""` | PIN de acesso opcional, de 4 a 12 dígitos. Vazio: sem PIN. Com PIN, cada aparelho digita o PIN uma vez; o computador do servidor não precisa. Defina em Configurações → *PIN de acesso* (vale na hora); editado direto neste arquivo, vale ao reiniciar |
 | `pinEscopo` | `"todos"` | Onde o PIN é pedido: `"todos"` os aparelhos da rede ou `"fora"` (só Tailscale, proxy ou internet) |
+| `pinAdmin` | `""` | PIN de administrador, de 6 a 12 dígitos e diferente do `pinAcesso`. O aparelho que entra com ele faz tudo o que o computador do servidor faz. Vazio: desligado. Vale na hora quando definido pela tela |
 | `gestaoViaTailscale` | `false` | Libera a **gestão do servidor** (reiniciar, encerrar, ler o log, listar aparelhos e abrir programas) para quem acessa pelo Tailscale. Desligado, quem chega pelo Tailscale vê o relatório, mas não gere o servidor (o computador do servidor e a rede local não são afetados). Lido ao iniciar: reinicie o servidor depois de mudar. |
 | `maquinaIP` | automático | IP desta máquina na rede (atualizado a cada início) |
 | `pollInterval` | `100` | Verificação de reserva do navegador (ms, mínimo 100). Com a aba oculta, no máximo uma verificação a cada 5 s |
@@ -388,9 +389,9 @@ O `config.json` não vem com o sistema: ele é criado automaticamente na pasta d
 | `maxLogLines` / `logDebug` | `5000` / `false` | Tamanho do `relatorio.log` / detalhes de rotina |
 | `favicon` | `""` | Ícone personalizado: arquivo `.png`, `.ico` ou `.jpg` da pasta do sistema (qualquer outro tipo é recusado) |
 | `proibidos` | `[]` | Termos do filtro de proibidos; cada aparelho pode ter a sua lista |
-| `limitesDesconto` | `{ "padraoPct": vazio, "grupos": [] }` | Limites de desconto por grupo de produto, editados em Configurações → *Descontos por grupo* (só no computador do servidor; vale para todos os aparelhos). Cada grupo tem `nome` (grupo do sistema), `maxPct` (0 a 100) |
+| `limitesDesconto` | `{ "padraoPct": vazio, "grupos": [] }` | Limites de desconto por grupo de produto, editados em Configurações → *Descontos por grupo* (no computador do servidor ou como administrador; vale para todos os aparelhos). Cada grupo tem `nome` (grupo do sistema), `maxPct` (0 a 100) |
 | `teclasPersonalizadas` | `[]` | Atalhos: `{ "tecla": "F2", "comando": "[-proibidos]>150", "acao": "" }`; cada aparelho pode ter os seus |
-| `atualizacao` | `{ "ativa": true, "intervaloHoras": 24, "automatica": true }` | Atualização automática, editada em Configurações → *Atualização automática* (só no computador do servidor): liga/desliga a procura, intervalo (1, 6, 12, 24, 72 ou 168 horas) e instalação automática. Veja [Atualização automática](#atualizacao) |
+| `atualizacao` | `{ "ativa": true, "intervaloHoras": 24, "automatica": true }` | Atualização automática, editada em Configurações → *Atualização automática* (no computador do servidor ou como administrador): liga/desliga a procura, intervalo (1, 6, 12, 24, 72 ou 168 horas) e instalação automática. Veja [Atualização automática](#atualizacao) |
 | `colunaFrescor` · `toleranciaFrescorDias` | `""` · `2` | Ajustes da escolha do banco pela atividade mais recente (opcionais). Veja [Qual banco o sistema lê](#qual-banco) |
 | `programas` | `[]` | Programas que a bandeja e o `api.ps1` podem abrir: `{ "nome": "Sistema do PDV", "caminho": "C:\\PDV\\PDV.exe", "args": "" }` (só editável neste arquivo) |
 
@@ -418,7 +419,8 @@ Verificado num Firebird 3 em uso: milhares de transações observadas em `MON$TR
 - Proteção contra **XSS**: JSON embutido e textos do usuário são escapados.
 - Validação de todas as entradas da API (listas, datas, tamanhos e caminhos de ícone restritos à pasta) e log sem quebras de linha forjáveis.
 - Reinício remoto, leitura do log, lista de dispositivos e abertura de programas **só do computador do servidor e da rede local**; quem chega pelo **Tailscale** só os usa com `gestaoViaTailscale` ligado no `config.json`. Pela rede, só se escolhe **um nome** da lista de programas do `config.json`, nunca um caminho ou comando livre.
-- Configurações do sistema, troca do banco e do ícone **só no computador do servidor**.
+- Configurações do sistema, troca do banco e do ícone **só no computador do servidor ou com o PIN de administrador**.
+- O **PIN de administrador** vale pela rede local, pelo Tailscale e por túnel; o limite de tentativas é o mesmo do PIN de usuário. Sem HTTPS, o PIN trafega sem criptografia em redes que não sejam o Tailscale.
 - Pedido que chega por **túnel ou proxy** (`X-Forwarded-For`, `CF-Connecting-IP` etc.) nunca é tratado como o computador do servidor nem como rede local.
 - Gravação **atômica** de `config.json`, cache de horas e relatórios.
 - O instalador do Node.js confere o **SHA-256** oficial (ou a assinatura digital) antes de executar, e o `node-firebird` é instalado numa versão fixa.
@@ -480,26 +482,27 @@ Tudo responde na porta configurada (padrão `7734`). O **`api.ps1`** (PowerShell
 | `/api/config` · `/api/proibidos` | GET/POST | Lê e salva configurações / lista de proibidos. De outro aparelho: só as preferências dele. Do computador do servidor: o padrão (`aplicarTodos`), ou um aparelho com `?aparelho=CHAVE` (`restaurar`, `apelido`) |
 | `/api/preferencias` | GET | Preferências efetivas de quem pede (as do aparelho por cima do padrão) |
 | `/api/proibidos-servidor` | GET | Lista padrão de proibidos do servidor (para "Importar do servidor") |
-| `/api/salvar-fdb` | POST | (Só no computador do servidor) define o banco: `{ "caminho": "C:\\...\\xxx.FDB" }` ou `"IP:C:\\...\\xxx.FDB"` |
+| `/api/salvar-fdb` | POST | (No computador do servidor ou como administrador) define o banco: `{ "caminho": "C:\\...\\xxx.FDB" }` ou `"IP:C:\\...\\xxx.FDB"` |
 | `/api/abrir-picker-fdb` | GET | Abre o seletor de arquivos do Windows na máquina servidora |
-| `/api/upload-favicon` | POST | (Só no computador do servidor) envia um ícone PNG/ICO/JPEG (até 2 MB) |
+| `/api/upload-favicon` | POST | (No computador do servidor ou como administrador) envia um ícone PNG/ICO/JPEG (até 2 MB) |
 | `/logo-painel.png` | GET | Logo dos painéis (o logo próprio; sem ele, o ícone do sistema) |
 | `/api/fotos-vendedores` | GET | Lista das fotos dos vendedores (nome do vendedor e endereço da foto) |
 | `/foto-vendedor/ID.jpg` | GET | Foto de um vendedor |
-| `/api/foto-vendedor?nome=...` · `/api/remover-foto-vendedor?nome=...` | POST | (Só no computador do servidor) salva (JPEG/PNG, até 1 MB) ou remove a foto de um vendedor |
-| `/api/upload-logo` · `/api/remover-logo` | POST | (Só no computador do servidor) troca ou remove o logo dos painéis (PNG/ICO/JPEG, até 2 MB); o ícone do sistema não muda |
+| `/api/foto-vendedor?nome=...` · `/api/remover-foto-vendedor?nome=...` | POST | (No computador do servidor ou como administrador) salva (JPEG/PNG, até 1 MB) ou remove a foto de um vendedor |
+| `/api/upload-logo` · `/api/remover-logo` | POST | (No computador do servidor ou como administrador) troca ou remove o logo dos painéis (PNG/ICO/JPEG, até 2 MB); o ícone do sistema não muda |
 | `/api/navigate/hoje` · `/config` · `/selecionar-fdb` · `/periodo/INI/FIM` · `/hash/{config\|periodo}` · `/foco` · `/recarregar` | GET | Comandam as telas abertas via SSE |
 | `/api/navigate/tema/ID` · `/api/temas` | GET | Troca o tema das telas abertas (tema clássico ou painel) / lista os temas das duas categorias, cada um com o campo `categoria` (`classico` ou `painel`) |
 | `/api/navigate/aviso` | POST | Aviso nas telas abertas: `{ "msg": "texto", "segundos": 12 }` |
 | `/api/sse-clients` | GET | Número de telas conectadas |
 | `/api/itens-detalhe?data=AAAA-MM-DD&chave=PEDIDO` | GET | Itens de uma venda (descrição, quantidade, total e se foi cancelado), consultados no banco ao abrir o detalhe; no máximo 4 consultas ao mesmo tempo (acima disso, resposta 429 para tentar novamente em instantes) |
-| `/api/atualizacao` | GET | (Só no computador do servidor) situação da atualização automática: configuração, versão instalada, última procura e versão encontrada |
-| `/api/atualizacao/config` · `/verificar` · `/instalar` | POST | (Só no computador do servidor) salva a configuração (`{ "ativa": true, "intervaloHoras": 24, "automatica": true }`), procura agora (instala se a instalação automática estiver ligada) ou instala a versão encontrada |
-| `/api/fdb-atividade` | GET | (Só no computador do servidor) última atividade registrada em cada banco conhecido (o em uso, o escolhido por você e os dos locais conhecidos), com o mais recente marcado e um aviso quando o banco em uso está parado |
-| `/api/pin` | GET/POST | (Só no computador do servidor) situação do PIN e gravação: `{ "pin": "1234", "escopo": "fora" }` ou `{ "remover": true }`. O PIN nunca é devolvido |
+| `/api/atualizacao` | GET | (No computador do servidor ou como administrador) situação da atualização automática: configuração, versão instalada, última procura e versão encontrada |
+| `/api/atualizacao/config` · `/verificar` · `/instalar` | POST | (No computador do servidor ou como administrador) salva a configuração (`{ "ativa": true, "intervaloHoras": 24, "automatica": true }`), procura agora (instala se a instalação automática estiver ligada) ou instala a versão encontrada |
+| `/api/fdb-atividade` | GET | (No computador do servidor ou como administrador) última atividade registrada em cada banco conhecido (o em uso, o escolhido por você e os dos locais conhecidos), com o mais recente marcado e um aviso quando o banco em uso está parado |
+| `/api/pin` | GET/POST | (No computador do servidor ou como administrador) situação dos PINs e gravação: `{ "pin": "1234", "escopo": "fora" }`, `{ "pinAdmin": "123456" }`, `{ "remover": true }` ou `{ "removerAdmin": true }`. Os PINs nunca são devolvidos |
+| `/sair-admin` | POST | Encerra o modo administrador no aparelho |
 | `/api/info` | GET | Versões, máquina, banco, memória e tempo ligado |
 | `/api/log?linhas=N&filtro=texto` | GET | Últimas linhas do `relatorio.log` (rede local; pelo Tailscale, só com `gestaoViaTailscale`) |
-| `/api/dispositivos` | GET | Aparelhos com o relatório aberto: nome, apelido, IP, tipo e rotas; para o computador do servidor, também a chave e as preferências próprias (rede local; pelo Tailscale, só com `gestaoViaTailscale`) |
+| `/api/dispositivos` | GET | Aparelhos com o relatório aberto: nome, apelido, IP, tipo e rotas; para o computador do servidor e o administrador, também a chave e as preferências próprias (rede local; pelo Tailscale, só com `gestaoViaTailscale`) |
 | `/api/programas` · `/api/programas/abrir` | GET/POST | Lista / abre um programa da lista do `config.json` (rede local; pelo Tailscale, só com `gestaoViaTailscale`) |
 | `/api/restart` · `/api/encerrar` | GET | Reinicia / encerra de forma ordenada (rede local; pelo Tailscale, só com `gestaoViaTailscale`) |
 | `/api/log-error` · `/api/hora-usuario` | POST | Uso interno do navegador |
@@ -625,6 +628,7 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 | Outro computador ou celular não abre | Está no mesmo Wi-Fi ou rede? A porta 7734 está liberada no firewall (execute o instalador como administrador)? Confira o IP em *Ferramentas → Informações* |
 | O celular não abre fora da loja | O app Tailscale está ligado e na mesma conta? No computador, o Tailscale está conectado (*Run unattended*)? Use o QR da aba *Fora da loja*; se o nome não abrir, tente o IP mostrado logo abaixo e confira se o MagicDNS está ligado no painel |
 | O celular ou outro computador pede um PIN | O `pinAcesso` está preenchido no `config.json`: digite o PIN (pergunte a quem administra o sistema). Para tirar o PIN, deixe `"pinAcesso": ""` e reinicie o servidor pela bandeja |
+| Esqueci o PIN de administrador | No computador do servidor, abra Configurações → *PIN de acesso* e defina um novo (ou remova) |
 | Quero que todos os aparelhos digitem o PIN novamente | Apague o `pin-segredo.key` da pasta do sistema e reinicie o servidor (ou troque o PIN) |
 | A página do PIN diz que ele está configurado de forma inválida | Use de 4 a 12 dígitos em `pinAcesso` no `config.json` e reinicie o servidor |
 | Um aparelho mostra avisos ou proibidos diferentes dos outros | Ele tem preferências próprias: *Minhas preferências → Voltar ao padrão do servidor*, ou bandeja → *Dispositivos conectados → Voltar ao padrão* |
@@ -669,7 +673,7 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 Os testes rodam **sem Firebird real**: um banco simulado em `test/mock-firebird` responde às consultas.
 
 ```bash
-npm test          # 105 testes (Node.js 22 ou superior)
+npm test          # 107 testes (Node.js 22 ou superior)
 npm run lint      # verificação estática, sem dependências
 npm run layout    # confere alinhamento e encaixe em 25 tamanhos de tela (celular, tablet e computador)
 npm run comparar  # compara o relatório e as páginas gerados agora com os de outra versão do projeto (padrão: a main do GitHub); serve de prova nas mudanças que só reorganizam o código

@@ -366,7 +366,7 @@ test("servidor: PIN definido pela tela só no computador do servidor, sem devolv
         assert.strictEqual((await enviar({ pin: "1234", escopo: "outro" })).status, 400);
         const texto = await (await enviar({ pin: "4321", escopo: "fora" })).text();
         assert.ok(!texto.includes("4321"), "o PIN nunca é devolvido");
-        assert.deepStrictEqual(JSON.parse(texto), { ok: true, definido: true, valido: true, escopo: "fora" });
+        assert.deepStrictEqual(JSON.parse(texto), { ok: true, definido: true, valido: true, escopo: "fora", admin: { definido: false, valido: true } });
         const cfg = JSON.parse(fs.readFileSync(path.join(dir, "config.json"), "utf8"));
         assert.strictEqual(cfg.pinAcesso, "4321"); assert.strictEqual(cfg.pinEscopo, "fora");
         assert.strictEqual((await fetch(srv.base + "/api/db-status", { headers: { "X-Forwarded-For": "203.0.113.5" } })).status, 401, "de fora pede o PIN, sem reiniciar");
@@ -377,5 +377,64 @@ test("servidor: PIN definido pela tela só no computador do servidor, sem devolv
         assert.ok(!fs.readFileSync(path.join(dir, "relatorio.log"), "utf8").includes("4321"), "o PIN não vai para o log");
         assert.strictEqual((await (await enviar({ remover: true })).json()).definido, false);
         assert.strictEqual((await fetch(srv.base + "/api/db-status", { headers: { "X-Forwarded-For": "203.0.113.5" } })).status, 200, "sem PIN, livre de novo");
+    } finally { srv.parar(); }
+});
+
+test("servidor: PIN de administrador libera os caminhos restritos; o PIN de usuário não libera", async () => {
+    const dir = montarPasta({ pinAcesso: "4321", pinAdmin: "987654" });
+    const srv = await iniciarServidor(dir);
+    try {
+        const p = portaDe(srv.base), fora = { "X-Forwarded-For": "203.0.113.5" };
+        const pelaRede = (caminho, o) => pedir("127.0.0.1", p, caminho, Object.assign({}, o, { cab: Object.assign({}, fora, (o || {}).cab) }));
+        const entrar = async pin => pelaRede("/entrar", { metodo: "POST", corpo: "pin=" + pin, cab: formulario });
+        const usuario = String((await entrar("4321")).h["set-cookie"]).split(";")[0];
+        const rAdm = await entrar("987654");
+        const adm = String(rAdm.h["set-cookie"]).split(";")[0];
+        assert.match(usuario, /^fdb_pin=/);
+        assert.match(adm, /^fdb_adm=/);
+        for (const rota of ["/api/pin", "/api/atualizacao", "/api/fdb-atividade", "/api/log"]) {
+            assert.strictEqual((await pelaRede(rota, { cab: { Cookie: usuario } })).st, 403, "usuário: " + rota);
+            assert.strictEqual((await pelaRede(rota, { cab: { Cookie: adm } })).st, 200, "administrador: " + rota);
+        }
+        // O cookie do usuário não vira o de administrador só trocando o nome.
+        assert.strictEqual((await pelaRede("/api/pin", { cab: { Cookie: "fdb_adm=" + usuario.split("=")[1] } })).st, 401);
+        // As configurações seguem coerentes: o administrador lê e grava o padrão do servidor.
+        const cfg = JSON.parse((await pelaRede("/api/config", { cab: { Cookie: adm } })).txt);
+        assert.notStrictEqual(cfg.servidor, false);
+        assert.strictEqual(JSON.parse((await pelaRede("/api/config", { cab: { Cookie: usuario } })).txt).servidor, false);
+        const texto = (await pelaRede("/api/config", { cab: { Cookie: adm } })).txt + (await pelaRede("/api/pin", { cab: { Cookie: adm } })).txt;
+        assert.ok(!texto.includes("987654") && !texto.includes("4321"), "os PINs nunca são devolvidos");
+        // PINs iguais ou curtos são recusados; a troca pelo administrador mantém o aparelho conectado.
+        const enviar = corpo => pelaRede("/api/pin", { metodo: "POST", corpo: JSON.stringify(corpo), cab: { Cookie: adm, "Content-Type": "application/json" } });
+        assert.strictEqual((await enviar({ pinAdmin: "1234" })).st, 400);
+        assert.strictEqual((await enviar({ pin: "987654" })).st, 400);
+        const troca = await enviar({ pinAdmin: "112233" });
+        const novo = String(troca.h["set-cookie"]).split(";")[0];
+        assert.match(novo, /^fdb_adm=/);
+        assert.strictEqual((await pelaRede("/api/pin", { cab: { Cookie: adm } })).st, 401, "cookie antigo perde a validade");
+        assert.strictEqual((await pelaRede("/api/pin", { cab: { Cookie: novo } })).st, 200);
+        const sair = await pelaRede("/sair-admin", { metodo: "POST", cab: { Cookie: novo } });
+        assert.match(String(sair.h["set-cookie"]), /fdb_adm=;.*Max-Age=0/);
+        const gravado = JSON.parse(fs.readFileSync(path.join(dir, "config.json"), "utf8"));
+        assert.strictEqual(gravado.pinAcesso, "4321", "trocar um PIN não apaga o outro");
+    } finally { srv.parar(); }
+});
+
+test("servidor: só com PIN de administrador, a rede segue livre e /entrar libera o aparelho; PINs iguais não dão acesso", async () => {
+    const fora = { "X-Forwarded-For": "203.0.113.5" };
+    let srv = await iniciarServidor(montarPasta({ pinAdmin: "987654" }));
+    try {
+        const p = portaDe(srv.base);
+        assert.strictEqual((await pedir("127.0.0.1", p, "/api/db-status", { cab: fora })).st, 200);
+        assert.strictEqual((await pedir("127.0.0.1", p, "/api/pin", { cab: fora })).st, 403);
+        const r = await pedir("127.0.0.1", p, "/entrar", { metodo: "POST", corpo: "pin=987654", cab: Object.assign({}, fora, formulario) });
+        assert.strictEqual(r.st, 303);
+        const adm = String(r.h["set-cookie"]).split(";")[0];
+        assert.strictEqual((await pedir("127.0.0.1", p, "/api/pin", { cab: Object.assign({ Cookie: adm }, fora) })).st, 200);
+    } finally { srv.parar(); }
+    srv = await iniciarServidor(montarPasta({ pinAcesso: "987654", pinAdmin: "987654" }));
+    try {
+        const r = await pedir("127.0.0.1", portaDe(srv.base), "/entrar", { metodo: "POST", corpo: "pin=987654", cab: Object.assign({}, fora, formulario) });
+        assert.match(String(r.h["set-cookie"]), /^fdb_pin=/);
     } finally { srv.parar(); }
 });

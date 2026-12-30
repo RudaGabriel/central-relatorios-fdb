@@ -7,7 +7,7 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.45.6 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.46.0 |
 | [`escolher-banco.js`](#escolher-bancojs) | 1.0.0 |
 | [`atualizador.js`](#atualizadorjs) | 1.0.0 |
 | [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.51.0 |
@@ -27,10 +27,10 @@ Versões em uso hoje:
 | [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
 | [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.13.1 |
 | [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.1.2 |
-| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (24 arquivos; `20-descontos-analise.js` em 1.4.4, `55-renderizacao.js` em 1.3.1, `60-paineis-e-hud.js` em 1.2.0, `90-qr-code.js` em 1.1.0, `45-busca-filtros.js` em 1.2.0, `70-ajuda-e-importacao.js` em 1.1.1, `92-configuracoes.js` em 1.4.2, `94-recarga-e-celular.js` em 1.3.1, `10-opcoes-da-tela.js` em 1.0.2, `50-copia.js` em 1.0.1, `80-atualizar-sem-recarregar.js` em 1.0.2, `85-atalhos.js` em 1.0.2, `30-duplicatas.js` em 1.0.1, `40-preferencias.js` em 1.1.0, `65-recarregar-mudancas.js` em 1.0.1, `75-botoes-e-interface.js` em 1.0.3, `00-base.js` em 1.1.0, os demais em 1.0.0) | 1.0.0 |
+| [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (24 arquivos; `20-descontos-analise.js` em 1.4.4, `55-renderizacao.js` em 1.3.1, `23-pin.js` em 1.1.0, `60-paineis-e-hud.js` em 1.2.0, `90-qr-code.js` em 1.1.0, `45-busca-filtros.js` em 1.2.0, `70-ajuda-e-importacao.js` em 1.1.1, `92-configuracoes.js` em 1.5.0, `94-recarga-e-celular.js` em 1.3.1, `10-opcoes-da-tela.js` em 1.0.2, `50-copia.js` em 1.0.1, `80-atualizar-sem-recarregar.js` em 1.0.2, `85-atalhos.js` em 1.0.2, `30-duplicatas.js` em 1.0.1, `40-preferencias.js` em 1.1.0, `65-recarregar-mudancas.js` em 1.0.1, `75-botoes-e-interface.js` em 1.0.3, `00-base.js` em 1.1.0, os demais em 1.0.0) | 1.0.0 |
 | [`paineis/temas.json`](#paineis-pasta-dos-painéis-de-tela-única) | 1.2.0 |
 | [`paineis/motor.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.7.1 |
-| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.17.0 |
+| [`paineis/painel.js`](#paineis-pasta-dos-painéis-de-tela-única) | 1.18.0 |
 | [`paineis/base.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.18.0 |
 | [`paineis/comum.css`](#paineis-pasta-dos-painéis-de-tela-única) | 1.1.1 |
 | [`paineis/corpo.html`](#paineis-pasta-dos-painéis-de-tela-única) | 1.5.0 |
@@ -45,6 +45,10 @@ Versões em uso hoje:
 ---
 
 ## `servidor-relatorio.js`
+
+### 2.46.0 — 2026-12-30
+
+- **PIN de administrador** (`pinAdmin`, de 6 a 12 dígitos, diferente do PIN de usuário): o aparelho que entra com ele passa por todos os caminhos antes restritos ao computador do servidor (configurações, banco de dados, atualização automática, ícone, logo, fotos, gestão do servidor e os próprios PINs), inclusive pelo Tailscale e por túnel. Os PINs nunca são devolvidos. Nova rota `/sair-admin`. Sem `pinAdmin`, nada muda.
 
 ### 2.45.6 — 2026-12-25
 
@@ -1853,6 +1857,10 @@ Partes fixas do relatório clássico, lidas pelo `gerar-relatorio-html.js` a cad
 - `pagina.html`: o HTML fixo (cabeçalho, barras, tabelas e janelas), com marcadores `{{NOME}}` que o gerador preenche.
 - `script/`: o script do navegador, em módulos por assunto `NN-nome.js` (juntados em ordem de nome), com marcadores `__GERADOR_NOME__`.
 
+### 1.24.0 — 2026-12-30
+
+- `script/23-pin.js` 1.1.0 e `script/92-configuracoes.js` 1.5.0: campos do PIN de administrador e botões para entrar e sair do modo administrador.
+
 ### 1.23.1 — 2026-12-30
 
 - **Topo e soma por vendedor como antes** (`script/55-renderizacao.js` 1.3.1, `estilo.css` 1.13.1): as quantidades e os totais do topo e o "Total por vendedor" voltam a mostrar o dia inteiro, sem borda de destaque e sem o sufixo "(filtro)". O subtítulo da lista continua a mostrar o total da busca.
@@ -1988,6 +1996,10 @@ Categoria de temas própria, separada dos temas clássicos. O servidor monta cad
 - `base.css` e `comum.css`: estrutura comum.
 - `corpo.html`: blocos da tela.
 - Um `.html` por painel, com cores e disposição próprias.
+
+### 1.32.0 — 2026-12-30
+
+- `painel.js` 1.18.0: Configurações com a seção "Administrador" nos aparelhos da rede (entrar e sair do modo administrador).
 
 ### 1.31.0 — 2026-12-25
 

@@ -1,6 +1,6 @@
 /* relatorio/script/92-configuracoes.js — Central de Relatórios FDB · script do relatório clássico: janela de configurações.
-   @version 1.4.2
-     1.4.2 - 2026-12-24 - Medição do layout sem transições (os botões do topo deixam de piscar).
+   @version 1.5.0
+     1.5.0 - 2026-12-30 - Seção "Administrador" nos aparelhos da rede (entrar e sair do modo administrador).
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── Modal de configurações (acionado via botão Editar configurações ou tray → SSE navigate-hash:config) ───
@@ -64,7 +64,7 @@ var __abrirModalConfig = function(opcoes) {
                 '<div class="msub">' + (_alvo
                     ? 'Aparelho: <b>' + esc(_apTxt || "?") + '</b> — valem só para ele; aplicadas na tela dele na hora.'
                     : (_remoto
-                        ? 'Válidas somente para este aparelho' + (_apTxt ? ' (' + esc(_apTxt) + ')' : '') + ' — os outros não são afetados. Nome, intervalo, log, janela de correção e ícone só podem ser alterados no computador do servidor.'
+                        ? 'Válidas somente para este aparelho' + (_apTxt ? ' (' + esc(_apTxt) + ')' : '') + ' — os outros não são afetados. Nome, intervalo, log, janela de correção e ícone só podem ser alterados no computador do servidor ou como administrador.'
                         : 'Padrão de todos os aparelhos (cada um pode ter as suas preferências). Avançado: config.json.')) + '</div>' +
                 (_soPrefs ? '<div class="msub" id="cfgPersInfo" style="margin-top:4px">' + (_listaPers.length ? 'Próprias: ' + esc(_listaPers.join(", ")) + '.' : 'Seguindo o padrão do servidor.') + '</div>' : '') +
               '</div>' +
@@ -133,12 +133,13 @@ var __abrirModalConfig = function(opcoes) {
                 '<div class="k">Descontos por grupo <span style="font-weight:400;text-transform:none;letter-spacing:0">(define o desconto máximo de cada grupo de produtos; as vendas acima do limite ganham um alerta e aparecem na área Descontos)</span></div>' +
                 '<div id="cfgDgRaiz"></div>' +
               '</div>' +
+              (typeof _temAcessoAdmin === "function" && _temAcessoAdmin() ? '<div class="kv" style="flex-direction:column;gap:8px"><div class="k">Administrador</div><div id="cfgAdmRaiz"></div></div>' : '') +
               '<div class="kv" id="cfgPin" style="flex-direction:column;gap:8px' + (_soPrefs ? ';display:none' : '') + '">' +
-                '<div class="k">PIN de acesso <span style="font-weight:400;text-transform:none;letter-spacing:0">(protege o acesso pela rede de fora ou de todos os aparelhos; só no computador do servidor)</span></div>' +
+                '<div class="k">PIN de acesso <span style="font-weight:400;text-transform:none;letter-spacing:0">(protege o acesso pela rede de fora ou de todos os aparelhos; alterado no computador do servidor ou pelo administrador)</span></div>' +
                 '<div id="cfgPinRaiz"></div>' +
               '</div>' +
               '<div class="kv" id="cfgAtualizacao" style="flex-direction:column;gap:8px' + (_soPrefs ? ';display:none' : '') + '">' +
-                '<div class="k">Atualização automática <span style="font-weight:400;text-transform:none;letter-spacing:0">(procura uma versão nova do sistema e instala em segundo plano, sem perguntar; só no computador do servidor)</span></div>' +
+                '<div class="k">Atualização automática <span style="font-weight:400;text-transform:none;letter-spacing:0">(procura uma versão nova do sistema e instala em segundo plano, sem perguntar; só no computador do servidor ou como administrador)</span></div>' +
                 '<div id="cfgAtuRaiz"></div>' +
               '</div>' +
               '<div class="kv" style="flex-direction:column;gap:8px">' +
@@ -173,6 +174,8 @@ var __abrirModalConfig = function(opcoes) {
             // Atualização automática (v2.43.0): só no computador do servidor.
             try { if (typeof _atuEditor === "function") _atuEditor(document.getElementById("cfgAtuRaiz"), { classeInput: "input", classeBotao: "btn" }); } catch (_eAtu) { /* a janela segue sem a seção */ }
         }
+
+        try { if (typeof _pinAcessoAdmin === "function") _pinAcessoAdmin(document.getElementById("cfgAdmRaiz"), { classeBotao: "btn" }); } catch (_eAdm) { /* a janela segue sem a seção */ }
 
         // Opções da tela (visualização, desempenho, atualização, texto) — v3.24.0
         _ligarPrefsTela(document.getElementById("cfgTela"));

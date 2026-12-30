@@ -5,13 +5,13 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.45.6
+ * @version 2.46.0
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.45.6 - 2026-12-25 - "Atualizar" e "Gerar por período" no relatório clássico continuam no clássico, mesmo com um painel escolhido como início.
+ *   2.46.0 - 2026-12-30 - PIN de administrador: o aparelho que entra com ele passa por todos os caminhos restritos ao computador do servidor.
  */
 
 
@@ -19,7 +19,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.45.6";
+const SERVER_VERSION = "2.46.0";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -4451,7 +4451,7 @@ var paginaEscolherFdb = function() {
         // Botão Procurar — chama /api/abrir-picker-fdb que spawna OpenFileDialog nativo
         "document.getElementById('btnPicker').addEventListener('click',function(){" +
         "var btn=this;" +
-        "btn.disabled=true;btn.textContent='Aguarde...';" +
+        "btn.disabled=true;btn.textContent=/^(localhost|127\\.0\\.0\\.1|\\[::1\\])$/.test(location.hostname)?'Aguarde...':'Seletor aberto na tela do servidor...';" +
         "document.getElementById('spin').style.display='block';" +
         "fetch('/api/abrir-picker-fdb',{cache:'no-store'})" +
         ".then(function(r){return r.json();})" +
@@ -4711,7 +4711,7 @@ var _requisicaoDaRedeLocal = function(req) {
 // Tailscale pode incluir aparelhos de outras pessoas.
 var _ehPeloTailscale = function(req) { return _ehIPTailscale(_ipDaRequisicao(req)); };
 var _requisicaoDeGestao = function(req) {
-    if (_ehComputadorServidor(req)) return true;
+    if (_acessoAdmin(req)) return true;
     if (!_requisicaoDaRedeLocal(req)) return false;
     if (_ehPeloTailscale(req) && !(appCfg && appCfg.gestaoViaTailscale === true)) return false;
     return true;
@@ -5424,9 +5424,9 @@ var _prefsAvisarTelas = function(chave) {
 // Script injetado no <head> da página de cada aparelho: diz se é o computador do
 // servidor e já traz as preferências dele (sem "piscar" o padrão antes).
 var _prefsScriptPagina = function(req) {
-    var srv = _ehComputadorServidor(req), chave = srv ? "" : _prefsChaveDe(req);
+    var srv = _acessoAdmin(req), chave = srv ? "" : _prefsChaveDe(req);
     var ef = _prefsEfetivas(chave);
-    return "<script>window.__APARELHO__=" + _jsonParaScript({ servidor: srv, prefs: ef.prefs, personalizado: ef.personalizado }) + ";<\/script>";
+    return "<script>window.__APARELHO__=" + _jsonParaScript({ servidor: srv, prefs: ef.prefs, personalizado: ef.personalizado, admin: _admCookieOk(req) && !_ehComputadorServidor(req), temAdmin: _admValido }) + ";<\/script>";
 };
 var _htmlComAparelho = function(html, req) {
     try {
@@ -5541,7 +5541,7 @@ var _buscaComum = function() {
                 "   tip: function(a){ return _dgTip(a); }, textoItem: function(i){ return _dgTextoItem(i); }, svg: function(n){ return _dgSvg(n); },\n" +
                 "   fmtPct: function(n){ return _dgFmtPct(n); }, editor: function(r, l, o){ return _dgEditor(r, l, o); } } : null,\n" +
                 // v2.43.0: editor da atualização automática (janela de Configurações dos painéis).
-                " pin: (typeof _pinEditor === \"function\") ? { editor: function(r, o){ return _pinEditor(r, o); } } : null,\n" +
+                " pin: (typeof _pinEditor === \"function\") ? { editor: function(r, o){ return _pinEditor(r, o); }, acesso: function(r, o){ return _pinAcessoAdmin(r, o); }, mostrarAcesso: function(){ return _temAcessoAdmin(); } } : null,\n" +
                 " atualizacao: (typeof _atuEditor === \"function\") ? { editor: function(r, o){ return _atuEditor(r, o); } } : null,\n" +
                 " autoteste: (typeof executarAutoTesteCliente === \"function\") ? { tela: function(){ return executarAutoTesteCliente(); }, chaveVisto: LS_AUTOTESTE_VISTO } : null };\n})();";
         }
@@ -5752,12 +5752,19 @@ var _pinLerSegredo = function() {
 };
 // Onde o PIN é pedido (v2.45.0): "todos" (padrão, como antes) ou "fora" (só Tailscale, proxy ou internet).
 var _pinEscopo = String((appCfg && appCfg.pinEscopo) || "") === "fora" ? "fora" : "todos";
+// PIN de administrador (v2.46.0): "pinAdmin" no config.json, de 6 a 12 dígitos e diferente do PIN de usuário. O aparelho que
+// entra com ele passa por todos os caminhos restritos ao computador do servidor. Sem ele, nada muda.
+var _admBruto = String((appCfg && appCfg.pinAdmin != null) ? appCfg.pinAdmin : "").trim();
+var _admValido = false, _admToken = "";
 var _pinSegredo = "", _pinToken = "";
 var _pinAplicar = function() {
     _pinAtivo = _pinBruto !== "";
     _pinValido = /^\d{4,12}$/.test(_pinBruto);
     if (_pinValido && !_pinSegredo) _pinSegredo = _pinLerSegredo();
     _pinToken = _pinValido ? require("crypto").createHmac("sha256", _pinSegredo).update(_pinBruto).digest("hex") : "";
+    _admValido = /^\d{6,12}$/.test(_admBruto) && _admBruto !== _pinBruto;
+    if (_admValido && !_pinSegredo) _pinSegredo = _pinLerSegredo();
+    _admToken = _admValido ? require("crypto").createHmac("sha256", _pinSegredo).update("admin:" + _admBruto).digest("hex") : "";
 };
 _pinAplicar();
 var _pinFalhas = new Map(); // ip -> { n, desde } (tentativas erradas, janela de 10 min)
@@ -5770,6 +5777,7 @@ var _pinGlobalEsgotado = function(agora) {
 };
 if (_pinAtivo && !_pinValido) logTs("AVISO: pinAcesso inválido no config.json (use de 4 a 12 dígitos). O acesso pela rede fica bloqueado até corrigir.");
 else if (_pinAtivo) logTs("PIN de acesso ligado: aparelhos da rede pedem o PIN uma vez.");
+if (_admBruto && !_admValido) logTs("AVISO: pinAdmin inválido no config.json (use de 6 a 12 dígitos, diferentes do PIN de usuário). O acesso de administrador fica desligado.");
 var _iguaisSeguro = function(a, b) {
     var x = Buffer.from(String(a), "utf8"), y = Buffer.from(String(b), "utf8");
     return x.length === y.length && require("crypto").timingSafeEqual(x, y);
@@ -5778,11 +5786,18 @@ var _pinCookieOk = function(req) {
     var m = String((req.headers && req.headers.cookie) || "").match(/(?:^|;\s*)fdb_pin=([a-f0-9]{64})(?:;|$)/);
     return !!(m && _pinToken && _iguaisSeguro(m[1], _pinToken));
 };
+var _admCookieOk = function(req) {
+    var m = String((req.headers && req.headers.cookie) || "").match(/(?:^|;\s*)fdb_adm=([a-f0-9]{64})(?:;|$)/);
+    return !!(m && _admToken && _iguaisSeguro(m[1], _admToken));
+};
+// Permissão de quem pode tudo: o computador do servidor ou um aparelho que entrou com o PIN de administrador.
+var _acessoAdmin = function(req) { return _ehComputadorServidor(req) || _admCookieOk(req); };
+var _cookiePin = function(nome, valor) { return nome + "=" + valor + "; Path=/; " + (valor ? "Max-Age=31536000" : "Max-Age=0") + "; HttpOnly; SameSite=Lax"; };
 var _pinVoltaSegura = function(v) {
     v = String(v || "/");
     return (/^\/(?![\/\\])/.test(v) && !/[\u0000-\u001f\u007f]/.test(v) && v.indexOf("/entrar") !== 0) ? v : "/";
 };
-var _pinHtml = function(msg, volta) {
+var _pinHtml = function(msg, volta, adm) {
     return "<!doctype html><html lang=\"pt-br\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" + htmlFavicon +
         "<title>PIN de acesso</title><style>" +
         "body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0b0c;color:#ededed;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;padding:16px;box-sizing:border-box}" +
@@ -5792,42 +5807,48 @@ var _pinHtml = function(msg, volta) {
         "button{margin-top:14px;width:100%;padding:12px;font-size:15px;border:0;border-radius:10px;background:#2563eb;color:#fff;cursor:pointer}" +
         ".erro{color:#f87171;margin:12px 0 0}</style></head><body>" +
         "<form method=\"post\" action=\"/entrar\"><h1>" + escH(APP_NAME) + "</h1>" +
-        "<p>Digite o PIN de acesso para abrir os relatórios neste aparelho.</p>" +
-        "<input type=\"hidden\" name=\"volta\" value=\"" + escH(volta) + "\">" +
-        "<input name=\"pin\" type=\"password\" inputmode=\"numeric\" autocomplete=\"current-password\" maxlength=\"12\" required autofocus aria-label=\"PIN de acesso\">" +
+        "<p>" + (adm ? "Digite o PIN de administrador para liberar este aparelho." : "Digite o PIN de acesso para abrir os relatórios neste aparelho.") + "</p>" +
+        "<input type=\"hidden\" name=\"volta\" value=\"" + escH(volta) + "\">" + (adm ? "<input type=\"hidden\" name=\"admin\" value=\"1\">" : "") +
+        "<input name=\"pin\" type=\"password\" inputmode=\"numeric\" autocomplete=\"current-password\" maxlength=\"12\" required autofocus aria-label=\"" + (adm ? "PIN de administrador" : "PIN de acesso") + "\">" +
         "<button type=\"submit\">Entrar</button>" +
         (msg ? "<p class=\"erro\" role=\"alert\">" + escH(msg) + "</p>" : "") +
         "</form></body></html>";
 };
-var _pinResponderHtml = function(res, status, msg, volta) {
+var _pinResponderHtml = function(res, status, msg, volta, adm) {
     res.writeHead(status, {"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"});
-    res.end(_pinHtml(msg, volta));
+    res.end(_pinHtml(msg, volta, adm));
 };
 var _pinPagina = function(req, res) {
-    var voltaQ = null; try { voltaQ = new URL(req.url, "http://localhost").searchParams.get("volta"); } catch (_) {}
+    var voltaQ = null, adm = false;
+    try { var q = new URL(req.url, "http://localhost").searchParams; voltaQ = q.get("volta"); adm = q.get("admin") === "1" || !_pinAtivo; } catch (_) {}
+    var soAdmin = adm && _pinAtivo;   // no formulário de administrador, o PIN de usuário não é aceito
     var volta = _pinVoltaSegura(voltaQ);
-    if (req.method !== "POST") { _pinResponderHtml(res, 200, _pinValido ? "" : "O PIN de acesso está configurado de forma inválida no servidor (use de 4 a 12 dígitos no config.json).", volta); return; }
+    var invalido = "O PIN de acesso está configurado de forma inválida no servidor (use de 4 a 12 dígitos no config.json).";
+    if (req.method !== "POST") { _pinResponderHtml(res, 200, _pinValido || adm ? "" : invalido, volta, adm); return; }
     var ip = _ipDaRequisicao(req), agora = Date.now();
     var f = _pinFalhas.get(ip);
     if (f && agora - f.desde > _PIN_JANELA_MS) { _pinFalhas.delete(ip); f = null; }
-    if ((f && f.n >= _PIN_MAX_FALHAS) || _pinGlobalEsgotado(agora)) { _pinResponderHtml(res, 429, "Muitas tentativas incorretas. Aguarde alguns minutos e tente novamente.", volta); return; }
+    if ((f && f.n >= _PIN_MAX_FALHAS) || _pinGlobalEsgotado(agora)) { _pinResponderHtml(res, 429, "Muitas tentativas incorretas. Aguarde alguns minutos e tente novamente.", volta, adm); return; }
     lerBodySeguro(req, function(errPin, corpoPin) {
-        if (errPin) { _pinResponderHtml(res, 413, "Não foi possível ler o PIN enviado.", volta); return; }
+        if (errPin) { _pinResponderHtml(res, 413, "Não foi possível ler o PIN enviado.", volta, adm); return; }
         var dados = {}; try { dados = require("querystring").parse(String(corpoPin || "")); } catch (_) {}
         var volta2 = _pinVoltaSegura(dados.volta || volta);
-        if (!_pinValido) { _pinResponderHtml(res, 403, "O PIN de acesso está configurado de forma inválida no servidor (use de 4 a 12 dígitos no config.json).", volta2); return; }
-        if (_iguaisSeguro(String(dados.pin || "").trim(), _pinBruto)) {
-            _pinFalhas.delete(ip);
-            logTs("PIN de acesso aceito para " + _textoSeguroLog(ip, 60) + ".");
-            res.writeHead(303, {"Set-Cookie": "fdb_pin=" + _pinToken + "; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax", "Location": volta2, "Cache-Control":"no-store"});
+        var digitado = String(dados.pin || "").trim();
+        if (dados.admin === "1") { adm = true; soAdmin = true; }
+        var ehAdmin = _admValido && _iguaisSeguro(digitado, _admBruto);
+        if (ehAdmin || (!soAdmin && _pinValido && _iguaisSeguro(digitado, _pinBruto))) {
+            if (ehAdmin) _pinFalhas.delete(ip);   // o PIN de usuário não zera os erros (quem o tem tentaria o de administrador sem limite)
+            logTs((ehAdmin ? "PIN de administrador" : "PIN de acesso") + " aceito para " + _textoSeguroLog(ip, 60) + ".", "SEGURANCA");
+            res.writeHead(303, {"Set-Cookie": ehAdmin ? _cookiePin("fdb_adm", _admToken) : _cookiePin("fdb_pin", _pinToken), "Location": volta2, "Cache-Control":"no-store"});
             res.end();
             return;
         }
+        if (!_pinValido && !_admValido) { _pinResponderHtml(res, 403, invalido, volta2, adm); return; }
         _pinFalhasGlobais.push(Date.now());
         if (_pinFalhas.size > 1000) { var _ant = Array.from(_pinFalhas.keys()).slice(0, 200); for (var _q = 0; _q < _ant.length; _q++) _pinFalhas.delete(_ant[_q]); }   // descarta só as mais antigas (limpar tudo zerava o limite de quem já errou)
         var g = _pinFalhas.get(ip) || { n: 0, desde: Date.now() }; g.n++; _pinFalhas.set(ip, g);
-        logTs("PIN de acesso incorreto de " + _textoSeguroLog(ip, 60) + " (tentativa " + g.n + " de " + _PIN_MAX_FALHAS + ").");
-        _pinResponderHtml(res, 401, "PIN incorreto.", volta2);
+        logTs("PIN incorreto de " + _textoSeguroLog(ip, 60) + " (tentativa " + g.n + " de " + _PIN_MAX_FALHAS + ").", "SEGURANCA");
+        _pinResponderHtml(res, 401, "PIN incorreto.", volta2, adm);
     });
 };
 // Rede local de verdade: endereço particular, sem proxy no caminho e fora do Tailscale.
@@ -5838,12 +5859,12 @@ var _pinRedeLocal = function(req) {
 };
 // true = a requisição foi respondida aqui (página do PIN, redirecionamento ou 401).
 var _pinBarrar = function(req, res) {
-    if (!_pinAtivo) return false;
+    if (!_pinAtivo && !_admValido) return false;
     var bruto = (req.socket && req.socket.remoteAddress) || "";
     if ((/^(::ffff:)?127\./.test(bruto) || bruto === "::1") && !_viaProxy(req)) return false;
     var rotaPin = String(req.url || "/").split("?")[0];
     if (rotaPin === "/entrar") { _pinPagina(req, res); return true; }
-    if (_pinCookieOk(req)) return false;
+    if (!_pinAtivo || _pinCookieOk(req) || _admCookieOk(req)) return false;
     if (rotaPin === "/favicon.png" || rotaPin === "/favicon.ico") return false;
     // "Só no acesso de fora": a rede local (cabo e Wi-Fi) entra sem PIN; Tailscale, proxy e internet pedem.
     if (_pinEscopo === "fora" && _pinValido && _pinRedeLocal(req)) return false;
@@ -5945,6 +5966,11 @@ var server=http.createServer(function(req,res){
         return;
     }
     if (_pinBarrar(req, res)) return;
+    if (_rotaGlobal === "/sair-admin" && req.method === "POST") {
+        res.writeHead(200, {"Set-Cookie": _cookiePin("fdb_adm", ""), "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store"});
+        res.end(JSON.stringify({ ok: true }));
+        return;
+    }
 
     // Logo dos painéis (v2.28.0): o logo próprio, se houver; senão, o favicon; senão, 404
     // (o painel mostra "FDB"). Sem cache longo: a troca aparece no próximo carregamento.
@@ -6059,7 +6085,7 @@ var server=http.createServer(function(req,res){
 
     // /api/atualizacao[/config|/verificar|/instalar] — atualização automática (só no computador do servidor).
     if (rota === "/api/atualizacao" || rota.indexOf("/api/atualizacao/") === 0) {
-        if (!_ehComputadorServidor(req)) { sendJson({ok:false, erro:"A atualização automática só pode ser usada no computador do servidor."}, 403); return; }
+        if (!_acessoAdmin(req)) { sendJson({ok:false, erro:"A atualização automática só pode ser usada no computador do servidor ou com o PIN de administrador."}, 403); return; }
         if (!_atu) { sendJson({ok:false, erro:"O atualizador (atualizador.js) não está nesta pasta."}, 503); return; }
         var _subAtu = rota.slice("/api/atualizacao".length);
         if (_subAtu === "" && req.method === "GET") { sendJson(_atuEstadoPublico()); return; }
@@ -6159,7 +6185,7 @@ var server=http.createServer(function(req,res){
         // _config é atualizado via /api/config POST quando o usuário salva configurações.
         // v2.19.0: cada aparelho recebe a SUA lista (ou o padrão do servidor, se não tiver).
         // "efetivo": a lista vale mesmo vazia (o aparelho pode ter limpado a dele).
-        var _prSrv = _ehComputadorServidor(req);
+        var _prSrv = _acessoAdmin(req);
         var _prLista = _prSrv ? (_config.proibidos || []) : _prefsEfetivas(_prefsChaveDe(req)).prefs.proibidos;
         res.writeHead(200,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-cache,no-store"});
         res.end(JSON.stringify({proibidos: _prLista, efetivo: true, escopo: _prSrv ? "servidor" : "aparelho"}));
@@ -6368,7 +6394,7 @@ var server=http.createServer(function(req,res){
                 }
                 var proibidosLimpos = _sanitizarProibidos(payload);
                 // v2.19.0: de outro aparelho, a lista vale só para ele.
-                if (!_ehComputadorServidor(req)) {
+                if (!_acessoAdmin(req)) {
                     var _prChave = _prefsChaveDe(req);
                     var _prAlt = _prefsSalvarAparelho(_prChave, { proibidos: proibidosLimpos }, false);
                     if (_prAlt === null) { res.writeHead(500,{"Content-Type":"application/json; charset=utf-8"}); res.end(JSON.stringify({ok:false,erro:"Falha ao gravar preferencias-aparelhos.json em disco."})); return; }
@@ -6406,7 +6432,7 @@ var server=http.createServer(function(req,res){
         // v2.19.0: outro aparelho recebe as preferências DELE (duração dos avisos,
         // proibidos, teclas) por cima do padrão; o computador do servidor recebe o
         // padrão — ou, com ?aparelho=<chave>, as de um aparelho para editar.
-        var _cSrv = _ehComputadorServidor(req);
+        var _cSrv = _acessoAdmin(req);
         var _cAlvo = _cSrv ? String(parsed.searchParams.get("aparelho") || "") : "";
         if (_cAlvo && !_prefsChaveValida(_cAlvo)) { sendJson({ok:false, erro:"Aparelho inválido."}, 400); return; }
         var _cChave = _cSrv ? _cAlvo : _prefsChaveDe(req);
@@ -6438,30 +6464,41 @@ var server=http.createServer(function(req,res){
 
     // /api/pin (v2.45.0) — só o computador do servidor lê a situação e altera o PIN. O PIN nunca é devolvido nem escrito no log.
     if(rota==="/api/pin"){
-        if (!_ehComputadorServidor(req)) { sendJson({ok:false, erro:"O PIN só pode ser alterado no computador do servidor."}, 403); return; }
-        var _pinPublico = function() { return { ok:true, definido:_pinAtivo, valido:!_pinAtivo || _pinValido, escopo:_pinEscopo }; };
+        if (!_acessoAdmin(req)) { sendJson({ok:false, erro:"O PIN só pode ser alterado no computador do servidor ou com o PIN de administrador."}, 403); return; }
+        var _pinPublico = function() { return { ok:true, definido:_pinAtivo, valido:!_pinAtivo || _pinValido, escopo:_pinEscopo, admin:{ definido:_admBruto !== "", valido:_admBruto === "" || _admValido } }; };
         if (req.method === "GET") { sendJson(_pinPublico()); return; }
         if (req.method !== "POST") { sendJson({ok:false, erro:"Método não permitido."}, 405); return; }
         lerBodySeguro(req, function(errP, corpoP) {
             if (errP) { sendJson({ok:false, erro:errP.message}, 413); return; }
             var p = null; try { p = JSON.parse(corpoP || "{}"); } catch(_) {}
             if (!p || typeof p !== "object" || Array.isArray(p)) { sendJson({ok:false, erro:"Pedido inválido."}, 400); return; }
-            var novo = _pinBruto, escopo = _pinEscopo;
+            var novo = _pinBruto, escopo = _pinEscopo, novoAdm = _admBruto;
             if (p.remover === true) novo = "";
             else if (p.pin !== undefined) {
                 novo = String(p.pin).trim();
                 if (!/^\d{4,12}$/.test(novo)) { sendJson({ok:false, erro:"Use de 4 a 12 dígitos."}, 400); return; }
             }
+            if (p.removerAdmin === true) novoAdm = "";
+            else if (p.pinAdmin !== undefined) {
+                novoAdm = String(p.pinAdmin).trim();
+                if (!/^\d{6,12}$/.test(novoAdm)) { sendJson({ok:false, erro:"O PIN de administrador usa de 6 a 12 dígitos."}, 400); return; }
+            }
+            if (novo && novo === novoAdm && (novo !== _pinBruto || novoAdm !== _admBruto)) { sendJson({ok:false, erro:"O PIN de administrador deve ser diferente do PIN de usuário."}, 400); return; }
             if (p.escopo !== undefined) {
                 if (p.escopo !== "todos" && p.escopo !== "fora") { sendJson({ok:false, erro:"Opção inválida."}, 400); return; }
                 escopo = p.escopo;
             }
-            if (saveConfig({ pinAcesso: novo, pinEscopo: escopo }) === false) { sendJson({ok:false, erro:"Falha ao gravar o config.json."}, 500); return; }
-            _config.pinAcesso = novo; _config.pinEscopo = escopo;
-            var mudou = novo !== _pinBruto;
-            _pinBruto = novo; _pinEscopo = escopo; _pinAplicar();
-            if (mudou) { _pinFalhas.clear(); _pinFalhasGlobais.length = 0; }
-            logTs("PIN de acesso " + (_pinAtivo ? (mudou ? "definido" : "mantido") + ", pedido " + (escopo === "fora" ? "só no acesso de fora" : "em todos os aparelhos") : "removido") + " pelo computador do servidor.", "SEGURANCA");
+            if (saveConfig({ pinAcesso: novo, pinEscopo: escopo, pinAdmin: novoAdm }) === false) { sendJson({ok:false, erro:"Falha ao gravar o config.json."}, 500); return; }
+            _config.pinAcesso = novo; _config.pinEscopo = escopo; _config.pinAdmin = novoAdm;
+            var mudou = novo !== _pinBruto, mudouAdm = novoAdm !== _admBruto;
+            var quem = _ehComputadorServidor(req) ? "pelo computador do servidor" : "pelo administrador (" + _textoSeguroLog(_ipDaRequisicao(req), 60) + ")";
+            var eraAdmRemoto = !_ehComputadorServidor(req);
+            _pinBruto = novo; _pinEscopo = escopo; _admBruto = novoAdm; _pinAplicar();
+            if (mudou || mudouAdm) { _pinFalhas.clear(); _pinFalhasGlobais.length = 0; }
+            // O administrador que troca o próprio PIN pela rede continua conectado; os outros aparelhos digitam o novo.
+            if (mudouAdm && eraAdmRemoto) res.setHeader("Set-Cookie", _cookiePin("fdb_adm", _admToken));
+            if (mudouAdm) logTs("PIN de administrador " + (_admBruto ? "definido" : "removido") + " " + quem + ".", "SEGURANCA");
+            if (mudou || p.escopo !== undefined && p.pinAdmin === undefined && p.removerAdmin === undefined) logTs("PIN de acesso " + (_pinAtivo ? (mudou ? "definido" : "mantido") + ", pedido " + (escopo === "fora" ? "só no acesso de fora" : "em todos os aparelhos") : "removido") + " " + quem + ".", "SEGURANCA");
             sendJson(_pinPublico());
         });
         return;
@@ -6481,7 +6518,7 @@ var server=http.createServer(function(req,res){
                 // v2.19.0: outro aparelho (ou o computador do servidor editando um aparelho
                 // com ?aparelho=<chave>) grava só as preferências DAQUELE aparelho; as
                 // configurações do sistema só mudam pelo computador do servidor.
-                var _cSrvP = _ehComputadorServidor(req);
+                var _cSrvP = _acessoAdmin(req);
                 var _cAlvoP = _cSrvP ? String(parsed.searchParams.get("aparelho") || "") : "";
                 if (_cAlvoP && !_prefsChaveValida(_cAlvoP)) { sendJson({ok:false, erro:"Aparelho inválido."}, 400); return; }
                 if (!_cSrvP || _cAlvoP) {
@@ -6645,7 +6682,7 @@ var server=http.createServer(function(req,res){
                         if (!Object.keys(pr).length && !_prefsAparelhos[k].apelido) delete _prefsAparelhos[k];
                     });
                     if (_apTodosN) _prefsGravar();
-                    logTs("Padrão aplicado a todos os aparelhos pelo computador do servidor (" + _apTodosN + " aparelho(s) tinham preferências próprias).", "CONFIG");
+                    logTs("Padrão aplicado a todos os aparelhos " + (_ehComputadorServidor(req) ? "pelo computador do servidor" : "pelo administrador") + " (" + _apTodosN + " aparelho(s) tinham preferências próprias).", "CONFIG");
                 }
                 _prefsAvisarTelas("");
                 logTs("Configurações salvas via modal.");
@@ -6906,7 +6943,7 @@ var server=http.createServer(function(req,res){
     // -----------------------------------------------------------------------
     if(rota==="/api/abrir-picker-fdb" && req.method==="GET"){
         // v2.38.0: o diálogo abre na tela do servidor, então só o computador do servidor pode pedir.
-        if (!_ehComputadorServidor(req)) { sendJson({ok:false, erro:"O seletor de arquivos só pode ser aberto no computador do servidor."}, 403); return; }
+        if (!_acessoAdmin(req)) { sendJson({ok:false, erro:"O seletor de arquivos só pode ser aberto no computador do servidor ou com o PIN de administrador."}, 403); return; }
         // Uma janela por vez: cada chamada abria um diálogo novo na tela do
         // servidor (cliques repetidos ou chamadas da rede empilhavam janelas).
         if (_pickerAberto) { sendJson({ok:false, erro:"O seletor de arquivos já está aberto na máquina do servidor."}); return; }
@@ -6927,14 +6964,14 @@ var server=http.createServer(function(req,res){
     // -----------------------------------------------------------------------
     // /api/fdb-atividade GET — última atividade registrada em cada banco conhecido (só no computador do servidor; leitura).
     if(rota==="/api/fdb-atividade" && req.method==="GET"){
-        if (!_ehComputadorServidor(req)) { sendJson({ok:false, erro:"A comparação de bancos só pode ser consultada no computador do servidor."}, 403); return; }
+        if (!_acessoAdmin(req)) { sendJson({ok:false, erro:"A comparação de bancos só pode ser consultada no computador do servidor ou com o PIN de administrador."}, 403); return; }
         _atividadeDosBancos(function(r) { sendJson(r, r && r.ok ? 200 : 503); });
         return;
     }
 
     if(rota==="/api/salvar-fdb" && req.method==="POST"){
         // v2.19.0: o banco vale para todos — só o computador do servidor troca.
-        if (!_ehComputadorServidor(req)) { sendJson({ok:false, erro:"O banco de dados só pode ser alterado no computador do servidor (onde está o servidor-relatorio.js)."}, 403); return; }
+        if (!_acessoAdmin(req)) { sendJson({ok:false, erro:"O banco de dados só pode ser alterado no computador do servidor (onde está o servidor-relatorio.js) ou com o PIN de administrador."}, 403); return; }
         lerBodySeguro(req, function(errFdb, fdbBody) {
             if (errFdb) { sendJson({ok:false, erro:errFdb.message}); return; }
             try{
@@ -7241,7 +7278,7 @@ var server=http.createServer(function(req,res){
         var _lista = _dispListar();
         // v2.19.0: o computador do servidor vê a chave das preferências de cada aparelho
         // (para editá-las) e se ele tem preferências próprias. Os outros não veem a chave.
-        if (_ehComputadorServidor(req)) {
+        if (_acessoAdmin(req)) {
             _lista.forEach(function(d) {
                 var reg = _dispositivos[d.ip];
                 d.chavePreferencias = (reg && reg.ap) || ("ip:" + d.ip);
@@ -7261,7 +7298,7 @@ var server=http.createServer(function(req,res){
     // /api/preferencias — preferências efetivas de quem pede (a página recarrega
     // depois de um aviso "prefs" pelo SSE). v2.19.0.
     if(rota==="/api/preferencias" && req.method==="GET"){
-        var _pfSrv = _ehComputadorServidor(req);
+        var _pfSrv = _acessoAdmin(req);
         var _pfEf = _pfSrv ? { prefs: _prefsPadrao(), personalizado: {} } : _prefsEfetivas(_prefsChaveDe(req));
         sendJson({ok:true, servidor:_pfSrv, prefs:_pfEf.prefs, personalizado:_pfEf.personalizado});
         return;
@@ -7321,7 +7358,7 @@ var server=http.createServer(function(req,res){
         return;
     }
     if ((rota === "/api/foto-vendedor" || rota === "/api/remover-foto-vendedor") && req.method === "POST") {
-        if (!_ehComputadorServidor(req)) { sendJson({ok:false, erro:"A foto do vendedor só pode ser alterada no computador do servidor (onde está o servidor-relatorio.js)."}, 403); return; }
+        if (!_acessoAdmin(req)) { sendJson({ok:false, erro:"A foto do vendedor só pode ser alterada no computador do servidor (onde está o servidor-relatorio.js) ou com o PIN de administrador."}, 403); return; }
         var _nomeF = _normVendedor(parsed.searchParams.get("nome") || "");
         if (!_nomeF) { sendJson({ok:false, erro:"Vendedor não informado."}, 400); return; }
         var _idF = _idFoto(_nomeF), _arqF = path.join(FOTOS_DIR, _idF + ".jpg");
@@ -7373,7 +7410,7 @@ var server=http.createServer(function(req,res){
     // logo-painel.png: o favicon.png (ícone do sistema, da aba e da bandeja) não muda.
     // Mesmas regras do ícone: só no computador do servidor, PNG/ICO/JPEG, até 2 MB.
     if(rota==="/api/upload-logo" && req.method==="POST"){
-        if (!_ehComputadorServidor(req)) { sendJson({ok:false, erro:"O logo só pode ser trocado no computador do servidor (onde está o servidor-relatorio.js)."}, 403); return; }
+        if (!_acessoAdmin(req)) { sendJson({ok:false, erro:"O logo só pode ser trocado no computador do servidor (onde está o servidor-relatorio.js) ou com o PIN de administrador."}, 403); return; }
         var lgChunks=[], lgBytes=0, lgAbortado=false, LG_MAX = 2 * 1024 * 1024;
         req.on("data", function(c){
             if (lgAbortado) return;
@@ -7403,7 +7440,7 @@ var server=http.createServer(function(req,res){
     }
     // /api/remover-logo POST (v2.28.0) — volta a mostrar o ícone do sistema no logo dos painéis.
     if(rota==="/api/remover-logo" && req.method==="POST"){
-        if (!_ehComputadorServidor(req)) { sendJson({ok:false, erro:"O logo só pode ser alterado no computador do servidor (onde está o servidor-relatorio.js)."}, 403); return; }
+        if (!_acessoAdmin(req)) { sendJson({ok:false, erro:"O logo só pode ser alterado no computador do servidor (onde está o servidor-relatorio.js) ou com o PIN de administrador."}, 403); return; }
         try { if (fs.existsSync(LOGO_PAINEL)) fs.unlinkSync(LOGO_PAINEL); logTs("Logo dos painéis removido: volta a ser o ícone do sistema."); sendJson({ok:true}); }
         catch (eRm) { logTs("ERRO /api/remover-logo: " + eRm.message); sendJson({ok:false, erro:eRm.message}, 500); }
         return;
@@ -7411,7 +7448,7 @@ var server=http.createServer(function(req,res){
     // /api/upload-favicon POST
     if(rota==="/api/upload-favicon" && req.method==="POST"){
         // v2.19.0: o ícone vale para todos — só o computador do servidor troca.
-        if (!_ehComputadorServidor(req)) { sendJson({ok:false, erro:"O ícone só pode ser alterado no computador do servidor (onde está o servidor-relatorio.js)."}, 403); return; }
+        if (!_acessoAdmin(req)) { sendJson({ok:false, erro:"O ícone só pode ser alterado no computador do servidor (onde está o servidor-relatorio.js) ou com o PIN de administrador."}, 403); return; }
         var favChunks=[], favBytes=0, favAbortado=false;
         var FAV_MAX_BYTES = 2 * 1024 * 1024; // 2 MB — suficiente para qualquer favicon
         req.on("data",function(c){

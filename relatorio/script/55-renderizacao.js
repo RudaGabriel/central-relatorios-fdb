@@ -1,6 +1,6 @@
 /* relatorio/script/55-renderizacao.js — Central de Relatórios FDB · script do relatório clássico: motor de renderização assíncrona da tabela.
-   @version 1.3.0
-     1.3.0 - 2026-12-25 - o topo (com busca, tipo ou vendedor) e o "Total por vendedor" (com busca ou tipo) acompanham o filtro; subtítulo com o total completo desde o início; mensagem quando nada é encontrado.
+   @version 1.3.1
+     1.3.1 - 2026-12-30 - o topo e o "Total por vendedor" voltam a mostrar os valores do dia; a coluna Vendedor passa a medir o maior nome, deixando a coluna Tipo centralizada entre Vendedor e Número.
    Os arquivos de relatorio/script são juntados em ordem de nome. Histórico completo das versões: CHANGELOG.md no repositório.
    Este cabeçalho não vai para a página. */
 // ── Motor de renderização assíncrona ────────────────────────────────────────
@@ -26,20 +26,6 @@ const _limparTabelas = (tb, cards) => {
     if (cards) cards.innerHTML = "";
 };
 
-// Topo (quantidades e totais): com busca, tipo ou vendedor, mostra os valores do filtro; sem filtro, os do dia.
-let _topoFiltrado = false;
-const _topoDoFiltro = (lista) => {
-    const filtrando = !!String(qAtual || "").trim() || tipoBusca !== "todos" || !!vendAtual;
-    if (!filtrando && !_topoFiltrado) return;
-    _topoFiltrado = filtrando;
-    document.querySelectorAll(".top .badge").forEach(b => { if (b.querySelector("#tQtdGer, #tDiaSel")) b.classList.toggle("doFiltro", filtrando); });
-    if (!filtrando) { _atualizarCabecalho(); return; }
-    const q = { 99: 0, 65: 0, 55: 0 }, v = { 99: 0, 65: 0, 55: 0 }; let total = 0;
-    for (const x of lista) { const m = Number(x.modelo || 0); total += Number(x.total || 0); if (m in q) { q[m]++; v[m] += Number(x.total || 0); } }
-    const por = (id, t) => { const e = qs(id); if (e) e.textContent = t; };
-    por("#tQtdGer", q[99]); por("#tQtdNfce", q[65]); por("#tQtdNfe", q[55]);
-    por("#tDiaSel", fmt(total)); por("#tDiaGer", fmt(v[99])); por("#tDiaNfce", fmt(v[65])); por("#tDiaNfe", fmt(v[55]));
-};
 // Busca ou filtro sem resultado: a lista diz isso, em vez de ficar em branco.
 const _avisarListaVazia = (n) => {
     const tb = qs("#tb"), cards = qs("#cards"), texto = DADOS.vendas.length ? "Nenhuma venda encontrada para esta busca ou filtro." : "Ainda não há vendas.";
@@ -71,8 +57,15 @@ const _ajustarLarguraTotal = () => {
     try { for (const v of (DADOS.vendas || [])) { const t = fmt(v.total || 0).length; if (t > n) n = t; } } catch (_) { n = 0; }
     document.documentElement.style.setProperty("--wtot", n > 12 ? Math.ceil(n * 8.8 + 16) + "px" : "");
 };
+// Coluna Vendedor (v1.3.1): acompanha o maior nome (entre 128 e 220 px). Larga demais, deixava a coluna Tipo visivelmente fora do centro.
+const _ajustarLarguraVendedor = () => {
+    let n = 0;
+    try { for (const v of (DADOS.vendas || [])) { const t = String(v.vendedor || "").trim().length; if (t > n) n = t; } } catch (_) { n = 0; }
+    document.documentElement.style.setProperty("--wvend", n > 11 ? Math.min(220, Math.ceil(n * 9 + 30)) + "px" : "");
+};
 const renderTabela = () => {
     _ajustarLarguraTotal();
+    _ajustarLarguraVendedor();
     const tb    = qs("#tb");
     const cards = qs("#cards");
 
@@ -122,12 +115,9 @@ const renderTabela = () => {
 
     // O subtítulo mostra de imediato o total de TODAS as vendas do filtro, e não só o das linhas já desenhadas.
     let nTotal = filtradas.length, sTotal = soma;
-    const doFiltro = filtradas.map(o => o.x);
-    for (let i = idx; i < total_itens; i++) if (passaFiltroFast(dados[i], i, ctx)) { nTotal++; sTotal += Number(dados[i].total || 0); doFiltro.push(dados[i]); }
-    _topoDoFiltro(doFiltro);
+    for (let i = idx; i < total_itens; i++) if (passaFiltroFast(dados[i], i, ctx)) { nTotal++; sTotal += Number(dados[i].total || 0); }
     _updateCount(nTotal, sTotal, true);
     _avisarListaVazia(nTotal);
-    renderResumoVend();
 
     // Se já varreu tudo na fase 1, finaliza
     if (idx >= total_itens) return;
@@ -210,22 +200,13 @@ const renderResumoVend=()=>{
     if(!head){ head=document.createElement("div"); head.className="sb-head"; head.innerHTML='<div class="sb-title">Total por vendedor</div>'; el.prepend(head); }
     let body=el.querySelector(".sbResumoBody");
     if(!body){ body=document.createElement("div"); body.className="sbResumoBody"; el.appendChild(body); }
-    // Com busca ou tipo escolhido, a soma acompanha o filtro (o vendedor marcado não entra: os demais seguem à vista).
-    const filtrando=!!String(qAtual||"").trim()||tipoBusca!=="todos"; // o vendedor marcado não filtra esta soma
-    head.firstElementChild.textContent=filtrando?"Total por vendedor (filtro)":"Total por vendedor";
-    let arr=Array.isArray(DADOS.vendTotaisDia)?DADOS.vendTotaisDia:[];
-    if(filtrando){
-        const ctx=_construirCtxFiltro(String(qAtual||"").trim(),""), soma=new Map();
-        DADOS.vendas.forEach((x,i)=>{ if(!passaFiltroFast(x,i,ctx))return; const n=String(x.vendedor||"").trim()||"(sem vendedor)", o=soma.get(n)||{vendedor:n,geral:0,qtd:0}; o.geral+=Number(x.total||0); o.qtd++; soma.set(n,o); });
-        arr=[...soma.values()].sort((a,b)=>b.geral-a.geral);
-    }
-    if(!arr.length){body.innerHTML='<div style="opacity:.75;padding:6px 2px">'+(filtrando?"Nenhuma venda no filtro":"Sem dados hoje")+'</div>';return;}
+    const arr=Array.isArray(DADOS.vendTotaisDia)?DADOS.vendTotaisDia:[];
+    if(!arr.length){body.innerHTML='<div style="opacity:.75;padding:6px 2px">Sem dados hoje</div>';return;}
     let h="";
     for(const x of arr){
         const nome=String(x&&x.vendedor||"").trim()||"(sem vendedor)";
         const g=Number(x&&x.gerencial||0)||0, n=Number(x&&x.nfce||0)||0, t=(Number(x&&x.geral||0)||0)|| (g+n);
-        const dica=filtrando?x.qtd+" venda(s) no filtro":"Gerencial: "+fmt(g)+" · NFC-e: "+fmt(n);
-        h+='<div class="rv" data-tip="'+esc(dica)+'"><div class="n">'+esc(nome)+':</div><div class="v">'+esc(fmt(t))+'</div></div>';
+        h+='<div class="rv" data-tip="Gerencial: '+esc(fmt(g))+' · NFC-e: '+esc(fmt(n))+'"><div class="n">'+esc(nome)+':</div><div class="v">'+esc(fmt(t))+'</div></div>';
     }
     body.innerHTML=h;
 };

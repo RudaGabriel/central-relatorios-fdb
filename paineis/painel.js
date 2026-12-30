@@ -1,6 +1,6 @@
 /* paineis/painel.js — Central de Relatórios FDB · conteúdo comum dos painéis de tela única.
- * @version 1.17.0
- *   1.17.0 - 2026-12-25 - Tamanho do texto limitado ao que a tela comporta; avisos abaixo do topo; última venda e conversões acompanham a busca.
+ * @version 1.18.0
+ *   1.18.0 - 2026-12-30 - Configurações: seção "Administrador" nos aparelhos da rede.
  * Histórico completo das versões: CHANGELOG.md no repositório.
  * Usa o motor (ENG) para os dados reais e o ao vivo. Cada tema só posiciona e estiliza os blocos
  * (ids): #kpis, #tipos, #pagtos, #caixas, #horas, #produtos, #conv, #vends, #cab, #feed, #rod,
@@ -843,7 +843,7 @@
       `<div class="tmSec"><div class="tmCab"><b>Ferramentas</b><span>As mesmas do relatório clássico.</span></div><div class="cfgLinks cfgFer"></div></div>` +
       `<div class="tmSec"><div class="tmCab"><b>Sistema</b></div><div class="cfgLinks">` +
       `<button type="button" data-ed-abrir>${es(rotEdCfg())}</button><a class="cfgCl" href="${es(urlClassico())}">Abrir o relatório clássico</a>` +
-      `<div class="cfgLogo" title="O logo vale só para os painéis e só pode ser trocado no computador do servidor. O ícone do sistema (aba e bandeja) não muda.">` +
+      `<div class="cfgLogo" title="O logo vale só para os painéis e só pode ser trocado no computador do servidor ou como administrador. O ícone do sistema (aba e bandeja) não muda.">` +
       `<button type="button" data-logo="trocar">Trocar o logo</button><button type="button" data-logo="padrao">Logo padrão</button></div></div></div>`;
     document.body.appendChild(cfgM);
     cfgM.addEventListener("click", e => { const z = e.target.closest("[data-z]"); if (z) { e.stopPropagation(); zPasso(Number(z.dataset.z)); return; }
@@ -981,7 +981,7 @@
     const tl0 = normT(tl), apelido0 = String((c.aparelho && c.aparelho.apelido) || "").trim();
     const titulo = alvo ? "Preferências do aparelho" : (remoto ? "Minhas preferências" : "Editar configurações");
     const sub = alvo ? "Aparelho: <b>" + es(apTxt || "?") + "</b> — valem só para ele e são aplicadas na tela dele imediatamente."
-      : remoto ? "Válidas somente para este aparelho" + (apTxt ? " (" + es(apTxt) + ")" : "") + " — os outros não são afetados. Nome do sistema, intervalo, log, janela de correção e ícone só podem ser alterados no computador do servidor."
+      : remoto ? "Válidas somente para este aparelho" + (apTxt ? " (" + es(apTxt) + ")" : "") + " — os outros não são afetados. Nome do sistema, intervalo, log, janela de correção e ícone só podem ser alterados no computador do servidor ou como administrador."
       : "Padrão de todos os aparelhos (cada um pode ter as suas preferências). Avançado: config.json.";
     const campo = (rot, html, extra) => `<div class="edCampo"${extra || ""}><label class="edRot">${rot}</label>${html}</div>`;
     const nota = t => ` <span class="edNota">${t}</span>`;
@@ -1011,8 +1011,9 @@
         `<div class="edInfo">Aceita F1 a F12, Insert, Delete, Home, End, PageUp, PageDown e combinações com Ctrl e Alt. Clique em “Gravar tecla” e pressione a tecla desejada. O comando aceita todos os coringas da busca.</div>` +
         `<div id="edTeclas" class="edTeclas"></div><div class="edLinha edLinhaE"><button type="button" class="edBtn" data-ed="teclaNova">${ICO_MAIS}Adicionar atalho</button></div>`) +
       (soPrefs || !DG() ? "" : campo(`Descontos por grupo${nota("desconto máximo de cada grupo de produtos do sistema; as vendas acima do limite ganham um alerta e aparecem na área Descontos")}`, `<div id="edDgRaiz"></div>`)) +
-      (soPrefs || !PIN() ? "" : campo(`PIN de acesso${nota("protege o acesso pela rede; só no computador do servidor")}`, `<div id="edPinRaiz"></div>`)) +
-      (soPrefs || !ATU() ? "" : campo(`Atualização automática${nota("procura uma versão nova do sistema e instala em segundo plano, sem perguntar; só no computador do servidor")}`, `<div id="edAtuRaiz"></div>`)) +
+      (PIN() && PIN().mostrarAcesso && PIN().mostrarAcesso() ? campo("Administrador", `<div id="edAdmRaiz"></div>`) : "") +
+      (soPrefs || !PIN() ? "" : campo(`PIN de acesso${nota("protege o acesso pela rede; alterado no computador do servidor ou pelo administrador")}`, `<div id="edPinRaiz"></div>`)) +
+      (soPrefs || !ATU() ? "" : campo(`Atualização automática${nota("procura uma versão nova do sistema e instala em segundo plano, sem perguntar; só no computador do servidor ou como administrador")}`, `<div id="edAtuRaiz"></div>`)) +
       (soPrefs
         ? `<div class="edLinha edLinhaE"><button type="button" class="edBtn" data-ed="restaurar"${listaPers.length ? "" : " disabled"}>${ICO_VOLTA}Voltar ao padrão do servidor</button></div>`
         : campo("Aparelhos da rede", `<label class="edChk"><input type="checkbox" id="edTodos"><span>Aplicar a duração dos avisos, os proibidos e as teclas a TODOS os aparelhos (apaga as preferências próprias deles)</span></label>` +
@@ -1021,6 +1022,7 @@
       `<div class="edAutor">Central de Relatórios FDB — criado e mantido por Ruda Gabriel</div></div></div>`;
     const J = s => edOv.querySelector(s);
     // Descontos por grupo: a lista de grupos é a que o banco devolveu na última geração do relatório.
+    if (PIN() && PIN().acesso && J("#edAdmRaiz")) { try { PIN().acesso(J("#edAdmRaiz"), {classeBotao: "edBtn"}); } catch (e) { /* a janela segue sem a seção */ } }
     if (!soPrefs && PIN() && J("#edPinRaiz")) { try { PIN().editor(J("#edPinRaiz"), {classeInput: "edIn", classeBotao: "edBtn"}); } catch (e) { /* a janela segue sem a seção */ } }
     if (!soPrefs && ATU() && J("#edAtuRaiz")) { try { ATU().editor(J("#edAtuRaiz"), {classeInput: "edIn", classeBotao: "edBtn"}); } catch (e) { /* a janela segue sem a seção */ } }
     let dgEd = null;

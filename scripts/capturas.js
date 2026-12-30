@@ -17,7 +17,7 @@
 //  5. encerra os servidores e apaga as pastas temporárias, mesmo que algo falhe.
 //
 // Imagens geradas (docs/capturas/): classico-pc, classico-celular, painel-pc, painel-celular, painel-operacional, painel-operacional-lateral, painel-operacional-grupos, painel-operacional-escuro, painel-operacional-recolhido, painel-operacional-medio, painel-operacional-lateral-escuro, painel-operacional-comandos,
-// busca-coringas, busca-cartao, descontos-classico, descontos-painel, descontos-grupos, atualizacao, pin-configuracoes, pin e banner. O ícone do banner é lido de docs/marca/icone.svg.
+// busca-coringas, busca-cartao, descontos-classico, descontos-painel, descontos-grupos, atualizacao, pin-configuracoes, pin, pin-administrador e banner. O ícone do banner é lido de docs/marca/icone.svg.
 // Os dados são fictícios (Loja Exemplo, VENDEDOR A a C, PRODUTO A...); nada vem de um banco real.
 // Os únicos arquivos gravados no projeto ficam em docs/capturas/. A captura do PIN só é feita
 // quando a máquina tem endereço IP de rede (o PIN vale apenas para acessos pela rede).
@@ -670,6 +670,7 @@ async function principal() {
             const contexto = await contextoPc();
             try {
                 const pagina = await abrirPainel(contexto);
+                await pagina.setViewportSize({ width: TELA_PC.width, height: 1200 });   // a seção tem os dois PINs
                 await pagina.getByText(/^\s*Configurações\s*$/).first().click({ timeout: 8000 });
                 await pagina.locator("[data-ed-abrir]").first().click({ timeout: 8000 });
                 await pagina.waitForFunction(() => { const s = document.querySelector("#edPinRaiz .atuStatus"); return s && s.textContent !== ""; }, null, { timeout: 8000 });
@@ -680,7 +681,7 @@ async function principal() {
                 const x = Math.max(0, Math.floor(caixa.x - 48));
                 const y = Math.max(0, Math.floor(caixa.y - 64));
                 const largura = Math.min(TELA_PC.width - x, Math.ceil(caixa.width + 96));
-                const altura = Math.min(TELA_PC.height - y, Math.ceil(caixa.height + 112));
+                const altura = Math.min(1200 - y, Math.ceil(caixa.height + 112));
                 return await capturaEstavel(pagina, "pin-configuracoes.png", avisos, { x, y, width: largura, height: altura });
             } finally { await contexto.close(); }
         });
@@ -705,7 +706,7 @@ async function principal() {
                 avisos.push("pin.png não foi gerada: esta máquina não tem endereço IP de rede (o PIN só vale para acessos pela rede); o arquivo anterior, se existir, foi mantido.");
                 return null;
             }
-            const dirPin = montarPasta({ appName: NOME_LOJA, pinAcesso: PIN_EXEMPLO });
+            const dirPin = montarPasta({ appName: NOME_LOJA, pinAcesso: PIN_EXEMPLO, pinAdmin: "987654" });
             pastas.push(dirPin);
             const srvPin = await iniciarServidor(dirPin);
             servidores.push(srvPin);
@@ -724,7 +725,14 @@ async function principal() {
                     width: Math.min(TELA_PC.width - x, Math.ceil(caixa.width + 2 * MARGEM_PIN)),
                     height: Math.min(TELA_PC.height - y, Math.ceil(caixa.height + 2 * MARGEM_PIN))
                 };
-                return await capturaEstavel(pagina, "pin.png", avisos, recorte);
+                const imagem = await capturaEstavel(pagina, "pin.png", avisos, recorte);
+                await capturar("pin-administrador.png", "Página para entrar com o PIN de administrador (recorte em volta do formulário)", async () => {
+                    await pagina.goto("http://" + ip + ":" + srvPin.base.split(":").pop() + "/entrar?admin=1", { waitUntil: "load", timeout: 20000 });
+                    await pagina.fill("input[name=\"pin\"]", "987654");
+                    await aguardarAnimacoes(pagina);
+                    return await capturaEstavel(pagina, "pin-administrador.png", avisos, recorte);
+                });
+                return imagem;
             } finally { await contexto.close(); }
         });
 

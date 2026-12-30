@@ -404,6 +404,17 @@ test("servidor: PIN de administrador libera os caminhos restritos; o PIN de usu�
         assert.strictEqual(JSON.parse((await pelaRede("/api/config", { cab: { Cookie: usuario } })).txt).servidor, false);
         const texto = (await pelaRede("/api/config", { cab: { Cookie: adm } })).txt + (await pelaRede("/api/pin", { cab: { Cookie: adm } })).txt;
         assert.ok(!texto.includes("987654") && !texto.includes("4321"), "os PINs nunca são devolvidos");
+        const rCfg = await pelaRede("/api/config", { metodo: "POST", corpo: JSON.stringify({ toastDuration: 7000 }), cab: { Cookie: adm, "Content-Type": "application/json" } });
+        assert.strictEqual(rCfg.st, 200);
+        assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dir, "config.json"), "utf8")).toastDuration, 7000, "o administrador grava o padrão do servidor");
+        // No formulário de administrador, o PIN de usuário é recusado.
+        const soAdm = await pedir("127.0.0.1", p, "/entrar", { metodo: "POST", corpo: "pin=4321&admin=1", cab: Object.assign({ "X-Forwarded-For": "203.0.113.9" }, formulario) });
+        assert.ok(soAdm.st === 401 && /PIN de administrador/.test(soAdm.txt), "formulário de administrador");
+        // O acerto do PIN de usuário não zera os erros: o PIN de administrador continua limitado.
+        for (let i = 0; i < 9; i++) await entrar("000000");
+        await entrar("4321");
+        await entrar("000000");
+        assert.strictEqual((await entrar("987654")).st, 429, "limite de tentativas mantido");
         // PINs iguais ou curtos são recusados; a troca pelo administrador mantém o aparelho conectado.
         const enviar = corpo => pelaRede("/api/pin", { metodo: "POST", corpo: JSON.stringify(corpo), cab: { Cookie: adm, "Content-Type": "application/json" } });
         assert.strictEqual((await enviar({ pinAdmin: "1234" })).st, 400);

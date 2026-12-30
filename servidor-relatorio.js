@@ -4451,7 +4451,7 @@ var paginaEscolherFdb = function() {
         // Botão Procurar — chama /api/abrir-picker-fdb que spawna OpenFileDialog nativo
         "document.getElementById('btnPicker').addEventListener('click',function(){" +
         "var btn=this;" +
-        "btn.disabled=true;btn.textContent='Aguarde...';" +
+        "btn.disabled=true;btn.textContent=/^(localhost|127\\.0\\.0\\.1|\\[::1\\])$/.test(location.hostname)?'Aguarde...':'Seletor aberto na tela do servidor...';" +
         "document.getElementById('spin').style.display='block';" +
         "fetch('/api/abrir-picker-fdb',{cache:'no-store'})" +
         ".then(function(r){return r.json();})" +
@@ -5808,7 +5808,7 @@ var _pinHtml = function(msg, volta, adm) {
         ".erro{color:#f87171;margin:12px 0 0}</style></head><body>" +
         "<form method=\"post\" action=\"/entrar\"><h1>" + escH(APP_NAME) + "</h1>" +
         "<p>" + (adm ? "Digite o PIN de administrador para liberar este aparelho." : "Digite o PIN de acesso para abrir os relatórios neste aparelho.") + "</p>" +
-        "<input type=\"hidden\" name=\"volta\" value=\"" + escH(volta) + "\">" +
+        "<input type=\"hidden\" name=\"volta\" value=\"" + escH(volta) + "\">" + (adm ? "<input type=\"hidden\" name=\"admin\" value=\"1\">" : "") +
         "<input name=\"pin\" type=\"password\" inputmode=\"numeric\" autocomplete=\"current-password\" maxlength=\"12\" required autofocus aria-label=\"" + (adm ? "PIN de administrador" : "PIN de acesso") + "\">" +
         "<button type=\"submit\">Entrar</button>" +
         (msg ? "<p class=\"erro\" role=\"alert\">" + escH(msg) + "</p>" : "") +
@@ -5821,6 +5821,7 @@ var _pinResponderHtml = function(res, status, msg, volta, adm) {
 var _pinPagina = function(req, res) {
     var voltaQ = null, adm = false;
     try { var q = new URL(req.url, "http://localhost").searchParams; voltaQ = q.get("volta"); adm = q.get("admin") === "1" || !_pinAtivo; } catch (_) {}
+    var soAdmin = adm && _pinAtivo;   // no formulário de administrador, o PIN de usuário não é aceito
     var volta = _pinVoltaSegura(voltaQ);
     var invalido = "O PIN de acesso está configurado de forma inválida no servidor (use de 4 a 12 dígitos no config.json).";
     if (req.method !== "POST") { _pinResponderHtml(res, 200, _pinValido || adm ? "" : invalido, volta, adm); return; }
@@ -5833,9 +5834,10 @@ var _pinPagina = function(req, res) {
         var dados = {}; try { dados = require("querystring").parse(String(corpoPin || "")); } catch (_) {}
         var volta2 = _pinVoltaSegura(dados.volta || volta);
         var digitado = String(dados.pin || "").trim();
+        if (dados.admin === "1") { adm = true; soAdmin = true; }
         var ehAdmin = _admValido && _iguaisSeguro(digitado, _admBruto);
-        if (ehAdmin || (_pinValido && _iguaisSeguro(digitado, _pinBruto))) {
-            _pinFalhas.delete(ip);
+        if (ehAdmin || (!soAdmin && _pinValido && _iguaisSeguro(digitado, _pinBruto))) {
+            if (ehAdmin) _pinFalhas.delete(ip);   // o PIN de usuário não zera os erros (quem o tem tentaria o de administrador sem limite)
             logTs((ehAdmin ? "PIN de administrador" : "PIN de acesso") + " aceito para " + _textoSeguroLog(ip, 60) + ".", "SEGURANCA");
             res.writeHead(303, {"Set-Cookie": ehAdmin ? _cookiePin("fdb_adm", _admToken) : _cookiePin("fdb_pin", _pinToken), "Location": volta2, "Cache-Control":"no-store"});
             res.end();

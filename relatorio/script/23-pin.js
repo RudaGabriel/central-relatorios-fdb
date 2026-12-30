@@ -29,7 +29,7 @@ const _pinEditor = (raiz, op) => {
     const bSalvarAdm = el("button", cBtn, "Salvar PIN de administrador"); bSalvarAdm.type = "button";
     const bRemoverAdm = el("button", cBtn, "Remover PIN de administrador"); bRemoverAdm.type = "button"; bRemoverAdm.style.display = "none";
     barraAdm.appendChild(bSalvarAdm); barraAdm.appendChild(bRemoverAdm);
-    const introAdm = el("div", "atuIntro", "PIN de administrador: o aparelho que entrar com ele pode fazer tudo o que este computador faz (configurações, banco de dados, atualização e os próprios PINs).");
+    const introAdm = el("div", "atuIntro", "PIN de administrador: o aparelho que entrar com ele pode fazer tudo o que o computador do servidor faz (configurações, banco de dados, atualização e os próprios PINs).");
     [status, campo("Novo PIN", pin), campo("Pedir o PIN", sel), barra, introAdm, statusAdm, campo("Novo PIN de administrador", pinAdm), barraAdm, msg].forEach(x => raiz.appendChild(x));
     const botoes = [bSalvar, bRemover, bSalvarAdm, bRemoverAdm];
     let definido = false, ocupado = false;

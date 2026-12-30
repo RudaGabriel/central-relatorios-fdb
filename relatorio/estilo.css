@@ -731,8 +731,8 @@ tbody tr:hover td { border-bottom-color: transparent; color: var(--text-main); }
 tbody tr:hover td:first-child { border-top-left-radius: var(--radius-md); border-bottom-left-radius: var(--radius-md); }
 tbody tr:hover td:last-child { border-top-right-radius: var(--radius-md); border-bottom-right-radius: var(--radius-md); }
 /* Colunas com larguras fixas — thead e tbody usam table-layout:fixed, então as larguras do col/thead definem tudo */
-thead th:nth-child(1), tbody td:nth-child(1) { width: var(--wvend, 128px); text-align: center; padding-left: 14px; font-weight: 600; }
-thead th:nth-child(2), tbody td:nth-child(2) { width: 68px; text-align: center; }
+thead th:nth-child(1), tbody td:nth-child(1) { width: min(var(--wvend, 128px), 16vw); text-align: center; padding-left: 14px; font-weight: 600; }
+thead th:nth-child(2), tbody td:nth-child(2) { width: 68px; text-align: center; padding-left: 2px; padding-right: 2px; }
 thead th:nth-child(3), tbody td:nth-child(3) { width: 80px; text-align: center; }
 thead th:nth-child(4), tbody td:nth-child(4) { width: 11%; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 thead th:nth-child(5), tbody td:nth-child(5) { width: max(108px, var(--wtot, 0px)); text-align: center; font-weight: 700; color: var(--text-main); white-space: nowrap; }
@@ -952,7 +952,7 @@ tbody tr:hover .tdItemAlerta { background: color-mix(in srgb, var(--danger, #e55
   .tableTitle { font-size: 17px; }
   .count { margin: 2px 4px; }
   .btns { padding-top: 8px; padding-bottom: 6px; }
-  thead th:nth-child(1), tbody td:nth-child(1) { width: var(--wvend, 128px); }
+  thead th:nth-child(1), tbody td:nth-child(1) { width: min(var(--wvend, 128px), 16vw); }
   tbody td:nth-child(1) { white-space: nowrap; text-overflow: ellipsis; }
   tbody td { padding: 9px 8px; }
 }

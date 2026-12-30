@@ -85,7 +85,11 @@ Ela roda em segundo plano no Windows, com ícone na bandeja: inicia com o comput
 
 | PIN de usuário e PIN de administrador definidos nas Configurações |
 |---|
-| <img src="docs/capturas/pin-configuracoes.png" alt="Janela Editar configurações na seção PIN de acesso, com o campo do novo PIN vazio, a escolha de onde pedir o PIN e o botão Salvar PIN" width="520"> |
+| <img src="docs/capturas/pin-configuracoes.png" alt="Janela Editar configurações na seção PIN de acesso, com os campos do PIN de usuário e do PIN de administrador vazios, a escolha de onde pedir o PIN e os botões de salvar e remover" width="520"> |
+
+| Entrada com o PIN de administrador |
+|---|
+| <img src="docs/capturas/pin-administrador.png" alt="Página que pede o PIN de administrador para liberar o aparelho, com o campo preenchido por pontos e o botão Entrar" width="360"> |
 
 | Descontos por grupo: o grupo é escolhido na lista do banco |
 |---|

@@ -41,19 +41,35 @@ var _prefixoLog = function(d, cat) {
 // Gravação atômica: escreve num arquivo temporário e renomeia por cima.
 // rename() é atômico no mesmo volume, então uma queda de energia ou kill no meio
 // da escrita nunca deixa config.json / hora-fixada-cache.json truncados.
+// "duravel" (v2.47.0; config.json, a cópia dele e as sessões de administrador): confirma os dados no disco (fsync) e
+// relê o temporário antes de renomear. Sem isso, depois de uma queda de energia o arquivo podia aparecer vazio.
 // Retorna true em sucesso, false em falha (nunca lança).
-var _gravarArquivoAtomico = function(destino, conteudo) {
-    var tmp = destino + ".tmp" + process.pid;
+var _dormirMs = function(ms) { try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); } catch (_) {} };
+var _gravarArquivoAtomico = function(destino, conteudo, duravel) {
+    var tmp = destino + ".tmp" + process.pid, gravou = false;
+    var escrever = function(arquivo) {
+        if (!duravel) { _fs.writeFileSync(arquivo, conteudo, "utf8"); return; }
+        var fd = _fs.openSync(arquivo, "w");
+        try {
+            _fs.writeFileSync(fd, conteudo, "utf8");
+            try { _fs.fsyncSync(fd); } catch (eS) { if (/^(EIO|ENOSPC|EDQUOT)$/.test(eS.code)) throw eS; }   // há pastas de rede sem fsync
+        } finally { _fs.closeSync(fd); }
+        if (_fs.readFileSync(arquivo, "utf8") !== conteudo) { var eV = new Error("o conteúdo gravado não confere"); eV.code = "EIO"; throw eV; }
+    };
     try {
-        _fs.writeFileSync(tmp, conteudo, "utf8");
-        _fs.renameSync(tmp, destino);
+        escrever(tmp);
+        for (var i = 0; !gravou; i++) {
+            try { _fs.renameSync(tmp, destino); gravou = true; }
+            catch (eR) { if (!duravel || i >= 4 || !/^(EPERM|EACCES|EBUSY)$/.test(eR.code)) throw eR; _dormirMs(40); }   // antivírus ou leitura em curso: solta em instantes
+        }
         return true;
     } catch(e) {
         // Fallback: se o rename falhar (antivírus segurando o handle no Windows,
-        // volume diferente, etc.), tenta a escrita direta antes de desistir.
-        try { _fs.writeFileSync(destino, conteudo, "utf8"); return true; } catch(_) {}
+        // volume diferente, etc.), tenta a escrita direta antes de desistir. Com o disco
+        // cheio ou com defeito, não: a escrita direta esvaziaria o arquivo bom antes de falhar.
+        if (!/^(ENOSPC|EDQUOT|EIO)$/.test(e.code)) { try { escrever(destino); gravou = true; } catch(_) {} }
         try { if (_fs.existsSync(tmp)) _fs.unlinkSync(tmp); } catch(_) {}
-        return false;
+        return gravou;
     }
 };
 
@@ -71,7 +87,7 @@ var _diasDoPeriodo = function(ini, fim) {
     var a = String(ini).split("-"), b = String(fim).split("-");
     return Math.round((Date.UTC(+b[0], +b[1] - 1, +b[2]) - Date.UTC(+a[0], +a[1] - 1, +a[2])) / 86400000) + 1;
 };
-var _LOG_ERRO_MAX_MIN = 30, _logErroJanela = 0, _logErroQtd = 0, _logErroDescartados = 0;
+var _LOG_ERRO_MAX_MIN = 30, _LOG_ERRO_MAX_APARELHO = 10, _logErroJanela = 0, _logErroQtd = 0, _logErroDescartados = 0, _logErroPorIp = new Map();
 var _naFaixa = function(v, min, max) { var n = parseInt(v, 10); return (n >= min && n <= max) ? n : null; };
 let _logBuffer = [];       // histórico recente em memória — usado como fallback de leitura, não é mais a fonte de gravação
 let _logPendentes = [];    // linhas ainda não gravadas em disco desde o último flush
@@ -626,66 +642,136 @@ var _faviconCaminhoSeguro = function(caminhoBruto) {
 // ---------------------------------------------------------------------------
 // Config persistente
 // ---------------------------------------------------------------------------
-var loadConfig = function() {
-    var raw = "";
-    try {
-        raw = fs.readFileSync(CONFIG, "utf8").replace(/^\uFEFF/, "");
-    } catch(e) {
-        // Loga apenas se o arquivo já existir — ausência no 1º boot é esperada.
-        try { if (fs.existsSync(CONFIG)) logToFile("WARN loadConfig: falha ao ler config.json — usando padrões. Erro: " + e.message); } catch(_) {}
-        return {};
-    }
-    // BUG FIX: a regex de "remove zero à esquerda" (para tolerar JSON inválido
-    // do tipo "porta": 07734, que JSON.parse rejeita) era aplicada SEMPRE, no
-    // texto bruto INTEIRO, antes até de tentar o parse normal — isso corrompe
-    // qualquer valor de STRING que contenha um padrão ":0" em qualquer lugar
-    // (ex: um campo futuro "hora":"08:00" viraria "08: 0"), mesmo quando o
-    // JSON já era 100% válido. Agora só é usada como reparo de ÚLTIMO RECURSO,
-    // quando o parse direto falha — a grande maioria dos carregamentos nunca
-    // toca nessa regex e nunca corre esse risco.
-    try {
-        return JSON.parse(raw);
-    } catch (eOriginal) {
+// v2.47.0: o config.json guarda o PIN, o nome da loja e o caminho do banco. Regravá-lo sem esses dados (o que acontecia
+// ao ligar, se a leitura falhasse ou o arquivo estivesse vazio) apagava as configurações e abria o acesso pela rede. Regras:
+//   1. só "o arquivo não existe" vale como instalação nova; falha de leitura, arquivo vazio e JSON inválido são erros;
+//   2. toda gravação parte de um conteúdo válido (o do arquivo ou o da cópia config.json.bak), nunca do vazio;
+//   3. a cópia é refeita ao ligar e a cada gravação, sempre com conteúdo já conferido;
+//   4. sem arquivo e sem cópia que possam ser lidos, nada é gravado e o acesso pela rede fica suspenso (_configIlegivel).
+var CONFIG_BAK  = CONFIG + ".bak";
+var CONFIG_RUIM = CONFIG + ".corrompido";   // o arquivo com erro, guardado antes de a cópia voltar (pode ter uma edição feita à mão)
+var _configIlegivel  = "";      // motivo da suspensão do acesso pela rede; "" = configuração em ordem
+var _configCarregada = false;   // este processo já teve uma configuração válida
+var _configErro      = "";      // último motivo de uma gravação recusada (vai para a tela)
+var _configAvisos    = [];      // avisos da leitura inicial: entram no log depois da linha "=== Servidor iniciado ==="
+var _configAviso = function(msg) { if (_configAvisos) _configAvisos.push(msg); else logTs(msg, "CONFIG"); };
+
+// Texto do arquivo → objeto. Lança erro se não houver um objeto JSON (vazio, cortado, "null", lista...).
+// A mensagem do erro nunca traz trechos do arquivo: a do Node cita o conteúdo, que pode ser o PIN ou a senha do banco.
+var _interpretarJson = function(bruto) {
+    var texto = String(bruto).replace(/^\uFEFF/, "").trim(), obj = null, reparado = false;
+    if (!texto.replace(/\u0000/g, "").trim()) throw new Error("arquivo vazio");
+    try { obj = JSON.parse(texto); }
+    catch (eOriginal) {
+        // Tolera número com zero à esquerda ("porta": 07734), que o JSON não aceita. Só fora de aspas: um texto como
+        // "08:05" não pode ser alterado, porque a versão corrigida volta para o arquivo na próxima gravação.
         try {
-            var reparado = raw.replace(/:\s*0+(\d+)/g, ": $1");
-            var obj = JSON.parse(reparado);
-            logToFile("WARN loadConfig: config.json tinha número(s) com zero à esquerda inválido para JSON — reparado automaticamente nesta leitura. Corrija o arquivo manualmente para evitar depender deste reparo.");
-            return obj;
-        } catch (eReparo) {
-            try { if (fs.existsSync(CONFIG)) logToFile("WARN loadConfig: config.json inválido mesmo após tentativa de reparo — usando padrões. Erro: " + eOriginal.message); } catch(_) {}
-            return {};
+            obj = JSON.parse(texto.replace(/"(?:[^"\\]|\\.)*"|(:\s*)0+(\d)/g, function(m, sep, dig) { return sep === undefined ? m : sep + dig; }));
+            reparado = true;
+        } catch (_eReparo) {
+            var pos = /position (\d+)/.exec(String(eOriginal.message)), antes = pos ? texto.slice(0, +pos[1]).split("\n") : null;
+            throw new Error("JSON inválido" + (antes ? " na linha " + antes.length + ", coluna " + (antes[antes.length - 1].length + 1) : ""));
         }
     }
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) throw new Error("o conteúdo não é um objeto JSON");
+    return { estado: "ok", obj: obj, reparado: reparado, texto: reparado ? JSON.stringify(obj, null, 2) : String(bruto) };
+};
+// Lê o config.json, a cópia dele ou a lista de sessões. estado: "ok", "ausente", "invalido" (existe, mas vazio ou com erro) ou "ilegivel" (não foi
+// possível ler). Tenta de novo por instantes: antivírus, cópia de segurança e outro programa gravando soltam logo.
+var _lerJson = function(arquivo, tentativas) {
+    var r = null;
+    for (var i = 0; i < tentativas; i++) {
+        if (i) _dormirMs(120);
+        try {
+            var buf = fs.readFileSync(arquivo);
+            return _interpretarJson(buf[0] === 0xFF && buf[1] === 0xFE ? buf.toString("utf16le") : buf.toString("utf8"));   // o Windows pode salvar em UTF-16
+        }
+        catch (e) {
+            if (!e.code) { r = { estado: "invalido", erro: e.message }; continue; }
+            // Pasta de rede fora do ar também responde "não existe": só vale se a própria pasta do sistema responder.
+            if (e.code === "ENOENT" && fs.existsSync(__filename)) return { estado: "ausente", erro: "arquivo não encontrado" };
+            r = { estado: "ilegivel", erro: "falha de leitura: " + e.code };
+        }
+    }
+    return r;
+};
+var _gravarCopiaConfig = function(texto) {
+    try { if (fs.readFileSync(CONFIG_BAK, "utf8") === texto) return; } catch (_) {}
+    if (!_gravarArquivoAtomico(CONFIG_BAK, texto, true)) _configAviso("AVISO: não foi possível gravar a cópia de segurança config.json.bak.");
+};
+var _guardarConfigRuim = function() { try { if (fs.statSync(CONFIG).size > 0) fs.copyFileSync(CONFIG, CONFIG_RUIM); } catch (_) {} };
+
+var loadConfig = function() {
+    var lido = _lerJson(CONFIG, 8);
+    if (lido.estado === "ok") {
+        if (lido.reparado) _configAviso("AVISO: o config.json tinha número com zero à esquerda, inválido em JSON; corrigido nesta leitura.");
+        _gravarCopiaConfig(lido.texto);
+        _configCarregada = true;
+        return lido.obj;
+    }
+    var copia = _lerJson(CONFIG_BAK, 3);
+    if (copia.estado === "ok") {
+        _configCarregada = true;
+        if (lido.estado === "ilegivel") {
+            _configAviso("AVISO: o config.json não pôde ser lido (" + lido.erro + "). O servidor usa a cópia config.json.bak; o arquivo não foi alterado.");
+            return copia.obj;
+        }
+        if (lido.estado === "invalido") _guardarConfigRuim();
+        var voltou = _gravarArquivoAtomico(CONFIG, copia.texto, true);
+        _configAviso("AVISO: config.json com problema (" + lido.erro + "). Configurações recuperadas da cópia config.json.bak" + (voltou ? "" : ", mas não foi possível regravar o arquivo") + "." +
+                     (lido.estado === "invalido" ? " O arquivo com erro, se tinha conteúdo, está em config.json.corrompido." : " Para começar do zero, apague também a cópia."));
+        return copia.obj;
+    }
+    if (lido.estado === "ausente") return {};   // instalação nova
+    _configIlegivel = lido.erro;
+    _configAviso("ERRO: o config.json não pôde ser usado (" + lido.erro + ") e não há cópia válida (config.json.bak). O acesso pela rede está suspenso, porque o PIN não pôde ser conferido; " +
+                 "o computador do servidor continua funcionando. O arquivo não foi alterado: corrija-o na pasta do sistema, ou apague-o e reinicie o servidor para começar do zero.");
+    return {};
+};
+// Conteúdo sobre o qual a próxima gravação é feita: { obj, igual } ou { erro } (nada pode ser gravado).
+var _configBase = function(contexto) {
+    _configErro = "";
+    var lido = _lerJson(CONFIG, 3);
+    if (lido.estado === "ok") return { obj: lido.obj, igual: !lido.reparado };
+    if (lido.estado === "ausente" && !_configCarregada) return { obj: {} };   // instalação nova
+    if (lido.estado !== "ilegivel") {
+        var copia = _lerJson(CONFIG_BAK, 2), base = copia.estado === "ok" ? copia.obj : (_configCarregada ? Object.assign({}, _config) : null);
+        if (base) {
+            if (lido.estado === "invalido") _guardarConfigRuim();
+            logTs("AVISO: " + contexto + ": config.json com problema (" + lido.erro + "); regravado a partir " + (copia.estado === "ok" ? "da cópia config.json.bak" : "das configurações em uso") + ".", "CONFIG");
+            return { obj: base };
+        }
+    }
+    _configErro = "O config.json não pôde ser usado (" + lido.erro + "). Nada foi gravado, para não perder as configurações: corrija o arquivo na pasta do sistema e tente novamente.";
+    logTs("ERRO: " + contexto + ": " + _configErro, "CONFIG");
+    return { erro: _configErro };
+};
+// Grava o config.json inteiro e refaz a cópia. "obj" vem sempre de _configBase.
+var _configGravar = function(obj, contexto) {
+    var texto = JSON.stringify(obj, null, 2);
+    if (!_gravarArquivoAtomico(CONFIG, texto, true)) {
+        _configErro = "Falha ao gravar o config.json em disco.";
+        logTs("ERRO: " + contexto + ": falha ao gravar o config.json em disco.", "CONFIG");
+        return false;
+    }
+    _configCarregada = true;
+    _gravarCopiaConfig(texto);
+    return true;
 };
 // DRY FIX: saveConfig e updateConfigKey compartilhavam ~90% da lógica.
 // _writeConfigMerge(patch, contexto) lê → valida JSON → merge → grava.
 var _writeConfigMerge = function(patch, contexto) {
     try {
-        var rawAtual = "";
-        try { rawAtual = fs.readFileSync(CONFIG, "utf8").replace(/^\uFEFF/, "").trim(); } catch(e) {}
-        var base = {};
-        if (rawAtual) {
-            try { base = JSON.parse(rawAtual); }
-            catch(e) {
-                logToFile("WARN " + contexto + ": JSON inválido em config.json — gravação abortada. Erro: " + e.message);
-                return false;
-            }
-        }
-        if (typeof base !== "object" || Array.isArray(base)) base = {};
-        var merged = Object.assign({}, base, patch);
+        var base = _configBase(contexto);
+        if (base.erro) return false;
+        var merged = Object.assign({}, base.obj, patch);
         if (Object.keys(merged).length === 0) {
-            logToFile("WARN " + contexto + ": merge resultou em objeto vazio — gravação abortada.");
+            logTs("AVISO: " + contexto + ": nenhuma configuração a gravar — gravação cancelada.", "CONFIG");
             return false;
         }
-        // INTEGRIDADE FIX: writeFileSync direto podia deixar config.json truncado
-        // se o processo caísse no meio da escrita — e um config.json corrompido
-        // faz o servidor perder appName, fbHost, proibidos e maquinaIP de uma vez.
-        if (!_gravarArquivoAtomico(CONFIG, JSON.stringify(merged, null, 2))) {
-            logToFile("WARN " + contexto + ": falha ao gravar config.json.");
-            return false;
-        }
-        return true;
-    } catch(e) { logToFile("WARN " + contexto + ": " + e.message); return false; }
+        if (base.igual && JSON.stringify(merged) === JSON.stringify(base.obj)) return true;   // nada mudou: não regrava
+        return _configGravar(merged, contexto);
+    } catch(e) { _configErro = "Falha ao gravar o config.json."; logTs("ERRO: " + contexto + ": " + e.message, "CONFIG"); return false; }
 };
 
 var saveConfig = function(obj) {
@@ -704,7 +790,7 @@ var updateConfigKey = function(key, value) {
 var _config       = loadConfig();
 // Alias de compatibilidade — mantido para não alterar referências espalhadas no arquivo.
 var appCfg        = _config;
-var APP_NAME      = (appCfg.appName&&appCfg.appName.trim()) ? appCfg.appName.trim() : "Relatorios";
+var APP_NAME      = String(appCfg.appName == null ? "" : appCfg.appName).trim() || "Relatorios";
 // BUG FIX (v2.5.0): FAVICON nunca era inicializado a partir de config.json no
 // boot — só era atualizado em memória pelas rotas /api/config e
 // /api/upload-favicon durante a sessão. Resultado: um favicon customizado
@@ -1038,6 +1124,7 @@ function _enviarImagemComEtag(req, res, buf, tipo) {
     res.end(buf);
 }
 var _SSE_MAX_CLIENTES = 200;   // telas (fluxo SSE) conectadas ao mesmo tempo
+var _SSE_MAX_POR_IP = 40;      // e no mesmo endereço (v2.47.0): um navegador abre no máximo 6; a folga é para vários aparelhos atrás de um roteador ou túnel
 var _ITENS_DETALHE_MAX = 4;     // consultas simultâneas de /api/itens-detalhe
 var _itensDetalheAtivas = 0;
 function logProtegido(msg) {
@@ -1166,6 +1253,8 @@ var _versaoGerador = function() {
         logTs(_marcaDia);
         clearTimeout(_logFlushTimer); _flushLog();
     }
+    var _avisosCfg = _configAvisos; _configAvisos = null;   // os próximos vão direto para o log
+    _avisosCfg.forEach(function(m) { logTs(m, "CONFIG"); });
 })();
 
 var FDB_PATH, FDB_HOST;
@@ -1244,8 +1333,8 @@ var lerBodySeguro = function(req, cb) {
 // maquinaIP detectado sempre sobrescreve config.json — garante que mudanças
 // de rede (DHCP, troca de adapter) sejam sempre refletidas no próximo boot.
 if (_maquinaIPDetect) {
-    try { updateConfigKey("maquinaIP", _maquinaIPDetect); } catch(e) {}
-    logTs("maquinaIP detectado e salvo: " + _maquinaIPDetect +
+    var _maquinaIPSalvo = updateConfigKey("maquinaIP", _maquinaIPDetect);
+    logTs("maquinaIP detectado" + (_maquinaIPSalvo ? " e salvo" : " (não foi salvo no config.json)") + ": " + _maquinaIPDetect +
           (_maquinaIPCfg && _maquinaIPCfg !== _maquinaIPDetect ? " (substituiu: " + _maquinaIPCfg + ")" : ""));
 } else if (_maquinaIPCfg) {
     logTs("maquinaIP não detectado — usando config como fallback: " + _maquinaIPCfg);
@@ -4453,7 +4542,7 @@ var paginaEscolherFdb = function() {
         "var btn=this;" +
         "btn.disabled=true;btn.textContent=/^(localhost|127\\.0\\.0\\.1|\\[::1\\])$/.test(location.hostname)?'Aguarde...':'Seletor aberto na tela do servidor...';" +
         "document.getElementById('spin').style.display='block';" +
-        "fetch('/api/abrir-picker-fdb',{cache:'no-store'})" +
+        "fetch('/api/abrir-picker-fdb',{cache:'no-store',headers:{'X-Cliente':'Tela'}})" +
         ".then(function(r){return r.json();})" +
         ".then(function(d){" +
         "btn.disabled=false;btn.innerHTML=" + JSON.stringify(SVG_FOLDER + "Procurar") + ";" +
@@ -5736,9 +5825,7 @@ var _comprimirResposta = function(req, res) {
 // HttpOnly derivado do PIN: trocar o PIN pede o PIN novamente em todos os aparelhos.
 // PIN preenchido mas inválido: o acesso pela rede fica bloqueado (quem configurou um PIN
 // espera proteção) e a página de entrada explica o motivo. Lido ao iniciar o servidor.
-var _pinBruto  = String((appCfg && appCfg.pinAcesso != null) ? appCfg.pinAcesso : "").trim();
-var _pinAtivo  = _pinBruto !== "";
-var _pinValido = /^\d{4,12}$/.test(_pinBruto);
+var _pinBruto = "", _pinAtivo = false, _pinValido = false;
 // Chave do cookie (v2.35.1): 32 bytes aleatórios em "pin-segredo.key", criado na primeira vez e
 // fora do git. Uma chave previsível (antes, o caminho da pasta) deixava calcular os cookies de
 // todos os PINs e testá-los direto nas rotas, sem passar pelo limite de tentativas do /entrar.
@@ -5751,11 +5838,10 @@ var _pinLerSegredo = function() {
     return novoS;
 };
 // Onde o PIN é pedido (v2.45.0): "todos" (padrão, como antes) ou "fora" (só Tailscale, proxy ou internet).
-var _pinEscopo = String((appCfg && appCfg.pinEscopo) || "") === "fora" ? "fora" : "todos";
+var _pinEscopo = "todos";
 // PIN de administrador (v2.46.0): "pinAdmin" no config.json, de 6 a 12 dígitos e diferente do PIN de usuário. O aparelho que
 // entra com ele passa por todos os caminhos restritos ao computador do servidor. Sem ele, nada muda.
-var _admBruto = String((appCfg && appCfg.pinAdmin != null) ? appCfg.pinAdmin : "").trim();
-var _admValido = false, _admToken = "";
+var _admBruto = "", _admValido = false;
 var _pinSegredo = "", _pinToken = "";
 var _pinAplicar = function() {
     _pinAtivo = _pinBruto !== "";
@@ -5764,9 +5850,88 @@ var _pinAplicar = function() {
     _pinToken = _pinValido ? require("crypto").createHmac("sha256", _pinSegredo).update(_pinBruto).digest("hex") : "";
     _admValido = /^\d{6,12}$/.test(_admBruto) && _admBruto !== _pinBruto;
     if (_admValido && !_pinSegredo) _pinSegredo = _pinLerSegredo();
-    _admToken = _admValido ? require("crypto").createHmac("sha256", _pinSegredo).update("admin:" + _admBruto).digest("hex") : "";
+    if (_admValido && !_admSessoes) _admSessoes = _admLerSessoes();
 };
-_pinAplicar();
+// Os dois PINs e onde pedir, como estão na configuração em uso.
+var _pinDaConfig = function() {
+    _pinBruto  = String(_config.pinAcesso == null ? "" : _config.pinAcesso).trim();
+    _pinEscopo = _config.pinEscopo === "fora" ? "fora" : "todos";
+    _admBruto  = String(_config.pinAdmin == null ? "" : _config.pinAdmin).trim();
+    _pinAplicar();
+};
+
+// ── SESSÃO DE ADMINISTRADOR (v2.47.0) ────────────────────────────────────────
+// Cada aparelho que entra com o PIN de administrador recebe um código próprio (número aleatório + validade), assinado com a
+// chave do servidor e com o PIN. "Sair" cancela só o código daquele aparelho, mesmo que ele tenha sido copiado; trocar o PIN
+// cancela todos. Antes o código era igual em todos os aparelhos e valia até a troca do PIN, com ou sem "Sair".
+// pin-sessoes.json guarda os códigos cancelados (até vencerem), a geração (muda a cada troca do PIN: voltar ao PIN antigo não
+// ressuscita sessões) e até quando o código antigo é aceito, para a atualização não desconectar quem já tinha entrado.
+var _ADM_SESSAO_MS = 365 * 24 * 3600 * 1000, _ADM_LEGADO_MS = 60 * 24 * 3600 * 1000;
+var _SESSOES_ARQ = path.join(__dirname, "pin-sessoes.json");
+var _admSessoes = null;
+var _admGravarSessoes = function(sessoes) {
+    if (_gravarArquivoAtomico(_SESSOES_ARQ, JSON.stringify(sessoes, null, 2), true)) return;
+    logTs("AVISO: não foi possível gravar pin-sessoes.json; as sessões de administrador encerradas agora podem voltar a valer quando o servidor reiniciar.", "SEGURANCA");
+};
+var _admLerSessoes = function() {
+    var lido = _lerJson(_SESSOES_ARQ, 5), dados = lido.obj;
+    if (dados && dados.revogadas && typeof dados.revogadas === "object") return { geracao: Number(dados.geracao) || 0, legadoAte: Number(dados.legadoAte) || 0, revogadas: dados.revogadas };
+    var nova = { geracao: 0, legadoAte: Date.now() + _ADM_LEGADO_MS, revogadas: {} };
+    if (lido.estado !== "ausente") {   // lista perdida: sem saber quais sessões foram encerradas, todos digitam o PIN novamente
+        nova.geracao = Date.now(); nova.legadoAte = 0;
+        logTs("AVISO: pin-sessoes.json não pôde ser usado; os administradores precisarão digitar o PIN novamente.", "SEGURANCA");
+    }
+    _admGravarSessoes(nova);
+    return nova;
+};
+var _admAssinar = function(texto) { return require("crypto").createHmac("sha256", _pinSegredo).update(texto).digest("hex"); };
+var _admAssinaturaDe = function(id, ate) { return _admAssinar("sessao:" + _admSessoes.geracao + ":" + id + ":" + ate + ":" + _admBruto); };
+var _admNovaSessao = function() {
+    var id = require("crypto").randomBytes(16).toString("hex"), ate = Date.now() + _ADM_SESSAO_MS;
+    return id + "." + ate + "." + _admAssinaturaDe(id, ate);
+};
+// Sessão válida deste pedido: { id, ate }, { legado: true } (código antigo, ainda aceito) ou null.
+var _admSessaoDe = function(req) {
+    if (!_admValido || !_admSessoes) return null;
+    var c = String((req.headers && req.headers.cookie) || "");
+    var m = c.match(/(?:^|;\s*)fdb_adm=([a-f0-9]{32})\.(\d{10,16})\.([a-f0-9]{64})(?:;|$)/);
+    if (m) return +m[2] > Date.now() && !_admSessoes.revogadas[m[1]] && _iguaisSeguro(m[3], _admAssinaturaDe(m[1], m[2])) ? { id: m[1], ate: +m[2] } : null;
+    m = c.match(/(?:^|;\s*)fdb_adm=([a-f0-9]{64})(?:;|$)/);
+    return m && Date.now() < _admSessoes.legadoAte && _iguaisSeguro(m[1], _admAssinar("admin:" + _admBruto)) ? { legado: true } : null;
+};
+var _admEncerrarSessao = function(req) {
+    var s = _admSessaoDe(req);
+    if (!s || !s.id) return;
+    var agora = Date.now();
+    Object.keys(_admSessoes.revogadas).forEach(function(k) { if (!(_admSessoes.revogadas[k] > agora)) delete _admSessoes.revogadas[k]; });   // já venceram: não precisam ficar na lista
+    _admSessoes.revogadas[s.id] = s.ate;
+    _admGravarSessoes(_admSessoes);
+    logTs("Sessão de administrador encerrada em " + _textoSeguroLog(_ipDaRequisicao(req), 60) + ".", "SEGURANCA");
+};
+// Acrescenta um cookie à resposta sem apagar os outros (o de mesmo nome é trocado).
+var _porCookie = function(res, nome, cookie) {
+    var outros = [].concat(res.getHeader("Set-Cookie") || []).filter(function(c) { return String(c).indexOf(nome + "=") !== 0; });
+    res.setHeader("Set-Cookie", [cookie].concat(outros));
+};
+_pinDaConfig();
+// v2.47.0: config.json sem condição de uso ao ligar (ver _configIlegivel): o arquivo é relido a cada 15 s. Corrigido, o nome e os
+// PINs passam a valer e o acesso pela rede volta. Arquivo que sumiu não libera nada com o servidor ligado, porque um editor pode
+// apagá-lo por um instante ao salvar; para começar do zero, é preciso reiniciar. (RELATORIO_TESTE_RELER_MS: só para os testes.)
+if (_configIlegivel) {
+    var _configReler = setInterval(function() {
+        var lido = _lerJson(CONFIG, 1);
+        if (lido.estado !== "ok") return;
+        clearInterval(_configReler);
+        Object.assign(_config, lido.obj);
+        _configCarregada = true;
+        _gravarCopiaConfig(lido.texto);
+        APP_NAME = String(_config.appName == null ? "" : _config.appName).trim() || APP_NAME;
+        _pinDaConfig();
+        _configIlegivel = "";
+        logTs("config.json lido com sucesso: acesso pela rede liberado" + (_pinAtivo ? ", com o PIN de acesso" : "") + ". Reinicie o servidor para aplicar as demais configurações.", "CONFIG");
+    }, _naFaixa(process.env.RELATORIO_TESTE_RELER_MS, 50, 15000) || 15000);
+    if (_configReler.unref) _configReler.unref();
+}
 var _pinFalhas = new Map(); // ip -> { n, desde } (tentativas erradas, janela de 10 min)
 var _PIN_MAX_FALHAS = 10, _PIN_JANELA_MS = 10 * 60 * 1000;
 // v2.39.0: limite também somando todos os aparelhos (quem troca de IP a cada tentativa não escapa do limite por IP).
@@ -5774,6 +5939,12 @@ var _PIN_MAX_FALHAS_GLOBAL = 60, _pinFalhasGlobais = [];
 var _pinGlobalEsgotado = function(agora) {
     while (_pinFalhasGlobais.length && agora - _pinFalhasGlobais[0] > _PIN_JANELA_MS) _pinFalhasGlobais.shift();
     return _pinFalhasGlobais.length >= _PIN_MAX_FALHAS_GLOBAL;
+};
+// true = este aparelho, ou a soma de todos, já errou demais na janela de 10 min.
+var _pinEsgotado = function(ip) {
+    var agora = Date.now(), f = _pinFalhas.get(ip);
+    if (f && agora - f.desde > _PIN_JANELA_MS) { _pinFalhas.delete(ip); f = null; }
+    return !!(f && f.n >= _PIN_MAX_FALHAS) || _pinGlobalEsgotado(agora);
 };
 if (_pinAtivo && !_pinValido) logTs("AVISO: pinAcesso inválido no config.json (use de 4 a 12 dígitos). O acesso pela rede fica bloqueado até corrigir.");
 else if (_pinAtivo) logTs("PIN de acesso ligado: aparelhos da rede pedem o PIN uma vez.");
@@ -5786,10 +5957,7 @@ var _pinCookieOk = function(req) {
     var m = String((req.headers && req.headers.cookie) || "").match(/(?:^|;\s*)fdb_pin=([a-f0-9]{64})(?:;|$)/);
     return !!(m && _pinToken && _iguaisSeguro(m[1], _pinToken));
 };
-var _admCookieOk = function(req) {
-    var m = String((req.headers && req.headers.cookie) || "").match(/(?:^|;\s*)fdb_adm=([a-f0-9]{64})(?:;|$)/);
-    return !!(m && _admToken && _iguaisSeguro(m[1], _admToken));
-};
+var _admCookieOk = function(req) { return !!_admSessaoDe(req); };
 // Permissão de quem pode tudo: o computador do servidor ou um aparelho que entrou com o PIN de administrador.
 var _acessoAdmin = function(req) { return _ehComputadorServidor(req) || _admCookieOk(req); };
 var _cookiePin = function(nome, valor) { return nome + "=" + valor + "; Path=/; " + (valor ? "Max-Age=31536000" : "Max-Age=0") + "; HttpOnly; SameSite=Lax"; };
@@ -5797,15 +5965,25 @@ var _pinVoltaSegura = function(v) {
     v = String(v || "/");
     return (/^\/(?![\/\\])/.test(v) && !/[\u0000-\u001f\u007f]/.test(v) && v.indexOf("/entrar") !== 0) ? v : "/";
 };
-var _pinHtml = function(msg, volta, adm) {
+// Começo das páginas de cartão único (PIN e avisos de acesso).
+var _cartaoTopo = function(titulo) {
     return "<!doctype html><html lang=\"pt-br\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" + htmlFavicon +
-        "<title>PIN de acesso</title><style>" +
+        "<title>" + escH(titulo) + "</title><style>" +
         "body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0b0c;color:#ededed;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;padding:16px;box-sizing:border-box}" +
-        "form{width:100%;max-width:340px;background:#151517;border:1px solid #2a2a2e;border-radius:14px;padding:24px;box-sizing:border-box;text-align:center}" +
+        "form,main{width:100%;max-width:340px;background:#151517;border:1px solid #2a2a2e;border-radius:14px;padding:24px;box-sizing:border-box;text-align:center}" +
         "h1{font-size:18px;margin:0 0 6px}p{margin:0 0 16px;color:#a1a1aa;font-size:14px;line-height:1.4}" +
         "input{width:100%;box-sizing:border-box;font-size:22px;letter-spacing:.3em;text-align:center;padding:12px;border-radius:10px;border:1px solid #3f3f46;background:#0b0b0c;color:#ededed}" +
         "button{margin-top:14px;width:100%;padding:12px;font-size:15px;border:0;border-radius:10px;background:#2563eb;color:#fff;cursor:pointer}" +
-        ".erro{color:#f87171;margin:12px 0 0}</style></head><body>" +
+        ".erro{color:#f87171;margin:12px 0 0}</style></head><body>";
+};
+// Recusa de acesso antes das rotas: JSON na API, página simples no navegador. Nunca cita a loja nem o computador.
+var _responderRecusa = function(res, rota, status, titulo, msg) {
+    var api = rota.indexOf("/api/") === 0;
+    res.writeHead(status, {"Content-Type": (api ? "application/json" : "text/html") + "; charset=utf-8", "Cache-Control": "no-store"});
+    res.end(api ? JSON.stringify({ ok: false, erro: titulo + ". " + msg }) : _cartaoTopo(titulo) + "<main><h1>" + escH(titulo) + "</h1><p style=\"margin:0;overflow-wrap:anywhere\">" + escH(msg) + "</p></main></body></html>");
+};
+var _pinHtml = function(msg, volta, adm) {
+    return _cartaoTopo("PIN de acesso") +
         "<form method=\"post\" action=\"/entrar\"><h1>" + escH(APP_NAME) + "</h1>" +
         "<p>" + (adm ? "Digite o PIN de administrador para liberar este aparelho." : "Digite o PIN de acesso para abrir os relatórios neste aparelho.") + "</p>" +
         "<input type=\"hidden\" name=\"volta\" value=\"" + escH(volta) + "\">" + (adm ? "<input type=\"hidden\" name=\"admin\" value=\"1\">" : "") +
@@ -5825,12 +6003,18 @@ var _pinPagina = function(req, res) {
     var volta = _pinVoltaSegura(voltaQ);
     var invalido = "O PIN de acesso está configurado de forma inválida no servidor (use de 4 a 12 dígitos no config.json).";
     if (req.method !== "POST") { _pinResponderHtml(res, 200, _pinValido || adm ? "" : invalido, volta, adm); return; }
-    var ip = _ipDaRequisicao(req), agora = Date.now();
-    var f = _pinFalhas.get(ip);
-    if (f && agora - f.desde > _PIN_JANELA_MS) { _pinFalhas.delete(ip); f = null; }
-    if ((f && f.n >= _PIN_MAX_FALHAS) || _pinGlobalEsgotado(agora)) { _pinResponderHtml(res, 429, "Muitas tentativas incorretas. Aguarde alguns minutos e tente novamente.", volta, adm); return; }
+    var ip = _ipDaRequisicao(req);
+    var barrado = function() {
+        if (!_pinEsgotado(ip)) return false;
+        _pinResponderHtml(res, 429, "Muitas tentativas incorretas. Aguarde alguns minutos e tente novamente.", volta, adm);
+        return true;
+    };
+    if (barrado()) return;   // recusa rápida, sem ler o corpo
     lerBodySeguro(req, function(errPin, corpoPin) {
         if (errPin) { _pinResponderHtml(res, 413, "Não foi possível ler o PIN enviado.", volta, adm); return; }
+        // v2.47.0: esta é a conferência que vale. Envios simultâneos passavam todos pela de cima antes de qualquer erro ser contado.
+        // Daqui até a contagem do erro nada é assíncrono: um envio só é avaliado depois de contados os erros dos anteriores.
+        if (barrado()) return;
         var dados = {}; try { dados = require("querystring").parse(String(corpoPin || "")); } catch (_) {}
         var volta2 = _pinVoltaSegura(dados.volta || volta);
         var digitado = String(dados.pin || "").trim();
@@ -5839,7 +6023,7 @@ var _pinPagina = function(req, res) {
         if (ehAdmin || (!soAdmin && _pinValido && _iguaisSeguro(digitado, _pinBruto))) {
             if (ehAdmin) _pinFalhas.delete(ip);   // o PIN de usuário não zera os erros (quem o tem tentaria o de administrador sem limite)
             logTs((ehAdmin ? "PIN de administrador" : "PIN de acesso") + " aceito para " + _textoSeguroLog(ip, 60) + ".", "SEGURANCA");
-            res.writeHead(303, {"Set-Cookie": ehAdmin ? _cookiePin("fdb_adm", _admToken) : _cookiePin("fdb_pin", _pinToken), "Location": volta2, "Cache-Control":"no-store"});
+            res.writeHead(303, {"Set-Cookie": ehAdmin ? _cookiePin("fdb_adm", _admNovaSessao()) : _cookiePin("fdb_pin", _pinToken), "Location": volta2, "Cache-Control":"no-store"});
             res.end();
             return;
         }
@@ -5878,24 +6062,69 @@ var _pinBarrar = function(req, res) {
     return true;
 };
 
+// Linhas de recusa no log: uma por motivo a cada 10 min e no máximo 20 motivos, para um site insistente não expulsar o que interessa.
+var _recusasLog = { desde: 0, vistas: [] };
+var _logRecusa = function(chave, msg) {
+    var agora = Date.now();
+    if (agora - _recusasLog.desde > 10 * 60 * 1000) _recusasLog = { desde: agora, vistas: [] };
+    if (_recusasLog.vistas.length >= 20 || _recusasLog.vistas.indexOf(chave) >= 0) return;
+    _recusasLog.vistas.push(chave);
+    logTs(msg, "SEGURANCA");
+};
+
+// ── ENDEREÇO DIGITADO (v2.47.0) ──────────────────────────────────────────────
+// Religação de DNS: um site faz o próprio endereço apontar para o IP desta rede e, para o navegador, passa a ser "este
+// servidor", com acesso a tudo o que o aparelho da vítima acessa. O navegador, porém, informa em Host o endereço do site.
+// Por isso só se atende por endereços que ninguém de fora consegue criar: IP, nome do computador, nomes sem ponto, .local, nome do
+// Tailscale (.ts.net) e sufixos de rede interna que não existem na internet. Domínio próprio entra em "enderecosPermitidos".
+var _HOST_INTERNO = /\.(local|localhost|localdomain|lan|home|home\.arpa|internal|intranet|corp|private|ts\.net)$/;
+var _hostDoPedido = function(req) {
+    var h = String((req.headers && req.headers.host) || "").trim().toLowerCase();
+    return (h.charAt(0) === "[" ? h.slice(0, h.indexOf("]") + 1) : h.split(":")[0]).replace(/\.$/, "");
+};
+var _hostPermitido = function(host) {
+    if (host.indexOf(".") < 0 || host.charAt(0) === "[" || /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || _HOST_INTERNO.test(host)) return true;   // sem Host: não é navegador
+    var maquina = os.hostname().toLowerCase(), dominio = String(process.env.USERDNSDOMAIN || "").toLowerCase();   // nome completo no domínio do Windows
+    if (host === maquina || (dominio && host === maquina + "." + dominio) || host === _tsDns.nome) return true;
+    return [].concat(_config.enderecosPermitidos || []).some(function(item) {
+        // Aceita o endereço como a pessoa costuma copiar ("https://loja.exemplo.com:8443/") e "*.exemplo.com" para os subdomínios.
+        var e = String(item == null ? "" : item).trim().toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/[:\/].*$/, "").replace(/\.$/, "");
+        return e.indexOf("*.") === 0 ? e.length > 2 && host.slice(1 - e.length) === e.slice(1) : e !== "" && host === e;
+    });
+};
+// true = respondida aqui, com a recusa. Pelo túnel ou proxy com o PIN de acesso ligado, o próprio PIN já protege: o navegador só
+// envia o cookie do PIN ao endereço em que ele foi digitado, nunca ao de outro site.
+var _hostRecusar = function(req, res, rota) {
+    var host = _hostDoPedido(req);
+    if (_hostPermitido(host) || (_pinAtivo && _viaProxy(req))) return false;
+    host = _textoSeguroLog(host, 80);
+    _logRecusa("host:" + host, "Acesso recusado: endereço não reconhecido (" + host + "), pedido por " + _textoSeguroLog(_ipDaRequisicao(req), 60) + ". Se o endereço é seu, inclua-o em \"enderecosPermitidos\" no config.json e reinicie o servidor.");
+    _responderRecusa(res, rota, 403, "Endereço não reconhecido", "Este servidor não atende por \"" + host + "\". Use o endereço IP, o nome do computador ou o endereço do Tailscale. " +
+        "Se este endereço é seu (domínio próprio ou túnel), inclua-o em \"enderecosPermitidos\" no config.json do computador do servidor e reinicie o servidor.");
+    return true;
+};
+
 // v2.38.0: proteção contra requisições feitas por OUTRO site aberto no navegador (CSRF). A
 // autorização continua por IP/PIN; aqui se recusa o que o navegador marca como vindo de fora.
-// Rotas que mudam o estado do servidor ou abrem janelas nele (mesmo por GET) e todo POST.
-var _ROTAS_ACAO_GET = /^\/(atualizar|api\/(encerrar|restart|abrir-picker-fdb|navigate\/[a-z-]+))\/?$/;
+// Vale para todo POST, para /atualizar e para os comandos (mudam o estado do servidor ou abrem janelas nele, mesmo por GET).
+// v2.47.0: em http pela rede, o navegador não informa Sec-Fetch-Site, e um GET de outro site chegava sem nenhuma marca. Os comandos
+// passam a exigir uma prova: o cabeçalho X-Cliente (bandeja, api.ps1 e telas; outro site só o enviaria com autorização deste
+// servidor, que nunca é dada), a indicação do navegador de que o pedido é deste site, ou um programa que não é navegador.
+// O PowerShell sem X-Cliente é aceito: é a bandeja antiga, que continua aberta enquanto o servidor se atualiza.
+var _ROTAS_COMANDO = /^\/api\/(encerrar|restart|abrir-picker-fdb|navigate\/.+)$/;
+var _mesmoSite = function(url, req) {
+    try { return new URL(url).host.toLowerCase() === String(req.headers.host || "").toLowerCase(); } catch (_e) { return false; }
+};
 var _origemSuspeita = function(req, rota) {
     var h = req.headers || {};
-    var sf = String(h["sec-fetch-site"] || "").toLowerCase();
-    var ehAcao = (req.method !== "GET" && req.method !== "HEAD") || _ROTAS_ACAO_GET.test(rota);
-    if (!ehAcao) return false;
-    if (sf === "cross-site") return true;
-    var origem = h.origin;
-    if (origem && origem !== "null") {
-        var host = String(h.host || "").toLowerCase();
-        try { if (new URL(origem).host.toLowerCase() !== host) return true; } catch (_e) { return true; }
-    } else if (origem === "null") {
-        return true;
-    }
-    return false;
+    var sf = String(h["sec-fetch-site"] || "").toLowerCase(), comando = _ROTAS_COMANDO.test(rota);
+    if ((req.method === "GET" || req.method === "HEAD") && !comando && !/^\/atualizar\/?$/.test(rota)) return false;
+    if (sf === "cross-site" || (h.origin && !_mesmoSite(h.origin, req))) return true;   // Origin "null" também não é este site
+    if (!comando || h["x-cliente"] || h.origin) return false;
+    if (sf) return sf !== "same-origin" && sf !== "none";
+    if (h.referer) return !_mesmoSite(h.referer, req);
+    var ua = String(h["user-agent"] || "").slice(0, _UA_MAX_CHARS);
+    return /^(mozilla|opera)\//i.test(ua) && !/PowerShell\//i.test(ua);
 };
 
 // ── Atualização automática (v2.43.0; módulo atualizador.js) ──────────────────────────────────────────────────────
@@ -5958,15 +6187,26 @@ var server=http.createServer(function(req,res){
         res.setHeader("X-Frame-Options", "SAMEORIGIN");
         res.setHeader("Referrer-Policy", "same-origin");
     } catch (_h) {}
-    var _rotaGlobal = String(req.url || "/").split("?")[0];
+    // O mesmo caminho que as rotas vão comparar: "//x/api/encerrar" e "/x/../api/encerrar" também são /api/encerrar.
+    var _rotaGlobal;
+    try { _rotaGlobal = new URL(req.url, "http://localhost").pathname || "/"; } catch (_u) { _rotaGlobal = String(req.url || "/").split("?")[0]; }
+    if (_hostRecusar(req, res, _rotaGlobal)) return;
+    // Sem configuração que possa ser lida, não há como saber se existe um PIN: só o computador do servidor é atendido.
+    if (_configIlegivel && !_ehComputadorServidor(req)) {
+        _logRecusa("config:" + _ipDaRequisicao(req), "Acesso pela rede recusado (" + _textoSeguroLog(_ipDaRequisicao(req), 60) + "): o config.json não pôde ser usado (" + _configIlegivel + ") e o PIN não pôde ser conferido.");
+        res.setHeader("Retry-After", "15");
+        _responderRecusa(res, _rotaGlobal, 503, "Acesso pela rede suspenso", "As configurações do servidor não puderam ser lidas. Por segurança, só o computador do servidor é atendido até o arquivo config.json ser corrigido. O motivo está no relatorio.log.");
+        return;
+    }
     if (_origemSuspeita(req, _rotaGlobal)) {
-        try { logTs("Requisição recusada (origem externa): " + req.method + " " + _textoSeguroLog(_rotaGlobal, 80), "SEGURANCA"); } catch (_l) {}
+        _logRecusa("origem:" + _rotaGlobal, "Requisição recusada (origem externa ou não comprovada): " + req.method + " " + _textoSeguroLog(_rotaGlobal, 80) + " de " + _textoSeguroLog(_ipDaRequisicao(req), 60));
         res.writeHead(403, {"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"});
-        res.end(JSON.stringify({ ok: false, erro: "Requisição recusada: origem externa." }));
+        res.end(JSON.stringify({ ok: false, erro: "Requisição recusada: origem externa ou não comprovada. Este comando só é aceito das telas do sistema, da bandeja e do api.ps1." }));
         return;
     }
     if (_pinBarrar(req, res)) return;
     if (_rotaGlobal === "/sair-admin" && req.method === "POST") {
+        _admEncerrarSessao(req);
         res.writeHead(200, {"Set-Cookie": _cookiePin("fdb_adm", ""), "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store"});
         res.end(JSON.stringify({ ok: true }));
         return;
@@ -6042,8 +6282,10 @@ var server=http.createServer(function(req,res){
             if (_apNovo) req._apCookie = _apNovo;
         }
         if (!_apNovo) _apNovo = require("crypto").randomBytes(16).toString("hex");
-        try { res.setHeader("Set-Cookie", _COOKIE_AP + "=" + _apNovo + "; Path=/; Max-Age=315360000; SameSite=Lax"); } catch (_ck) {}
+        try { _porCookie(res, _COOKIE_AP, _COOKIE_AP + "=" + _apNovo + "; Path=/; Max-Age=315360000; SameSite=Lax"); } catch (_ck) {}
     }
+    // Aparelho que entrou como administrador antes da v2.47.0: ao abrir uma página, recebe a sessão própria no lugar do código antigo.
+    if (rota.indexOf("/api/") !== 0 && (_admSessaoDe(req) || {}).legado) _porCookie(res, "fdb_adm", _cookiePin("fdb_adm", _admNovaSessao()));
     _dispRegistrar(req, res, rota, parsed);
     if (req._apCookie) { var _dAp = _dispositivos[_ipDaRequisicao(req)]; if (_dAp) _dAp.ap = req._apCookie; }
 
@@ -6096,7 +6338,7 @@ var server=http.createServer(function(req,res){
             if (_subAtu === "/config") {
                 var antesAtu = _atuConfig(), novaAtu = _atu.normalizarConfig(Object.assign({}, antesAtu, pAtu));
                 if (pAtu.intervaloHoras !== undefined && _atu.INTERVALOS_HORAS.indexOf(Number(pAtu.intervaloHoras)) < 0) { sendJson({ok:false, erro:"Intervalo inválido. Use: " + _atu.INTERVALOS_HORAS.join(", ") + " horas."}, 400); return; }
-                updateConfigKey("atualizacao", novaAtu);
+                if (!updateConfigKey("atualizacao", novaAtu)) { sendJson({ok:false, erro:_configErro || "Falha ao gravar o config.json em disco."}, 500); return; }
                 _config.atualizacao = novaAtu;
                 logTs("Atualização automática: " + (novaAtu.ativa ? "ligada, a cada " + novaAtu.intervaloHoras + " h, " + (novaAtu.automatica ? "instalando automaticamente" : "só avisando") : "desligada") + ".", "ATUALIZACAO");
                 sendJson(_atuEstadoPublico()); return;
@@ -6406,7 +6648,7 @@ var server=http.createServer(function(req,res){
                 }
                 if (!updateConfigKey("proibidos", proibidosLimpos)) {
                     res.writeHead(500,{"Content-Type":"application/json; charset=utf-8"});
-                    res.end(JSON.stringify({ok:false,erro:"Falha ao gravar config.json em disco."}));
+                    res.end(JSON.stringify({ok:false,erro:_configErro || "Falha ao gravar o config.json em disco."}));
                     return;
                 }
                 appCfg.proibidos = proibidosLimpos;
@@ -6488,15 +6730,16 @@ var server=http.createServer(function(req,res){
                 if (p.escopo !== "todos" && p.escopo !== "fora") { sendJson({ok:false, erro:"Opção inválida."}, 400); return; }
                 escopo = p.escopo;
             }
-            if (saveConfig({ pinAcesso: novo, pinEscopo: escopo, pinAdmin: novoAdm }) === false) { sendJson({ok:false, erro:"Falha ao gravar o config.json."}, 500); return; }
+            if (saveConfig({ pinAcesso: novo, pinEscopo: escopo, pinAdmin: novoAdm }) === false) { sendJson({ok:false, erro:_configErro || "Falha ao gravar o config.json em disco."}, 500); return; }
             _config.pinAcesso = novo; _config.pinEscopo = escopo; _config.pinAdmin = novoAdm;
             var mudou = novo !== _pinBruto, mudouAdm = novoAdm !== _admBruto;
             var quem = _ehComputadorServidor(req) ? "pelo computador do servidor" : "pelo administrador (" + _textoSeguroLog(_ipDaRequisicao(req), 60) + ")";
             var eraAdmRemoto = !_ehComputadorServidor(req);
             _pinBruto = novo; _pinEscopo = escopo; _admBruto = novoAdm; _pinAplicar();
+            if (mudouAdm && _admSessoes) { _admSessoes.geracao++; _admSessoes.legadoAte = 0; _admGravarSessoes(_admSessoes); }
             if (mudou || mudouAdm) { _pinFalhas.clear(); _pinFalhasGlobais.length = 0; }
             // O administrador que troca o próprio PIN pela rede continua conectado; os outros aparelhos digitam o novo.
-            if (mudouAdm && eraAdmRemoto) res.setHeader("Set-Cookie", _cookiePin("fdb_adm", _admToken));
+            if (mudouAdm && eraAdmRemoto) _porCookie(res, "fdb_adm", _cookiePin("fdb_adm", _admValido ? _admNovaSessao() : ""));
             if (mudouAdm) logTs("PIN de administrador " + (_admBruto ? "definido" : "removido") + " " + quem + ".", "SEGURANCA");
             if (mudou || p.escopo !== undefined && p.pinAdmin === undefined && p.removerAdmin === undefined) logTs("PIN de acesso " + (_pinAtivo ? (mudou ? "definido" : "mantido") + ", pedido " + (escopo === "fora" ? "só no acesso de fora" : "em todos os aparelhos") : "removido") + " " + quem + ".", "SEGURANCA");
             sendJson(_pinPublico());
@@ -6541,11 +6784,9 @@ var server=http.createServer(function(req,res){
                     sendJson({ok:true, escopo:"aparelho", alterados:_altP, ignorados:_ignP, aparelho:{ nome:_infoD.nome, ip:_infoD.ip, apelido:_infoD.apelido, texto:_infoD.texto }});
                     return;
                 }
-                var rawCfg="";
-                try{ rawCfg=fs.readFileSync(CONFIG,"utf8").replace(/^\uFEFF/,"").trim(); }catch(e){}
-                var obj={};
-                if(rawCfg){ try{ obj=JSON.parse(rawCfg); }catch(e){ res.writeHead(500,{"Content-Type":"application/json; charset=utf-8"}); res.end(JSON.stringify({ok:false,erro:"config.json corrompido"})); return; } }
-                if(typeof obj!=="object"||Array.isArray(obj)) obj={};
+                var _baseCfg = _configBase("configurações");   // v2.47.0: parte sempre de um conteúdo válido; sem ele, nada é gravado
+                if (_baseCfg.erro) { sendJson({ok:false, erro:_baseCfg.erro}, 500); return; }
+                var obj = _baseCfg.obj;
 
                 if(p.appName       !== undefined){ var n=_textoSeguroLog(p.appName, 80);    if(n) obj.appName=n; }
                 if(p.pollInterval  !== undefined){ var pi=parseInt(p.pollInterval,10);    if(pi>=POLL_INTERVAL_MIN&&pi<=POLL_INTERVAL_MAX) obj.pollInterval=pi; }
@@ -6598,21 +6839,14 @@ var server=http.createServer(function(req,res){
                 // "taskkill /F /T" (kill imediato, sem chance de terminar a
                 // escrita) sempre que o usuário clica em "Reiniciar servidor" ou
                 // o watchdog detecta travamento. Um kill no meio do writeFileSync
-                // deixava config.json truncado — e como loadConfig() descarta JSON
-                // inválido e volta aos padrões, a loja perderia de uma vez
-                // appName, porta, lista de proibidos e, o pior de tudo, fdbPath:
-                // sem ele o servidor não acha o banco e o relatório para de
-                // funcionar até alguém reconfigurar na mão.
-                if (!_gravarArquivoAtomico(CONFIG, JSON.stringify(obj,null,2))) {
-                    logTs("ERRO /api/config: falha ao gravar config.json em disco.");
-                    res.writeHead(500,{"Content-Type":"application/json; charset=utf-8"});
-                    res.end(JSON.stringify({ok:false,erro:"Falha ao gravar config.json em disco."}));
-                    return;
-                }
+                // deixava config.json truncado, sem appName, porta, lista de
+                // proibidos e fdbPath. Desde a v2.47.0 a gravação também é
+                // confirmada no disco e refaz a cópia config.json.bak.
+                if (!_configGravar(obj, "configurações")) { sendJson({ok:false, erro:_configErro}, 500); return; }
 
                 // CONFIG RELOAD FIX: não relê o arquivo que acabou de escrever.
                 // Usa diretamente o objeto 'obj' já construído em memória — uma única operação.
-                if(obj.appName&&obj.appName.trim()) APP_NAME=obj.appName.trim();
+                APP_NAME = String(obj.appName == null ? "" : obj.appName).trim() || APP_NAME;
                 if(_naFaixa(obj.pollInterval, POLL_INTERVAL_MIN, POLL_INTERVAL_MAX)){
                     POLL_INTERVAL=_naFaixa(obj.pollInterval, POLL_INTERVAL_MIN, POLL_INTERVAL_MAX);
                     // PRECISÃO FIX (v2.6.5): a janela de entrega das notificações de
@@ -6851,9 +7085,12 @@ var server=http.createServer(function(req,res){
         var _agoraLe = Date.now();
         if (_agoraLe - _logErroJanela >= 60000) {
             if (_logErroDescartados) logTs("Erros da tela descartados no último minuto (excesso): " + _logErroDescartados + ".", "NAVEGADOR");
-            _logErroJanela = _agoraLe; _logErroQtd = 0; _logErroDescartados = 0;
+            _logErroJanela = _agoraLe; _logErroQtd = 0; _logErroDescartados = 0; _logErroPorIp.clear();
         }
-        if (++_logErroQtd > _LOG_ERRO_MAX_MIN) {
+        // v2.47.0: e no máximo _LOG_ERRO_MAX_APARELHO por aparelho, para um só não gastar o limite de todos.
+        var _ipLe = _ipDaRequisicao(req), _nLe = (_logErroPorIp.get(_ipLe) || 0) + 1;
+        _logErroPorIp.set(_ipLe, _nLe);
+        if (_nLe > _LOG_ERRO_MAX_APARELHO || ++_logErroQtd > _LOG_ERRO_MAX_MIN) {
             _logErroDescartados++;
             req.resume(); res.writeHead(204); res.end(); return;
         }
@@ -7002,7 +7239,8 @@ var server=http.createServer(function(req,res){
     if(rota==="/api/events"){
         // v2.40.1: teto de telas conectadas ao mesmo tempo (cada uma mantém uma conexão aberta); o navegador
         // tenta de novo sozinho após o intervalo informado.
-        if (sseClients.length >= _SSE_MAX_CLIENTES) {
+        var _ipSse = _ipDaRequisicao(req);
+        if (sseClients.length >= _SSE_MAX_CLIENTES || sseClients.filter(function(c) { return c.ip === _ipSse; }).length >= _SSE_MAX_POR_IP) {
             res.writeHead(503, {"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store","Retry-After":"10"});
             res.end("Muitas telas conectadas ao mesmo tempo. Tente novamente em instantes.");
             return;
@@ -7021,7 +7259,7 @@ var server=http.createServer(function(req,res){
         res.write("data: "+JSON.stringify({type:"connected",id:clientId})+"\n\n");
         try{if(res.socket){res.socket.setNoDelay(true);}}catch(_){}
 
-        var clientObj = {res:res, id:clientId, hb:null, servidor:_ehComputadorServidor(req), ap:_prefsChaveDe(req)};
+        var clientObj = {res:res, id:clientId, hb:null, ip:_ipSse, servidor:_ehComputadorServidor(req), ap:_prefsChaveDe(req)};
         sseClients.push(clientObj);
         _dispTela(req, +1);
 
@@ -7151,17 +7389,18 @@ var server=http.createServer(function(req,res){
     if(rota==="/api/info" && req.method==="GET"){
         var _mem = process.memoryUsage();
         var _up = Math.round(process.uptime());
-        sendJson({
+        // v2.47.0: o nome do computador, o processo, a pasta e o banco só vão para quem pode gerir o servidor.
+        sendJson(Object.assign({
             ok: true,
             servidor: "v" + SERVER_VERSION, gerador: _versaoGerador(), node: process.version,
-            computador: os.hostname(), sistema: os.type() + " " + os.release() + " (" + os.arch() + ")",
+            sistema: os.type() + " " + os.release() + " (" + os.arch() + ")",
             ligadoHa: Math.floor(_up / 3600) + "h " + Math.floor((_up % 3600) / 60) + "min",
             memoriaMB: Math.round(_mem.rss / 1048576),
-            pid: process.pid, porta: PORT, ip: _maquinaIP || "127.0.0.1",
-            banco: { host: FDB_HOST, caminho: FDB_PATH },
-            abasConectadas: sseClients.length,
-            pasta: __dirname
-        });
+            porta: PORT, ip: _maquinaIP || "127.0.0.1",
+            abasConectadas: sseClients.length
+        }, _requisicaoDeGestao(req) ? {
+            computador: os.hostname(), pid: process.pid, pasta: __dirname, banco: { host: FDB_HOST, caminho: FDB_PATH }
+        } : {}));
         return;
     }
     // PAINÉIS DE TELA ÚNICA (v2.26.0): categoria de temas própria, separada dos temas

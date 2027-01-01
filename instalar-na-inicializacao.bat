@@ -1,17 +1,24 @@
 @echo off
 setlocal enabledelayedexpansion
-chcp 65001 >nul 2>&1
+:: "<nul" (v1.18.1): o chcp le e descarta a entrada padrao. Sem isto, as respostas
+:: enviadas por outro programa se perdiam antes da primeira pergunta.
+chcp 65001 <nul >nul 2>&1
 
 :: ---------------------------------------------------------------------------
 :: PASTA DO SCRIPT (v1.9.0)
 :: "cd /d" nao aceita UNC (\\servidor\pasta) como diretorio atual. "pushd"
 :: aceita: cria uma unidade temporaria automaticamente. Em caminho local se
 :: comporta como cd.
+:: PASTA (v1.18.1): as mensagens usam "!PASTA!", nunca %~dp0 fora de aspas. O
+:: cmd le o texto de %~dp0 como parte do comando, e um ")" no nome da pasta,
+:: como em "Relatorios (1)", fechava o bloco abaixo antes da hora: o instalador
+:: terminava sem fazer nada.
 :: ---------------------------------------------------------------------------
+set "PASTA=%~dp0"
 pushd "%~dp0" 2>nul
 if errorlevel 1 (
     echo.
-    echo ERRO: nao foi possivel acessar a pasta do script: %~dp0
+    echo ERRO: nao foi possivel acessar a pasta do script: !PASTA!
     echo.
     pause
     exit /b 1
@@ -40,7 +47,7 @@ set "_LD=!_LD:/=-!"
 set "_LT=%TIME: =0%"
 set "_LT=!_LT:~0,8!"
 set "LOGP=[!_LD!] [!_LT!] [INSTALL]"
->>"%LOGF%" echo !LOGP! === iniciado - usuario=%USERNAME% maquina=%COMPUTERNAME% pasta=%~dp0 ===
+>>"%LOGF%" echo !LOGP! === iniciado - usuario=%USERNAME% maquina=%COMPUTERNAME% pasta=!PASTA! ===
 
 :: ---------------------------------------------------------------------------
 :: AUTO-ELEVACAO (ajuste solicitado): varios passos deste script exigem
@@ -73,7 +80,7 @@ if %errorlevel% equ 0 goto :ja_elevado
 echo Solicitando privilegios de Administrador...
 set "_LT=%TIME: =0%"
 set "_LT=!_LT:~0,8!"
->>"%LOGF%" echo [!_LD!] [!_LT!] [INSTALL] Nao elevado - solicitando UAC a partir de %~f0
+>>"%LOGF%" echo [!_LD!] [!_LT!] [INSTALL] Nao elevado - solicitando UAC a partir de !PASTA!%~nx0
 
 :: CAUSA RAIZ do "eleva e fecha no ato" nas maquinas de rede: a pasta esta
 :: numa unidade MAPEADA (ex: H:\outros\Relatorios). Mapeamentos sao por
@@ -142,14 +149,16 @@ timeout /t 5 >nul
 :ja_elevado
 
 :: =========================================================
-:: instalar-na-inicializacao.bat                       v1.18.0
+:: instalar-na-inicializacao.bat                       v1.18.1
 ::  Autor: Ruda Gabriel
 :: Configura o servidor para iniciar automaticamente no logon.
 ::
 :: (Historico completo das versoes: CHANGELOG.md no repositorio.)
-:: CHANGELOG 1.18.0 - 2027-01-01 - Libera a porta tambem para o Tailscale, em qualquer tipo de rede; a
-::   falha do auxiliar _config-instalador.js tem mensagem propria, diferente da de um
-::   config.json com erro.
+:: CHANGELOG 1.18.1 - 2027-01-01 - Funciona em pasta com parenteses no nome, como o
+::   "(1)" que o navegador acrescenta a um arquivo baixado duas vezes: antes, o
+::   instalador terminava sem fazer nada. Aceita nome do sistema com barra, dois
+::   pontos ou aspas ("Loja 24/7"), que o Agendador de Tarefas recusava, e
+::   respostas enviadas por outro programa.
 ::
 :: =========================================================
 
@@ -362,6 +371,15 @@ title !APP_NAME! - Configurar Inicializacao Automatica
 echo Sistema: !APP_NAME!
 echo.
 
+:: v1.18.1: APP_ARQ e' o nome usado na tarefa agendada, no atalho e no firewall.
+:: O Windows recusa \ / : * ? " < > | em nome de tarefa e de arquivo: em uma
+:: "Loja 24/7", a instalacao parava antes de liberar a porta e de ligar o
+:: servidor. O auxiliar troca cada um por um traco; na tela, o nome nao muda.
+set "APP_ARQ=!APP_NAME!"
+set "REL_NOVO_NOME=!APP_NAME!"
+node "!CFG_AUX!" nome-arquivo > "!_TMP!" 2>nul
+if exist "!_TMP!" ( set /p APP_ARQ= < "!_TMP!" & del "!_TMP!" >nul 2>&1 )
+
 :: ---------------------------------------------------------------------------
 :: 4. Caminho do launcher na rede
 ::    A espera pela pasta de rede (ate 30 min) fica na propria tarefa
@@ -386,7 +404,7 @@ if not exist "!LAUNCHER_PATH!" (
     echo.
     timeout /t 8 >nul
 )
-set "TASK_NAME=!APP_NAME! - Relatorios"
+set "TASK_NAME=!APP_ARQ! - Relatorios"
 
 :: ---------------------------------------------------------------------------
 :: LIMPEZA DO BOOTSTRAP ANTIGO (v1.15.0)
@@ -500,12 +518,12 @@ goto :iniciar_agora
 :: de ambiente: Unicode e sem escape.
 echo  schtasks falhou. Usando pasta de Inicializacao como fallback...
 set "STARTUP=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup"
-set "SHORTCUT=!STARTUP!\!APP_NAME! Relatorios.lnk"
+set "SHORTCUT=!STARTUP!\!APP_ARQ! Relatorios.lnk"
 
 rem LIMPEZA: remove atalhos anteriores (.lnk e o .vbs antigo) antes de recriar,
 rem para a checagem "if exist" abaixo nunca confirmar olhando o arquivo errado.
 if exist "!SHORTCUT!" del /f /q "!SHORTCUT!" >nul 2>&1
-if exist "!STARTUP!\!APP_NAME! Relatorios.vbs" del /f /q "!STARTUP!\!APP_NAME! Relatorios.vbs" >nul 2>&1
+if exist "!STARTUP!\!APP_ARQ! Relatorios.vbs" del /f /q "!STARTUP!\!APP_ARQ! Relatorios.vbs" >nul 2>&1
 if defined APP_NAME_LEGADO if not "!APP_NAME_LEGADO!"=="!APP_NAME!" del /f /q "!STARTUP!\!APP_NAME_LEGADO! Relatorios.vbs" "!STARTUP!\!APP_NAME_LEGADO! Relatorios.lnk" >nul 2>&1
 
 powershell -NoProfile -Command "try{$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:SHORTCUT);$s.TargetPath=(Join-Path $env:SystemRoot 'System32\wscript.exe');$s.Arguments=[char]34+$env:LAUNCHER_PATH+[char]34;$s.WorkingDirectory=(Split-Path -Parent $env:LAUNCHER_PATH);$s.Save();exit 0}catch{exit 1}" >nul 2>&1
@@ -548,15 +566,16 @@ set "PORTA=7734"
 for /f "usebackq delims=" %%P in (`node "%~dp0_config-instalador.js" porta 2^>nul`) do set "PORTA=%%P"
 
 echo Liberando porta !PORTA! no Firewall do Windows...
-set "FW_NOME=!APP_NAME! - Relatorios (porta !PORTA!)"
-set "FW_TAIL=!APP_NAME! - Relatorios pelo Tailscale (porta !PORTA!)"
+set "FW_NOME=!APP_ARQ! - Relatorios (porta !PORTA!)"
+set "FW_TAIL=!APP_ARQ! - Relatorios pelo Tailscale (porta !PORTA!)"
 netsh advfirewall firewall delete rule name="!FW_NOME!" >nul 2>&1
 netsh advfirewall firewall delete rule name="!FW_TAIL!" >nul 2>&1
 if defined APP_NAME_LEGADO if not "!APP_NAME_LEGADO!"=="!APP_NAME!" netsh advfirewall firewall delete rule name="!APP_NAME_LEGADO! - Relatorios (porta !PORTA!)" >nul 2>&1
 :: Regras desta porta criadas por este instalador com outro nome do sistema (o
 :: nome mudou depois) continuariam valendo em qualquer rede: tambem saem. A do
-:: Tailscale sai ainda quando foi a porta que mudou.
-powershell -NoProfile -Command "Get-NetFirewallRule -DisplayName '* - Relatorios (porta !PORTA!)','* - Relatorios pelo Tailscale (porta !PORTA!)',($env:APP_NAME + ' - Relatorios pelo Tailscale (porta *)') -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue" >nul 2>&1
+:: Tailscale sai ainda quando foi a porta que mudou. Escape: colchetes no nome do
+:: sistema seriam lidos como curinga.
+powershell -NoProfile -Command "Get-NetFirewallRule -DisplayName '* - Relatorios (porta !PORTA!)','* - Relatorios pelo Tailscale (porta !PORTA!)',([WildcardPattern]::Escape($env:APP_ARQ) + ' - Relatorios pelo Tailscale (porta *)') -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue" >nul 2>&1
 netsh advfirewall firewall add rule name="!FW_NOME!" dir=in action=allow protocol=TCP localport=!PORTA! profile=private,domain >nul 2>&1
 if %errorlevel% equ 0 (
     echo   [OK] Porta !PORTA! liberada em redes privadas e de dominio.

@@ -9,15 +9,16 @@ Interface PowerShell para interacao com API do servidor de relatorios.
 - Contem APENAS endpoints implementados no backend atual
 .REQUIREMENTS
 PowerShell 5.1+ ou 7+ | Salvar como UTF-8 sem BOM
-@version 1.8.2
+@version 1.8.3
 @author Ruda Gabriel
 @changelog
   (Historico completo das versoes: CHANGELOG.md no repositorio.)
-  1.8.2 - 2026-12-10 - Mensagens em linguagem formal ("novamente" no lugar de "de novo").
+  1.8.3 - 2027-01-01 - Aberto com "powershell -File" (pela bandeja ou por um script), volta a ler o config.json
+                       da pasta: antes, valia sempre a porta padrao 7734.
 #>
 [CmdletBinding()]
 param(
-    [string]$ConfigPath = "$PSScriptRoot\config.json",
+    [string]$ConfigPath = "",
     [ValidateSet("status","db-status","sse-clients","proibidos","config","salvar-fdb","abrir-picker","navigate-hoje","navigate-config","navigate-fdb","navigate-periodo","upload-favicon","restart","pronto","log-error","sse-test",
                  "meu-ip","encerrar","foco","modal-config","modal-periodo","atualizar","itens-venda","abrir-navegador","abrir-periodo",
                  "temas","tema","aviso","recarregar-abas","info","log","programas","abrir-programa","dispositivos","menu","help")]
@@ -31,10 +32,14 @@ param(
 # ===========================================================================
 # config.json e criado pelo proprio sistema (nao vem no repositorio): ausente, sem
 # "porta" ou ilegivel, o cliente usa os padroes (porta 7734) em vez de parar.
+# v1.8.3: o caminho padrao e' montado aqui, e nao no "param". No Windows PowerShell
+# 5.1, um script aberto com -File ainda nao tem $PSScriptRoot naquele ponto: o
+# arquivo era procurado em "\config.json", na raiz do disco.
+if ([string]::IsNullOrWhiteSpace($ConfigPath)) { $ConfigPath = Join-Path $PSScriptRoot "config.json" }
 function Get-ConfigSegura {
     param([string]$Path)
     $padrao = [pscustomobject]@{ porta = 7734; appName = ""; maquinaIP = "" }
-    if (-not (Test-Path $Path)) {
+    if (-not (Test-Path -LiteralPath $Path)) {
         Write-Host "[CONFIG] config.json ainda nao existe em '${Path}' - usando a porta padrao 7734." -ForegroundColor DarkGray
         return $padrao
     }
@@ -353,7 +358,7 @@ function Executar-Endpoint {
             return Invoke-ApiCall -Rota "/api/navigate/periodo/${d1}/${d2}"
         }
         "upload-favicon" {
-            if ($Data -isnot [string] -or -not (Test-Path $Data)) { throw "Caminho de imagem invalido" }
+            if ($Data -isnot [string] -or -not (Test-Path -LiteralPath $Data)) { throw "Caminho de imagem invalido" }
             # PRECISAO FIX (v1.3.1): valida ANTES de carregar o arquivo na memoria.
             # ReadAllBytes le o arquivo INTEIRO de uma vez: apontar por engano para
             # um video ou ISO travaria a maquina tentando alocar tudo em RAM. O
@@ -415,7 +420,7 @@ function Executar-Endpoint {
                 if ($_msgErro -notmatch "Falha de rede") { throw }
                 Write-Warning "Servidor nao respondeu - ja estava fora do ar (isso e' um START do zero, nao um restart de verdade)."
                 $launcherPath = Join-Path $PSScriptRoot "launcher.vbs"
-                if (-not (Test-Path $launcherPath)) {
+                if (-not (Test-Path -LiteralPath $launcherPath)) {
                     throw "Servidor fora do ar e launcher.vbs nao foi encontrado em '$PSScriptRoot' para tentar iniciar automaticamente. Inicie manualmente (ex: gerar_relatorio_do_dia.bat) ou verifique relatorio.log."
                 }
                 Write-Warning "Iniciando servidor via launcher.vbs..."

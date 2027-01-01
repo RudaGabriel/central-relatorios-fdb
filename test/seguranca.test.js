@@ -781,6 +781,11 @@ test("instalador: instalação nova e nomes com acento, apóstrofo e símbolos; 
         assert.deepStrictEqual([r.st, r.saida, r.erro], [0, nome, ""]);
         assert.deepStrictEqual(fs.readdirSync(dir).sort(), ["_config-instalador.js", "config.json"], "nenhum temporário fica para trás");
     }
+    // Nome para a tarefa agendada, o atalho e o firewall: só saem os sinais que o Windows recusa em nome de arquivo.
+    for (const [nome, vale] of [["Loja 24/7", "Loja 24-7"], ["A\\B: \"C\" <D>|E* F?", "A-B- -C- -D--E- F-"], [" LOJA D'ÁGUA! 100% (1) [A] & B ", "LOJA D'ÁGUA! 100% (1) [A] & B"], ["", ""]]) {
+        const r = await auxiliar(pastaDoInstalador(), "nome-arquivo", nome);
+        assert.deepStrictEqual([r.st, r.saida, r.erro], [0, vale, ""], nome);
+    }
     const semNome = Object.assign({}, CONFIG_BOM, { porta: 8080, appName: "  " });
     const dir = pastaDoInstalador({ "config.json": JSON.stringify(semNome) });
     const r = await auxiliar(dir, "nome");
@@ -811,7 +816,8 @@ test("instalador: entende o config.json exatamente como o servidor", () => {
 });
 
 // Confere um .bat como o cmd o lê: dentro de um bloco "( )", um ")" sem "^" num echo fecha o bloco antes da hora, e um rótulo
-// (ou um comentário "::") o quebra; todo goto precisa de um rótulo, e de um só.
+// (ou um comentário "::") o quebra; todo goto precisa de um rótulo, e de um só. O caminho da pasta é lido como parte do comando:
+// fora de aspas, um ")" ou um "&" no nome dela o corta; entre aspas simples, um apóstrofo. O chcp descarta a entrada padrão.
 function defeitosDoBat(texto) {
     const defeitos = [], rotulos = {}, destinos = new Set();
     let nivel = 0;
@@ -824,6 +830,10 @@ function defeitosDoBat(texto) {
             return;
         }
         if (/^rem\b/i.test(limpa)) return;
+        const semAspas = linha.replace(/"[^"]*"/g, '""').replace(/%%/g, "");
+        if (/%~[a-z]*[pf][a-z]*0|%CD%/i.test(semAspas) || (nivel && /%(?:TE?MP|(?:LOCAL)?APPDATA|USERPROFILE|ProgramFiles[^%]*)%/i.test(semAspas))) defeitos.push("caminho sem aspas" + onde);
+        if (/'%(?:~[a-z]*[pf][a-z]*0|CD%)/i.test(linha)) defeitos.push("caminho entre aspas simples" + onde);
+        if (/^chcp\b/i.test(limpa) && !/<nul\b/.test(limpa)) defeitos.push("chcp sem <nul" + onde);
         for (const g of limpa.matchAll(/\b(?:goto|call) :([a-z_]+)/gi)) destinos.add(g[1]);
         if (/^(?:>>""\s*)?echo\b/i.test(limpa)) { if (nivel && limpa.includes(")")) defeitos.push("parêntese sem ^" + onde); return; }
         for (const c of limpa) { if (c === "(") nivel++; else if (c === ")" && --nivel < 0) { defeitos.push("parêntese a mais" + onde); nivel = 0; } }
@@ -834,8 +844,9 @@ function defeitosDoBat(texto) {
 }
 
 test("windows: instalador com firewall só em redes privadas e de domínio e, em qualquer rede, só para o Tailscale; PIN recomendado e blocos que o cmd entende", () => {
-    for (const f of fs.readdirSync(RAIZ_PROJETO).filter(n => n.endsWith(".bat"))) assert.deepStrictEqual(defeitosDoBat(ler(RAIZ_PROJETO, f)), [], f);
+    for (const f of fs.readdirSync(RAIZ_PROJETO).filter(n => n.endsWith(".bat")).concat("test/executar-testes.bat")) assert.deepStrictEqual(defeitosDoBat(ler(RAIZ_PROJETO, f)), [], f);
     assert.strictEqual(defeitosDoBat("if 1==1 (\r\n  echo f(x)\r\n  :: nota\r\n)\r\ngoto :sumiu\r\n").length, 3, "o próprio conferidor acusa os três defeitos");
+    assert.strictEqual(defeitosDoBat("chcp 65001 >nul\r\necho %~dp0\r\nif 1==1 (\r\n  echo %TEMP%\r\n)\r\npowershell \"Get-Content '%~dp0a'\"\r\necho \"%~dp0\" %~nx0 %%TEMP%% %TEMP%\r\n").length, 4, "e os quatro do caminho e do chcp");
     const bat = ler(RAIZ_PROJETO, "instalar-na-inicializacao.bat");
     const regras = bat.match(/firewall add rule[^\r\n]*/g) || [];
     assert.strictEqual(regras.length, 4, "as duas regras e o comando sugerido na mensagem de erro de cada uma");
@@ -850,8 +861,8 @@ test("windows: instalador com firewall só em redes privadas e de domínio e, em
     }
     // A regra do Tailscale tem nome próprio, é atualizada se o nome do sistema ou a porta mudar e é a única que o removedor apaga.
     const meio = " - Relatorios pelo Tailscale (porta ", remover = ler(RAIZ_PROJETO, "_remover-inicializacao.ps1");
-    assert.ok(bat.includes("set \"FW_TAIL=!APP_NAME!" + meio + "!PORTA!)\""));
-    assert.ok(bat.includes("'*" + meio + "!PORTA!)',($env:APP_NAME + '" + meio + "*)')"), "nome ou porta anteriores");
+    assert.ok(bat.includes("set \"FW_TAIL=!APP_ARQ!" + meio + "!PORTA!)\""));
+    assert.ok(bat.includes("'*" + meio + "!PORTA!)',([WildcardPattern]::Escape($env:APP_ARQ) + '" + meio + "*)')"), "nome ou porta anteriores");
     assert.ok(remover.includes("$meio = '" + meio + "'"), "o removedor usa o mesmo nome");
     assert.strictEqual((remover.match(/Get-NetFirewallRule|netsh/g) || []).length, 1, "a regra da rede local não é tocada");
     assert.ok(remover.indexOf("\nRemove-RegraTailscale") > remover.indexOf("\nRemove-TarefasAgendadas") && remover.indexOf("\nRemove-RegraTailscale") < remover.indexOf("# INSTANCIA ELEVADA"), "também na etapa com Administrador");
@@ -864,6 +875,29 @@ test("windows: instalador com firewall só em redes privadas e de domínio e, em
         "ERRO: o config.json nao pode ser usado", "exit /b 1\r\n\r\n:auxiliar_falhou", "ERRO: nao foi possivel conferir as configuracoes ^(codigo !CFG_ESTADO!^)", "nao no config.json. Nada foi alterado.", "exit /b 1\r\n\r\n:config_lido", ":pedir_nome\r\n", "gravar-nome"];
     let pos = 0;
     for (const trecho of ordem) { const p = bat.indexOf(trecho, pos); assert.ok(p > 0, "fora de ordem ou ausente: " + trecho); pos = p; }
+    // Tarefa, atalho e regras usam o nome sem os sinais que o Windows recusa; o removedor faz a mesma troca do auxiliar.
+    for (const trecho of ["set \"TASK_NAME=!APP_ARQ! - Relatorios\"", "set \"SHORTCUT=!STARTUP!\\!APP_ARQ! Relatorios.lnk\"", "set \"FW_NOME=!APP_ARQ! - Relatorios (porta !PORTA!)\""]) assert.ok(bat.indexOf(trecho) > bat.indexOf("nome-arquivo > \"!_TMP!\""), trecho);
+    const sinais = "[\\\\/:*?\"<>|]";
+    assert.ok(ler(RAIZ_PROJETO, "_config-instalador.js").includes(".replace(/" + sinais + "/g, \"-\")") && remover.includes("$APP_ARQ = $APP_NAME -replace '" + sinais + "', '-'"));
+    assert.ok(remover.includes("StartsWith(\"$APP_ARQ$meio\")"));
+});
+
+test("windows: o removedor desiste de perguntar depois de 5 tentativas, sem remover nada; os .ps1 encontram a própria pasta", () => {
+    const bat = ler(RAIZ_PROJETO, "remover-inicializacao.bat");
+    let pos = 0;
+    for (const trecho of ["set \"_TENT=0\"\r\n:perguntar\r\nset /a \"_TENT+=1\"\r\nif !_TENT! gtr 5 goto :sem_resposta\r\nset \"RESP=\"\r\n", "goto :perguntar\r\n\r\n:sem_resposta\r\n", "nada foi removido", "exit /b 1\r\n\r\n:resp_sim", "_remover-inicializacao.ps1\""]) {
+        const p = bat.indexOf(trecho, pos);
+        assert.ok(p > 0, "fora de ordem ou ausente: " + trecho);
+        pos = p;
+    }
+    for (const f of fs.readdirSync(RAIZ_PROJETO).filter(n => n.endsWith(".ps1"))) {
+        const codigo = ler(RAIZ_PROJETO, f).replace(/<#[^]*?#>/g, "").split(/\r?\n/).filter(l => !/^\s*#/.test(l)).join("\n");
+        // No Windows PowerShell 5.1 aberto com -File, $PSScriptRoot ainda está vazio no valor padrão de um parâmetro.
+        assert.doesNotMatch((/^param\([^]*?^\)/m.exec(codigo) || [""])[0], /PSScriptRoot/, f + ": pasta do script no param");
+        // Sem -LiteralPath, colchetes no nome da pasta são lidos como curinga (o _instalar-node.ps1 só usa a pasta no título da janela).
+        if (f !== "_instalar-node.ps1") for (const m of codigo.match(/\b(?:Test-Path|(?:Add|Get|Set)-Content|Get-(?:Child)?Item|Copy-Item|Remove-Item) .*/g) || []) assert.match(m, /^\S+ -LiteralPath /, f);
+    }
+    assert.ok(ler(RAIZ_PROJETO, "api.ps1").includes("if ([string]::IsNullOrWhiteSpace($ConfigPath)) { $ConfigPath = Join-Path $PSScriptRoot \"config.json\" }"));
 });
 
 test("windows: bandeja, removedor e api.ps1 identificam-se em todo comando e usam a cópia do config.json", () => {

@@ -1,10 +1,10 @@
 @echo off
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
-chcp 65001 >nul 2>&1
+chcp 65001 <nul >nul 2>&1
 
 :: =========================================================
-::  node-firebird.bat                                  v1.2.0
+::  node-firebird.bat                                  v1.2.1
 ::  Autor: Ruda Gabriel
 ::  - Verifica / instala Node.js automaticamente
 ::  - Instala o modulo node-firebird via npm
@@ -12,13 +12,15 @@ chcp 65001 >nul 2>&1
 ::  - Tratamento robusto de erros e atualizacao de PATH
 ::
 ::  (Historico completo das versoes: CHANGELOG.md no repositorio.)
-::  CHANGELOG 1.2.0 - 2026-12-04 - node-firebird fixado na versao 2.21.0
-::   (a mesma do package.json), instalado com --no-save para nao alterar
-::   arquivos da pasta. A instalacao continua sendo pulada quando o modulo
-::   ja existe. Se for editar, use um editor que preserve CRLF.
+::  CHANGELOG 1.2.1 - 2027-01-01 - O titulo da janela mostra o nome do
+::   sistema tambem em pasta com apostrofo no nome. Se for editar, use um
+::   editor que preserve CRLF.
 
+:: O caminho vai por variavel de ambiente: dentro do comando, um apostrofo
+:: no nome da pasta encerraria o texto antes da hora.
 set "APP_TITULO=Relatorios"
-for /f "usebackq delims=" %%N in (`powershell -NoProfile -Command "try{$n=(Get-Content '%~dp0config.json' -Raw -Encoding UTF8 | ConvertFrom-Json).appName; if($n){$n}else{'Relatorios'}}catch{'Relatorios'}" 2^>nul`) do set "APP_TITULO=%%N"
+set "CFG_ARQ=%~dp0config.json"
+for /f "usebackq delims=" %%N in (`powershell -NoProfile -Command "try{$n=(Get-Content -LiteralPath $env:CFG_ARQ -Raw -Encoding UTF8 | ConvertFrom-Json).appName; if($n){$n}else{'Relatorios'}}catch{'Relatorios'}" 2^>nul`) do set "APP_TITULO=%%N"
 title !APP_TITULO! - Instalador Node-Firebird
 
 echo.

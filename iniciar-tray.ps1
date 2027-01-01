@@ -3,12 +3,12 @@
 # Instancia unica via mutex global.
 # Abrir Relatorio: se ja tem aba aberta (SSE), foca ela. Se nao, abre browser.
 #
-# @version 1.10.0
+# @version 1.10.1
 # @author Ruda Gabriel
 # @changelog
 #   (Historico completo das versoes: CHANGELOG.md no repositorio.)
-#   1.10.0 - 2027-01-01 - Com o config.json vazio ou com erro, usa a copia config.json.bak (a mesma do servidor);
-#                         os comandos ao servidor identificam a bandeja (cabecalho X-Cliente).
+#   1.10.1 - 2027-01-01 - Funciona em pasta com colchetes no nome: antes, a bandeja nao encontrava os arquivos do
+#                         sistema e esperava 30 minutos por eles.
 
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -49,7 +49,7 @@ function Write-TrayLog {
         # dias diferentes na virada da meia-noite).
         $agora = Get-Date
         $linha = "[{0:dd-MM-yyyy}] [{0:HH:mm:ss}] [TRAY] {1}{2}" -f $agora, $prefixo, $Msg
-        Add-Content -Path $LOG_PATH -Value $linha -Encoding UTF8 -ErrorAction SilentlyContinue
+        Add-Content -LiteralPath $LOG_PATH -Value $linha -Encoding UTF8 -ErrorAction SilentlyContinue
     } catch {}
 }
 
@@ -220,19 +220,19 @@ $serverScript = Join-Path $DIR "servidor-relatorio.js"
 # para unidade de rede ainda mapeando no boot) - sem nenhum log, essa
 # espera parecia um travamento sem explicacao nenhuma. Agora registra o
 # inicio da espera e, se de fato demorar, um aviso a cada minuto.
-if (-not (Test-Path $serverScript)) {
+if (-not (Test-Path -LiteralPath $serverScript)) {
     Write-TrayLog "servidor-relatorio.js nao encontrado em '$serverScript' - aguardando ate 30min (rede pode estar mapeando no boot)." "AVISO"
 }
 $maxTentativas = 120
 $tentativa     = 0
-while (-not (Test-Path $serverScript) -and $tentativa -lt $maxTentativas) {
+while (-not (Test-Path -LiteralPath $serverScript) -and $tentativa -lt $maxTentativas) {
     $tentativa++
     if ($tentativa % 4 -eq 0) {
         Write-TrayLog "Ainda aguardando servidor-relatorio.js aparecer (${tentativa}/${maxTentativas} tentativas, ~$([math]::Round($tentativa*15/60,1))min)." "AVISO"
     }
     Start-Sleep -Seconds 15
 }
-if (-not (Test-Path $serverScript)) {
+if (-not (Test-Path -LiteralPath $serverScript)) {
     Write-TrayLog "servidor-relatorio.js CONTINUA ausente apos 30min de espera - desistindo. Verifique se o arquivo existe em '$DIR'." "ERRO"
     [System.Windows.Forms.MessageBox]::Show(
         (([regex]::Unescape("N\u00e3o foi poss\u00edvel encontrar o servidor-relatorio.js em:`n")) + $DIR + ([regex]::Unescape("`n`nReinstale o sistema ou verifique se a pasta est\u00e1 completa."))),
@@ -1220,7 +1220,7 @@ $tray.Text    = $APP_NAME
 $tray.Visible = $true
 
 $faviconPath = Join-Path $DIR "favicon.png"
-if (Test-Path $faviconPath) {
+if (Test-Path -LiteralPath $faviconPath) {
     # v1.8.0: icone montado com transparencia de verdade ([RelTray.Icones]::DeArquivo);
     # o caminho antigo (GetHicon) deixava as bordas pretas. Fica so de reserva.
     $iconeOk = $false
@@ -1508,7 +1508,7 @@ $subFer.DropDownItems.Add((New-ItemMenu "Copiar endere\u00e7o de acesso" "link" 
 $subFer.DropDownItems.Add((New-Separador)) | Out-Null
 $subFer.DropDownItems.Add((New-ItemMenu "Abrir pasta do sistema" "pasta" "#EA580C" { try { Start-Process explorer.exe -ArgumentList "`"$DIR`"" } catch {} })) | Out-Null
 $subFer.DropDownItems.Add((New-ItemMenu "Abrir o log (relatorio.log)" "log" "#EA580C" {
-    if (-not (Test-Path $LOG_PATH)) { Show-Mensagem (L "O relatorio.log ainda n\u00e3o existe.") "$APP_NAME"; return }
+    if (-not (Test-Path -LiteralPath $LOG_PATH)) { Show-Mensagem (L "O relatorio.log ainda n\u00e3o existe.") "$APP_NAME"; return }
     try { Start-Process notepad.exe -ArgumentList "`"$LOG_PATH`"" } catch {}
 })) | Out-Null
 $subFer.DropDownItems.Add((New-ItemMenu "Acompanhar o log ao vivo" "aovivo" "#EA580C" {
@@ -1517,7 +1517,7 @@ $subFer.DropDownItems.Add((New-ItemMenu "Acompanhar o log ao vivo" "aovivo" "#EA
 })) | Out-Null
 $subFer.DropDownItems.Add((New-ItemMenu "Cliente da API (api.ps1)" "terminal" "#EA580C" {
     $api = Join-Path $DIR "api.ps1"
-    if (-not (Test-Path $api)) { Show-Mensagem (L "api.ps1 n\u00e3o encontrado na pasta do sistema.") "$APP_NAME" "Warning"; return }
+    if (-not (Test-Path -LiteralPath $api)) { Show-Mensagem (L "api.ps1 n\u00e3o encontrado na pasta do sistema.") "$APP_NAME" "Warning"; return }
     try { Start-Process powershell.exe -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-NoExit", "-File", "`"$api`"", "-MaquinaIP", "127.0.0.1") } catch {}
 })) | Out-Null
 $subProg = New-ItemMenu "Programas" "programas" "#EA580C"

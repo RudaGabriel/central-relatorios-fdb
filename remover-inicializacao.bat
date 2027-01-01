@@ -1,7 +1,7 @@
 @echo off
 setlocal enabledelayedexpansion
 :: =========================================================
-::  remover-inicializacao.bat                          v1.0.2
+::  remover-inicializacao.bat                          v1.0.3
 ::  Autor: Ruda Gabriel
 ::  Desfaz o instalar-na-inicializacao.bat: remove TUDO o que
 ::  inicia o relatorio automaticamente no logon (tarefa agendada,
@@ -21,20 +21,27 @@ setlocal enabledelayedexpansion
 ::  Codigo de saida: 0 = tudo removido, 1 = sobrou pendencia.
 ::
 ::  (Historico completo das versoes: CHANGELOG.md no repositorio.)
-::  CHANGELOG 1.0.2 - 2027-01-01 - Texto atualizado: a regra de
-::   firewall do Tailscale tambem e' removida.
+::  CHANGELOG 1.0.3 - 2027-01-01 - Funciona em pasta com
+::   parenteses no nome, como "Relatorios (1)"; sem uma resposta
+::   valida, termina sem remover nada, em vez de repetir a pergunta
+::   sem parar.
 ::   Mantem CRLF e somente ASCII - edite com editor que
 ::   preserve CRLF.
 :: =========================================================
 
-chcp 65001 >nul 2>&1
+:: "<nul" (v1.0.3): o chcp le e descarta a entrada padrao, e a resposta
+:: enviada por outro programa se perdia antes da pergunta.
+chcp 65001 <nul >nul 2>&1
 title Relatorios - Remover inicializacao automatica
 
 :: pushd aceita pasta de rede (UNC), cd /d nao.
+:: As mensagens usam !PASTA!: com %~dp0 fora de aspas, um ")" no nome da
+:: pasta fechava o bloco antes da hora, e nada era executado (v1.0.3).
+set "PASTA=%~dp0"
 pushd "%~dp0" 2>nul
 if errorlevel 1 (
     echo.
-    echo ERRO: nao foi possivel acessar a pasta do script: %~dp0
+    echo ERRO: nao foi possivel acessar a pasta do script: !PASTA!
     echo.
     pause
     exit /b 1
@@ -43,7 +50,7 @@ if errorlevel 1 (
 if not exist "_remover-inicializacao.ps1" (
     echo.
     echo ERRO: _remover-inicializacao.ps1 nao encontrado em:
-    echo   %~dp0
+    echo   !PASTA!
     echo Copie a pasta completa do sistema e tente novamente.
     echo.
     popd
@@ -67,9 +74,14 @@ echo Configuracoes ^(config.json^), log e regra de firewall da rede
 echo local NAO sao apagados.
 echo.
 
-:: Pergunta repetida ate uma resposta valida. RESP e' zerada a
+:: Pergunta repetida ate uma resposta valida, no maximo 5 vezes: aberto
+:: por outro programa, sem ninguem para responder, o "set /p" volta vazio
+:: na hora e a pergunta se repetia sem parar (v1.0.3). RESP e' zerada a
 :: cada volta: "set /p" com ENTER vazio mantem o valor anterior.
+set "_TENT=0"
 :perguntar
+set /a "_TENT+=1"
+if !_TENT! gtr 5 goto :sem_resposta
 set "RESP="
 set /p "RESP=Deseja tambem ENCERRAR todos os processos do relatorio (servidor, icone da bandeja e geracoes em andamento)? [S/N]: "
 if not defined RESP goto :perguntar
@@ -80,6 +92,15 @@ if /i "!RESP!"=="N"   goto :resp_nao
 if /i "!RESP!"=="NAO" goto :resp_nao
 echo   Responda S ou N.
 goto :perguntar
+
+:sem_resposta
+echo.
+echo Nenhuma resposta valida ^(S ou N^): nada foi removido nem encerrado.
+echo Execute este arquivo novamente quando quiser remover.
+echo.
+popd
+pause
+exit /b 1
 
 :resp_sim
 set "ARG_MATAR=-MatarProcessos"

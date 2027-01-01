@@ -1,5 +1,5 @@
 # =============================================================================
-# _remover-inicializacao.ps1                                          v1.3.0
+# _remover-inicializacao.ps1                                          v1.3.1
 # Autor: Ruda Gabriel
 # -----------------------------------------------------------------------------
 # Auxiliar do remover-inicializacao.bat (nao precisa ser executado direto).
@@ -36,8 +36,8 @@
 # Codigo de saida: 0 = tudo removido/encerrado, 1 = sobrou algo (listado).
 #
 # (Historico completo das versoes: CHANGELOG.md no repositorio.)
-# CHANGELOG 1.3.0 - 2027-01-01 - Remove a regra de firewall do Tailscale, criada pelo instalador a partir
-#   da versao 1.18.0.
+# CHANGELOG 1.3.1 - 2027-01-01 - Reconhece a tarefa e a regra de firewall de um sistema com barra, dois pontos
+#   ou aspas no nome; em pasta com colchetes no nome, o registro volta a ser gravado no relatorio.log dela.
 # =============================================================================
 
 param(
@@ -105,9 +105,12 @@ if ($Escopo -eq 'Maquina') {
         } catch {}
     }
     # Pasta sem permissao de escrita (rede somente leitura): log em %TEMP%.
-    try { Add-Content -Path $LOG_PATH -Value $null -ErrorAction Stop } catch { $LOG_PATH = Join-Path $env:TEMP 'relatorio-remover.log' }
+    try { Add-Content -LiteralPath $LOG_PATH -Value $null -ErrorAction Stop } catch { $LOG_PATH = Join-Path $env:TEMP 'relatorio-remover.log' }
 }
 if (-not $APP_NAME) { $APP_NAME = 'Relatorios' }
+# v1.3.1: nome da tarefa e das regras do firewall, sem os caracteres que o Windows
+# recusa (a mesma troca do instalador: "Loja 24/7" vira "Loja 24-7").
+$APP_ARQ = $APP_NAME -replace '[\\/:*?"<>|]', '-'
 
 # "launcher.vbs" e' nome generico (outro programa pode ter um): so' conta o
 # DESTA pasta. Os demais nomes sao exclusivos do sistema.
@@ -123,7 +126,7 @@ function Write-RemLog([string]$Msg) {
     try {
         $agora = Get-Date
         $linha = "[{0:dd-MM-yyyy}] [{0:HH:mm:ss}] [REMOVER] {1}" -f $agora, $Msg
-        Add-Content -Path $LOG_PATH -Value $linha -Encoding UTF8 -ErrorAction SilentlyContinue
+        Add-Content -LiteralPath $LOG_PATH -Value $linha -Encoding UTF8 -ErrorAction SilentlyContinue
     } catch {}
 }
 function Add-Removido([string]$Texto) {
@@ -278,7 +281,7 @@ function Remove-TarefasAgendadas {
     # Complemento/fallback (Windows sem o modulo ScheduledTasks, ou tarefa
     # que esta conta nao consegue LER mas talvez consiga apagar): os nomes
     # que o instalador usa, com e sem espacos (versoes antigas).
-    $nomes = @("$APP_NAME - Relatorios", "$($APP_NAME -replace ' ', '') - Relatorios") | Select-Object -Unique
+    $nomes = @("$APP_ARQ - Relatorios", "$($APP_ARQ -replace ' ', '') - Relatorios") | Select-Object -Unique
     foreach ($n in $nomes) {
         # Ja tratada acima (removida ou com falha registrada): nao repete.
         if ($vistas.Contains($n)) { continue }
@@ -304,7 +307,7 @@ function Remove-RegraTailscale {
     $regras = @()
     try {
         $regras = @(Get-NetFirewallRule -DisplayName "*$meio*" -ErrorAction Stop | Where-Object {
-            $_.DisplayName.EndsWith("$meio$PORTA)") -or $_.DisplayName.StartsWith("$APP_NAME$meio") })
+            $_.DisplayName.EndsWith("$meio$PORTA)") -or $_.DisplayName.StartsWith("$APP_ARQ$meio") })
     } catch {
         Write-Host "  Nao foi possivel consultar o firewall: $($_.Exception.Message)"
         Write-RemLog "Firewall nao consultado: $($_.Exception.Message)"

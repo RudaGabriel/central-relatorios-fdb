@@ -883,7 +883,7 @@ test("windows: instalador com firewall só em redes privadas e de domínio e, em
     assert.ok(remover.includes("StartsWith(\"$APP_ARQ$meio\")"));
 });
 
-test("windows: o removedor desiste de perguntar depois de 5 tentativas, sem remover nada; os .ps1 encontram a própria pasta", () => {
+test("windows: o removedor desiste de perguntar depois de 5 tentativas, sem remover nada; os .ps1 encontram a própria pasta e abrem programas com colchetes no nome dela", () => {
     const bat = ler(RAIZ_PROJETO, "remover-inicializacao.bat");
     let pos = 0;
     for (const trecho of ["set \"_TENT=0\"\r\n:perguntar\r\nset /a \"_TENT+=1\"\r\nif !_TENT! gtr 5 goto :sem_resposta\r\nset \"RESP=\"\r\n", "goto :perguntar\r\n\r\n:sem_resposta\r\n", "nada foi removido", "exit /b 1\r\n\r\n:resp_sim", "_remover-inicializacao.ps1\""]) {
@@ -895,8 +895,10 @@ test("windows: o removedor desiste de perguntar depois de 5 tentativas, sem remo
         const codigo = ler(RAIZ_PROJETO, f).replace(/<#[^]*?#>/g, "").split(/\r?\n/).filter(l => !/^\s*#/.test(l)).join("\n");
         // No Windows PowerShell 5.1 aberto com -File, $PSScriptRoot ainda está vazio no valor padrão de um parâmetro.
         assert.doesNotMatch((/^param\([^]*?^\)/m.exec(codigo) || [""])[0], /PSScriptRoot/, f + ": pasta do script no param");
-        // Sem -LiteralPath, colchetes no nome da pasta são lidos como curinga (o _instalar-node.ps1 só usa a pasta no título da janela).
-        if (f !== "_instalar-node.ps1") for (const m of codigo.match(/\b(?:Test-Path|(?:Add|Get|Set)-Content|Get-(?:Child)?Item|Copy-Item|Remove-Item) .*/g) || []) assert.match(m, /^\S+ -LiteralPath /, f);
+        // Sem -LiteralPath, colchetes no nome da pasta são lidos como curinga (no _instalar-node.ps1, só o config.json fica nela).
+        for (const m of codigo.match(/\b(?:Test-Path|(?:Add|Get|Set)-Content|Get-(?:Child)?Item|Copy-Item|Remove-Item) .*/g) || []) if (f !== "_instalar-node.ps1" || m.includes("$__cfgPath")) assert.match(m, /^\S+ -LiteralPath /, f);
+        // O Start-Process faz o mesmo com a pasta atual: antes dele, o script passa para a do Windows, ou cada chamada a informa.
+        if (/Start-Process/.test(codigo)) assert.ok(/^Set-Location -LiteralPath \$env:SystemRoot$/m.test(codigo) || !/Start-Process (?!@AbrirEm )/.test(codigo), f + ": pasta atual do Start-Process");
     }
     assert.ok(ler(RAIZ_PROJETO, "api.ps1").includes("if ([string]::IsNullOrWhiteSpace($ConfigPath)) { $ConfigPath = Join-Path $PSScriptRoot \"config.json\" }"));
 });
@@ -906,6 +908,12 @@ test("windows: nomes com colchetes, apóstrofo, \"&\" e acentos na tarefa agenda
     // Em Get- e Unregister-ScheduledTask, -TaskName lê colchetes como curinga: a tarefa é comparada pelo nome exato.
     for (const texto of [instalar, criar, remover, bandeja]) assert.doesNotMatch(texto, /\b(?:Get|Set|Unregister)-ScheduledTask(?:Info)?\b[^|\r\n]* -TaskName\b/);
     assert.ok(criar.includes("Where-Object { $_.TaskName -eq $Nome }") && instalar.includes("Where-Object { $_.TaskName -eq $env:TASK_NAME }") && remover.includes("$t | Unregister-ScheduledTask "));
+    // A permissão de Administrador é pedida para o cmd.exe, que abre o .bat com o caminho entre aspas dobradas, em qualquer pasta.
+    assert.deepStrictEqual(instalar.match(/\$aspas=.*Start-Process .*/g), ["$aspas=[string][char]34*2;Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\\cmd.exe') -ArgumentList ('/d /s /c '+$aspas+$env:SELF_PATH+$aspas) -WorkingDirectory $env:SystemRoot -Verb RunAs\" 2>nul"]);
+    assert.strictEqual(instalar.split("Start-Process -").length, 2, "e em nenhum outro lugar");
+    // O registro da instalação do Node.js citado nas mensagens é o que o auxiliar grava.
+    const registro = /^\$LOG_FILE *= *"\$env:TEMP\\([\w.-]+)"/m.exec(ler(RAIZ_PROJETO, "_instalar-node.ps1"))[1];
+    assert.deepStrictEqual(instalar.match(/%TEMP%\\\w*node[\w.-]+/g), ["%TEMP%\\" + registro, "%TEMP%\\" + registro]);
     // O schtasks lê o apóstrofo do caminho como aspas: nessa pasta, em vez da tarefa básica, vale o atalho.
     assert.match(instalar, /\r\nif not "!LAUNCHER_PATH:'=!"=="!LAUNCHER_PATH!" goto :tarefa_falhou\r\necho   Criando tarefa basica pelo schtasks/);
     // Os atalhos abrem o endereço direto, sem arquivo temporário, e só depois de ligar o servidor.

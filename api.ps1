@@ -16,6 +16,7 @@ PowerShell 5.1+ ou 7+ | Salvar como UTF-8 sem BOM
   1.8.3 - 2027-01-01 - Aberto com "powershell -File" (pela bandeja ou por um script), volta a ler o config.json
                        da pasta: antes, valia sempre a porta padrao 7734. No computador do servidor, funciona
                        com o PIN de acesso ligado. O motivo de uma recusa aparece tambem no PowerShell 5.1.
+                       Abre o navegador tambem em pasta com colchetes no nome.
 #>
 [CmdletBinding()]
 param(
@@ -37,6 +38,9 @@ param(
 # 5.1, um script aberto com -File ainda nao tem $PSScriptRoot naquele ponto: o
 # arquivo era procurado em "\config.json", na raiz do disco.
 if ([string]::IsNullOrWhiteSpace($ConfigPath)) { $ConfigPath = Join-Path $PSScriptRoot "config.json" }
+# v1.8.3: o Start-Process do PowerShell 5.1 le a pasta atual como curinga; em "Relatorios [loja]",
+# nada era aberto. Os programas abertos aqui partem da pasta do Windows.
+$AbrirEm = if ($env:SystemRoot) { @{ WorkingDirectory = $env:SystemRoot } } else { @{} }
 function Get-ConfigSegura {
     param([string]$Path)
     $padrao = [pscustomobject]@{ porta = 7734; appName = ""; maquinaIP = "" }
@@ -437,7 +441,7 @@ function Executar-Endpoint {
                 }
                 Write-Warning "Iniciando servidor via launcher.vbs..."
                 try {
-                    Start-Process -FilePath "wscript.exe" -ArgumentList "`"$launcherPath`"" -WindowStyle Hidden -ErrorAction Stop
+                    Start-Process @AbrirEm -FilePath "wscript.exe" -ArgumentList "`"$launcherPath`"" -WindowStyle Hidden -ErrorAction Stop
                 } catch {
                     throw "Falha ao executar launcher.vbs: $($_.Exception.Message)"
                 }
@@ -547,7 +551,7 @@ function Executar-Endpoint {
             return Invoke-ApiCall -Rota "/api/itens-detalhe?${q}" -Timeout 15
         }
         "abrir-navegador" {
-            Start-Process "${UriNavegador}/"
+            Start-Process @AbrirEm -FilePath "${UriNavegador}/"
             return @{ ok = $true; msg = "Relatorio de hoje aberto no navegador desta maquina: ${UriNavegador}/" }
         }
         "abrir-periodo" {
@@ -562,7 +566,7 @@ function Executar-Endpoint {
             }
             if ($p1 -gt $p2) { throw "A data inicial ($p1) e posterior a final ($p2)." }
             $urlP = "${UriNavegador}/periodo?i=${p1}&f=${p2}"
-            Start-Process $urlP
+            Start-Process @AbrirEm -FilePath $urlP
             return @{ ok = $true; msg = "Relatorio do periodo aberto no navegador desta maquina: $urlP" }
         }
         # ---- CONTROLE REMOTO (v1.6.0) -------------------------------------

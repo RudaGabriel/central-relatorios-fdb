@@ -117,16 +117,17 @@ async function ligarServidor(dir, porta) {
     assert.fail("o servidor não ligou" + fimDoLog(dir));
 }
 
-// Executa um .bat com as respostas em um ARQUIVO na entrada padrão (com um pipe, o "set /p" pode consumir mais de uma linha) e
-// com tempo limite. O que apareceu na janela fica no log do GitHub.
+// Executa um .bat na pasta dele, como no duplo clique, com as respostas em um ARQUIVO na entrada padrão (com um pipe, o "set /p"
+// pode consumir mais de uma linha) e com tempo limite. O que apareceu na janela fica no log do GitHub.
 let execucoes = 0;
 async function bat(nome, respostas, { dir = PASTA, limite = 240, env } = {}) {
     const n = ++execucoes, entrada = path.join(BASE, "entrada-" + n + ".txt"), saida = path.join(BASE, "saida-" + n + ".txt");
     fs.mkdirSync(TEMPORARIA, { recursive: true });
     fs.writeFileSync(entrada, respostas.map(r => r + "\r\n").join(""));
+    const variaveis = Object.assign({}, process.env, { TEMP: TEMPORARIA, TMP: TEMPORARIA }, env);
+    delete variaveis.NODE_TEST_CONTEXT;   // com ela, o "node --test" do executar-testes.bat não executaria nenhum teste
     const e = fs.openSync(entrada, "r"), s = fs.openSync(saida, "w"), inicio = Date.now();
-    const p = spawn("cmd.exe", ["/d", "/s", "/c", "\"\"" + path.join(dir, nome) + "\"\""],
-        { cwd: BASE, stdio: [e, s, s], windowsVerbatimArguments: true, windowsHide: true, env: Object.assign({}, process.env, { TEMP: TEMPORARIA, TMP: TEMPORARIA }, env) });
+    const p = spawn("cmd.exe", ["/d", "/s", "/c", "\"\"" + path.join(dir, nome) + "\"\""], { cwd: dir, stdio: [e, s, s], windowsVerbatimArguments: true, windowsHide: true, env: variaveis });
     fs.closeSync(e); fs.closeSync(s);
     const codigo = await new Promise(ok => {
         const t = setTimeout(() => { encerrar(p.pid); ok("tempo esgotado"); }, limite * 1000);
@@ -140,12 +141,40 @@ async function bat(nome, respostas, { dir = PASTA, limite = 240, env } = {}) {
 }
 // O cmd avisa em inglês nesta máquina quando um arquivo .bat tem um erro que ele percebe.
 const COM_ERRO = /\bERRO\b|\[AVISO\]|AVISO:|was unexpected|not recognized|syntax of the command|cannot find/i;
+// Abre o launcher.vbs na pasta dele, como no duplo clique e nos atalhos.
+const abrirSistema = dir => assert.strictEqual(spawnSync("wscript.exe", [path.join(dir, "launcher.vbs")], { cwd: dir, timeout: 30000 }).status, 0, "launcher.vbs em " + dir);
 
-// api.ps1 pela linha de comando, como em um script da loja. O endereço vem do config.json (porta e maquinaIP), como no uso normal.
+// PATH com um "net.exe" que, na primeira vez, responde como se a conta não tivesse a permissão de Administrador; nas seguintes, chama o do Windows.
+function semPermissao() {
+    const dir = path.join(BASE, "sem permissao");
+    fs.mkdirSync(dir, { recursive: true });
+    if (!fs.existsSync(path.join(dir, "net.exe"))) ps("Add-Type -TypeDefinition $env:FONTE -OutputAssembly (Join-Path $env:DIR 'net.exe') -OutputType ConsoleApplication", { DIR: dir, FONTE:
+        "using System; using System.Diagnostics; using System.IO; class Net { static int Main(string[] a) { string primeira = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, \"primeira\");" +
+        "if (File.Exists(primeira)) { File.Delete(primeira); return 2; } ProcessStartInfo i = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, \"net.exe\"), String.Join(\" \", a));" +
+        "i.UseShellExecute = false; using (Process p = Process.Start(i)) { p.WaitForExit(); return p.ExitCode; } } }" });
+    fs.writeFileSync(path.join(dir, "primeira"), "");
+    return dir + ";" + process.env.PATH;
+}
+// Sem a permissão, o instalador a pede ao Windows, que nesta máquina aceita sem perguntar, e continua em outra janela, com o
+// próprio console. Espera essa janela terminar, confere que ela ficou aberta com o resultado e a fecha. "dir" é a pasta pelo caminho local.
+async function instalarEmOutraJanela(nome, dir, porta, pastaDoBat) {
+    const concluidas = () => (lerLog(dir).match(/\[INSTALL\] Instalacao concluida/g) || []).length, antes = concluidas();
+    const r = await bat("instalar-na-inicializacao.bat", [], { dir: pastaDoBat || dir, env: { PATH: semPermissao() } });
+    assert.ok(r.codigo === 0 && r.txt.includes("Uma nova janela elevada foi aberta - pode fechar esta."), nome + ": o instalador pediu a permissão" + fimDoLog(dir));
+    assert.ok(await ate(120, () => concluidas() > antes), nome + ": a janela nova terminou a instalação" + fimDoLog(dir));
+    const info = await servidorNoAr(porta, 90), abertas = processos("cmd", "instalar-na-inicializacao\\.bat");
+    assert.ok(info, nome + ": o sistema foi ligado" + fimDoLog(dir));
+    assert.strictEqual(abertas.length, 1, nome + ": a janela nova espera uma tecla: " + JSON.stringify(abertas));
+    const tela = (await verConsole(abertas[0].pid, "Pronto! O icone aparecera na bandeja em instantes.")).texto;
+    encerrar(abertas[0].pid);
+    return { r, info, tela };
+}
+
+// api.ps1 pela linha de comando, na pasta dele, como em um script da loja. O endereço vem do config.json (porta e maquinaIP), como no uso normal.
 const api = (...args) => apiEm(PASTA, ...args);
 function apiEm(dir, ...args) {
     const r = spawnSync(PS, ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path.join(dir, "api.ps1"), "-Endpoint"].concat(args),
-        { encoding: "utf8", windowsHide: true, timeout: 120000, cwd: BASE });
+        { encoding: "utf8", windowsHide: true, timeout: 120000, cwd: dir });
     const txt = r.stdout + r.stderr, i = r.stdout.search(/^\{\r?$/m);
     let resposta = null;
     try { resposta = JSON.parse(r.stdout.slice(i)); } catch (_) { /* sem JSON na resposta */ }
@@ -222,48 +251,169 @@ async function clicar(dir, ...caminho) {
     return r;
 }
 
-// Janela do Windows à espera de uma resposta: escreve o texto, se houver um, e aperta o botão (pelo nome ou pelo número dele).
-// Devolve o texto da janela.
-const JANELA = `
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-Add-Type -Namespace Teste -Name Janela -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string classe, string titulo);'
-$h = [IntPtr]::Zero
-for ($i = 0; $i -lt 150 -and $h -eq [IntPtr]::Zero; $i++) { $h = [Teste.Janela]::FindWindow([NullString]::Value, $env:JANELA); if ($h -eq [IntPtr]::Zero) { Start-Sleep -Milliseconds 200 } }
-if ($h -eq [IntPtr]::Zero) { throw "a janela '$env:JANELA' nao apareceu" }
-Start-Sleep -Milliseconds 500
-$tudo = @([System.Windows.Automation.AutomationElement]::FromHandle($h).FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition))
-if ($env:TEXTO) {
-    $campo = @($tudo | Where-Object { $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Edit -and (-not $env:CAMPO -or $_.Current.AutomationId -eq $env:CAMPO) })[0]
-    $campo.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($env:TEXTO)
+// As janelas que o sistema abre, lidas e respondidas por um pequeno programa compilado no começo do teste. Uso:
+//   ver <título>: o processo, o título, as classes e o texto de cada parte da janela (no título, "*" no fim vale por qualquer final);
+//   apertar <título> <botão> <número do campo> <texto>: escreve o texto, se houver um, e aperta o botão (pelo nome ou pelo número);
+//   fechar <título>: recusa ou fecha a janela;
+//   console <processo> <teclas>: digita as teclas ("~" é Enter) e devolve o título e o texto do console dele.
+const JANELAS = path.join(BASE, "janelas.exe"), FONTE_JANELAS = String.raw`
+using System; using System.Collections.Generic; using System.ComponentModel; using System.IO; using System.Runtime.InteropServices; using System.Text;
+static class Janelas {
+    delegate bool Visita(IntPtr janela, IntPtr nada);
+    [DllImport("user32.dll")] static extern bool EnumWindows(Visita v, IntPtr nada);
+    [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr janela, Visita v, IntPtr nada);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr janela);
+    [DllImport("user32.dll")] static extern int GetDlgCtrlID(IntPtr janela);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr janela, out uint processo);
+    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr janela, uint mensagem, IntPtr w, IntPtr l);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr janela, StringBuilder texto, int maximo);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr janela, StringBuilder texto, int maximo);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SendMessageTimeoutW")] static extern IntPtr Ler(IntPtr janela, uint mensagem, IntPtr w, StringBuilder texto, uint modo, uint espera, out IntPtr resposta);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SendMessageTimeoutW")] static extern IntPtr Gravar(IntPtr janela, uint mensagem, IntPtr w, string texto, uint modo, uint espera, out IntPtr resposta);
+
+    class Parte { public IntPtr Janela; public string Classe, Texto; public int Id; }
+    static string Classe(IntPtr j) { StringBuilder s = new StringBuilder(260); GetClassName(j, s, 260); return s.ToString(); }
+    static string Titulo(IntPtr j) { StringBuilder s = new StringBuilder(600); GetWindowText(j, s, 600); return s.ToString(); }
+    static string Texto(IntPtr j) {
+        IntPtr n;
+        if (Ler(j, 0x000E, IntPtr.Zero, null, 2, 3000, out n) == IntPtr.Zero || n == IntPtr.Zero) return "";   // WM_GETTEXTLENGTH
+        StringBuilder s = new StringBuilder((int)n + 1);
+        Ler(j, 0x000D, (IntPtr)((int)n + 1), s, 2, 5000, out n);                                               // WM_GETTEXT
+        return s.ToString();
+    }
+    static IntPtr Achar(string titulo) {
+        IntPtr achada = IntPtr.Zero; bool comeco = titulo.EndsWith("*"); string t = titulo.TrimEnd('*');
+        EnumWindows(delegate(IntPtr j, IntPtr nada) {
+            string a = IsWindowVisible(j) ? Titulo(j) : "";
+            if (a != "" && (comeco ? a.StartsWith(t, StringComparison.Ordinal) : a == t)) achada = j;
+            return achada == IntPtr.Zero;
+        }, IntPtr.Zero);
+        return achada;
+    }
+    static List<Parte> Partes(IntPtr janela) {
+        List<Parte> r = new List<Parte>();
+        EnumChildWindows(janela, delegate(IntPtr j, IntPtr nada) { r.Add(new Parte { Janela = j, Classe = Classe(j).ToUpperInvariant(), Texto = Texto(j), Id = GetDlgCtrlID(j) }); return true; }, IntPtr.Zero);
+        return r;
+    }
+    static string Lista(List<Parte> partes) { return String.Join("; ", partes.ConvertAll(p => p.Classe + " " + p.Id + " '" + p.Texto + "'").ToArray()); }
+    static void Apertar(IntPtr janela, string botao, string campo, string texto) {
+        List<Parte> partes = Partes(janela);
+        if (texto != "") {
+            Parte c = partes.Find(p => p.Classe.Contains("EDIT") && (campo == "" || p.Id.ToString() == campo));
+            IntPtr r;
+            if (c == null || Gravar(c.Janela, 0x000C, IntPtr.Zero, texto, 2, 5000, out r) == IntPtr.Zero) throw new Exception("campo ausente entre: " + Lista(partes));   // WM_SETTEXT
+        }
+        Parte b = partes.Find(p => p.Classe.Contains("BUTTON") && (p.Texto.Replace("&", "") == botao || p.Id.ToString() == botao));
+        if (b == null) throw new Exception("botao ausente entre: " + Lista(partes));
+        if (Classe(janela) == "#32770") PostMessage(janela, 0x0111, (IntPtr)b.Id, b.Janela);   // caixa de mensagem e seletor de arquivos: WM_COMMAND
+        else PostMessage(b.Janela, 0x00F5, IntPtr.Zero, IntPtr.Zero);                          // janelas do sistema: BM_CLICK
+    }
+    static void Fechar(IntPtr janela) {
+        if (Classe(janela) == "#32770") foreach (int resposta in new int[] { 7, 2 }) PostMessage(janela, 0x0111, (IntPtr)resposta, IntPtr.Zero);   // Nao e Cancelar
+        else PostMessage(janela, 0x0010, IntPtr.Zero, IntPtr.Zero);                                                                           // WM_CLOSE
+    }
+
+    [StructLayout(LayoutKind.Sequential)] struct Ponto { public short X, Y; }
+    [StructLayout(LayoutKind.Sequential)] struct Tela { public Ponto Tamanho, Cursor; public short Cores, Esquerda, Topo, Direita, Base; public Ponto Maximo; }
+    [StructLayout(LayoutKind.Explicit)] struct Tecla {
+        [FieldOffset(0)] public ushort Tipo; [FieldOffset(4)] public int Descida; [FieldOffset(8)] public ushort Vezes; [FieldOffset(10)] public ushort Codigo;
+        [FieldOffset(12)] public ushort Posicao; [FieldOffset(14)] public ushort Letra; [FieldOffset(16)] public uint Estado;
+    }
+    [DllImport("kernel32.dll")] static extern bool FreeConsole();
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool AttachConsole(uint processo);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr CreateFile(string nome, uint acesso, uint partilha, IntPtr seguranca, uint modo, uint atributos, IntPtr modelo);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetConsoleScreenBufferInfo(IntPtr console, out Tela tela);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool ReadConsoleOutputCharacter(IntPtr console, [Out] char[] texto, uint quantas, Ponto inicio, out uint lidas);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool WriteConsoleInputW(IntPtr console, Tecla[] teclas, uint quantas, out uint gravadas);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern uint GetConsoleTitle(StringBuilder titulo, uint maximo);
+    static void LerConsole(uint processo, string teclas, List<string> r) {
+        FreeConsole();
+        if (!AttachConsole(processo)) throw new Win32Exception();
+        IntPtr entrada = CreateFile("CONIN$", 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero), saida = CreateFile("CONOUT$", 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+        uint n; Tela tela; StringBuilder titulo = new StringBuilder(600), texto = new StringBuilder();
+        foreach (char c in teclas) {
+            Tecla[] t = new Tecla[2];
+            for (int i = 0; i < 2; i++) { t[i].Tipo = 1; t[i].Descida = 1 - i; t[i].Vezes = 1; t[i].Codigo = (ushort)(c == '~' ? 13 : 0); t[i].Letra = c == '~' ? '\r' : c; }
+            if (!WriteConsoleInputW(entrada, t, 2, out n)) throw new Win32Exception();
+        }
+        if (!GetConsoleScreenBufferInfo(saida, out tela)) throw new Win32Exception();
+        for (int y = Math.Max(0, tela.Cursor.Y - 200); y <= tela.Cursor.Y; y++) {
+            char[] linha = new char[tela.Tamanho.X]; Ponto p; p.X = 0; p.Y = (short)y;
+            if (!ReadConsoleOutputCharacter(saida, linha, (uint)linha.Length, p, out n)) throw new Win32Exception();
+            texto.Append(new string(linha, 0, (int)n).TrimEnd()).Append('\n');
+        }
+        GetConsoleTitle(titulo, 600);
+        r.Add(titulo.ToString()); r.Add(texto.ToString());
+    }
+
+    static int Main(string[] a) {
+        Stream resposta = Console.OpenStandardOutput(); TextWriter erros = Console.Error;   // antes de trocar de console
+        try {
+            List<string> r = new List<string>();
+            if (a[0] == "console") LerConsole(uint.Parse(a[1]), a[2], r);
+            else {
+                IntPtr j = Achar(a[1]); uint processo;
+                if (j == IntPtr.Zero) return 2;
+                GetWindowThreadProcessId(j, out processo);
+                r.Add(processo.ToString()); r.Add(Titulo(j));
+                if (a[0] == "ver") { List<Parte> partes = Partes(j); r.Add(String.Join(" ", partes.ConvertAll(p => p.Classe).ToArray())); foreach (Parte p in partes) if (p.Texto != "") r.Add(p.Texto); }
+                else if (a[0] == "apertar") Apertar(j, a[2], a[3], a[4]);
+                else Fechar(j);
+            }
+            byte[] b = new UTF8Encoding(false).GetBytes(String.Join("\0", r.ToArray()));
+            resposta.Write(b, 0, b.Length); resposta.Flush();
+            return 0;
+        } catch (Exception e) { erros.WriteLine(e.Message); return 1; }
+    }
 }
-$botao = @($tudo | Where-Object { $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button -and ($_.Current.Name -eq $env:BOTAO -or $_.Current.AutomationId -eq $env:BOTAO) })[0]
-if (-not $botao) { throw ("botao nao encontrado entre: " + (@($tudo | ForEach-Object { "$($_.Current.ControlType.ProgrammaticName) '$($_.Current.Name)' $($_.Current.AutomationId)" }) -join '; ')) }
-($tudo | Where-Object { $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Text } | ForEach-Object { $_.Current.Name }) -join ' '
-$botao.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 `;
-const responder = (janela, botao, texto, campo) => ps(JANELA, { JANELA: janela, BOTAO: botao, TEXTO: texto || "", CAMPO: campo || "" });
-// O que se lê em uma janela de texto (Prompt, Bloco de Notas) cujo título contém o trecho, e o processo dela.
-const LEITURA = `
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-$p = $null
-for ($i = 0; $i -lt 100 -and -not $p; $i++) { $p = @(Get-Process | Where-Object { $_.MainWindowTitle.Contains($env:JANELA) })[0]; if (-not $p) { Start-Sleep -Milliseconds 200 } }
-if (-not $p) { throw "a janela '$env:JANELA' nao apareceu" }
-Start-Sleep -Seconds 3
-$padrao = [System.Windows.Automation.TextPattern]::Pattern; $texto = @()
-foreach ($e in [System.Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle).FindAll('Subtree', [System.Windows.Automation.Condition]::TrueCondition)) {
-    if (@($e.GetSupportedPatterns()) -contains $padrao) { $texto += $e.GetCurrentPattern($padrao).DocumentRange.GetText(20000) }
+// Devolve a lista de respostas, ou null se a janela não existir.
+function janelas(...args) {
+    const r = spawnSync(JANELAS, args.map(String), { encoding: "utf8", windowsHide: true, timeout: 60000, maxBuffer: 64 * 1024 * 1024 });
+    if (r.status === 2) return null;
+    if (r.status !== 0) throw new Error("janelas.exe " + args.join(" | ") + ": " + (r.error || "") + r.stderr);
+    return r.stdout.split("\0");
 }
-ConvertTo-Json -Compress @{ pid = $p.Id; nome = $p.ProcessName; titulo = $p.MainWindowTitle; texto = (($texto -join ' ') -replace '\\s+', ' ') }
-`;
-function lerJanela(titulo) {
-    const j = JSON.parse(ps(LEITURA, { JANELA: titulo }));
-    console.log("janela: " + j.nome + " | " + j.titulo + " | " + j.texto.slice(0, 600));
-    return j;
+// Espera a janela mostrar um texto que combine com a expressão; devolve o processo e o texto dela.
+async function janela(titulo, texto) {
+    let vista = null;
+    const pronta = await ate(30, () => {
+        try { const r = janelas("ver", titulo); vista = r && { pid: +r[0], titulo: r[1], classes: r[2], texto: r.slice(3).join("\n") }; } catch (e) { vista = { erro: e.message, texto: "" }; }
+        return vista && texto.test(vista.texto);
+    });
+    console.log("janela: " + JSON.stringify(vista).slice(0, 900));
+    assert.ok(pronta, "a janela \"" + titulo + "\" não mostrou " + texto);
+    return vista;
 }
+// Clique que abre uma janela à espera de uma resposta: confere o texto dela, responde e devolve o resultado do clique.
+async function clicarEResponder(dir, caminho, titulo, texto, botao, escrever) {
+    const clique = clicar(dir, ...caminho);
+    clique.catch(() => {});
+    try { await janela(titulo, texto); janelas("apertar", titulo, botao, "", escrever || ""); } catch (e) { try { janelas("fechar", titulo); } catch (_) { /* vale o primeiro erro */ } throw e; }
+    return clique;
+}
+// Espera o console do processo mostrar o texto; devolve o título e o texto dele. A comparação não conta os espaços, porque o
+// console quebra as linhas na largura da janela.
+async function verConsole(pid, texto) {
+    const junto = s => s.replace(/\s+/g, "");
+    let visto = null, erro = "";
+    const pronto = await ate(40, () => { try { visto = janelas("console", pid, ""); } catch (e) { erro = e.message; } return visto && junto(visto[1]).includes(junto(texto)); });
+    console.log("console de " + pid + ": " + JSON.stringify(visto && [visto[0], visto[1].slice(-1500)]) + " " + erro);
+    assert.ok(pronto, "o console não mostrou: " + texto + " " + erro);
+    return { titulo: visto[0], texto: visto[1] };
+}
+// Espera abrir o programa com esta linha de comando; devolve o processo.
+async function aberto(nome, linha) {
+    const p = await ate(20, () => { const l = processos(nome, linha); return l.length && l; });
+    assert.ok(p && p.length === 1, nome + " com " + linha + ": " + JSON.stringify(p));
+    return p[0].pid;
+}
+// Pastas abertas no Explorer; fecha a indicada, se houver.
+const pastasAbertas = fechar => lista("(New-Object -ComObject Shell.Application).Windows() | ForEach-Object { try { $p = $_.Document.Folder.Self.Path; if ($p -eq $env:FECHAR) { $_.Quit() }; $p } catch {} }", { FECHAR: fechar || "" });
 
 // Tela aberta no computador do servidor, sem navegador: a mesma conexão de eventos que o relatório mantém com o servidor.
 async function abrirTela(porta) {
-    const eventos = [];
+    const eventos = [], recargas = [];   // o servidor também pede a recarga por conta própria, quando o relatório do dia fica pronto
     const req = http.get({ host: "127.0.0.1", port: porta, path: "/api/events", agent: false });
     await new Promise((ok, erro) => {
         req.on("error", erro);
@@ -272,7 +422,7 @@ async function abrirTela(porta) {
             res.setEncoding("utf8").on("error", () => {});   // o servidor pode ser encerrado com a tela aberta
             res.on("data", c => {
                 const partes = (resto + c).split("\n\n"); resto = partes.pop();
-                for (const p of partes) { const m = /^data: (.*)$/m.exec(p); if (m) eventos.push(JSON.parse(m[1])); }
+                for (const p of partes) { const m = /^data: (.*)$/m.exec(p), e = m && JSON.parse(m[1]); if (e) (e.type === "reload" ? recargas : eventos).push(e); }
             });
             ok();
         });
@@ -280,7 +430,7 @@ async function abrirTela(porta) {
     // Eventos recebidos desde a última consulta, depois de chegarem pelo menos "quantos".
     const novos = async quantos => { await ate(5, () => eventos.length >= quantos); return eventos.splice(0); };
     assert.strictEqual((await novos(1))[0].type, "connected");
-    return { novos, fechar: () => req.destroy() };
+    return { novos, recargas, fechar: () => req.destroy() };
 }
 
 test.before(() => {
@@ -288,6 +438,7 @@ test.before(() => {
         "usuario = \"$env:USERDOMAIN\\$env:USERNAME\"; sessao = [System.Diagnostics.Process]::GetCurrentProcess().SessionId; interativo = [Environment]::UserInteractive; explorer = @(Get-Process explorer -ErrorAction SilentlyContinue).Count }"));
     console.log("Ambiente: " + JSON.stringify(d) + " | Node " + process.version + " | pasta " + BASE);
     assert.match(d.ps, /^5\.1\./);
+    ps("Add-Type -TypeDefinition $env:FONTE -OutputAssembly $env:DESTINO -OutputType ConsoleApplication -IgnoreWarnings", { FONTE: FONTE_JANELAS, DESTINO: JANELAS });
 });
 test.after(() => {
     encerrarTudo();
@@ -366,8 +517,7 @@ test("bandeja e servidor: pelo launcher.vbs, ligam na porta certa com o config.j
         if (c.config !== undefined) fs.writeFileSync(arq, c.config);
         if (c.copia) fs.writeFileSync(arq + ".bak", c.copia);
         try {
-            const r = spawnSync("wscript.exe", [path.join(dir, "launcher.vbs")], { timeout: 30000 });
-            assert.strictEqual(r.status, 0, c.caso + ": launcher.vbs");
+            abrirSistema(dir);
             const info = await servidorNoAr(c.porta, 60);
             assert.ok(info, c.caso + ": o servidor não respondeu na porta " + c.porta + fimDoLog(dir));
             assert.strictEqual(info.pasta, dir, c.caso);
@@ -394,92 +544,125 @@ function montarLojaDoMenu() {
         programas: [{ nome: "Vendas & Estoque", caminho: process.execPath, args: [path.join(PASTA_MENU, "gravar.js"), "aberto pela bandeja"] }] }, null, 2));
 }
 
-test("bandeja: cada opção do menu funciona com o PIN ligado, em uma pasta com sinais no nome", { timeout: 400000 }, async () => {
+test("bandeja: cada opção do menu funciona com o PIN ligado, em uma pasta com sinais no nome", { timeout: 900000 }, async t => {
     montarLojaDoMenu();
-    const dir = PASTA_MENU, porta = 7743, restaurar = prepararCliques(dir);
+    const dir = PASTA_MENU, porta = 7743, restaurar = prepararCliques(dir), foco = { type: "foco" }, telas = async () => (await json(porta, "/api/sse-clients")).clients;
     let tela = null;
     try {
-        assert.strictEqual(spawnSync("wscript.exe", [path.join(dir, "launcher.vbs")], { timeout: 30000 }).status, 0);
+        abrirSistema(dir);
         let info = await servidorNoAr(porta, 60);
         assert.ok(info, "o servidor não respondeu" + fimDoLog(dir));
         assert.strictEqual((await pedir(porta, "/api/db-status", { cab: FORA })).st, 401, "o PIN está ligado");
         await ate(20, async () => (await json(porta, "/api/db-status")).ok);
 
-        // Sem nenhuma tela aberta, a bandeja abre o navegador.
-        let r = await clicar(dir, "Atualizar dados de hoje");
-        assert.deepStrictEqual(r.cabecalho, [NOME, "No ar · banco conectado", "0 telas abertas · 0 aparelhos na rede"]);
-        assert.ok(await ate(60, async () => (await json(porta, "/api/sse-clients")).clients >= 1), "o navegador abriu o relatório" + fimDoLog(dir));
-        fecharNavegador();
-        assert.ok(await ate(20, async () => (await json(porta, "/api/sse-clients")).clients === 0), "a tela fechada deixa de ser contada");
+        await t.test("sem nenhuma tela aberta, a bandeja abre o navegador", async () => {
+            try {
+                const r = await clicar(dir, "Atualizar dados de hoje");
+                assert.deepStrictEqual(r.cabecalho, [NOME, "No ar · banco conectado", "0 telas abertas · 0 aparelhos na rede"]);
+                assert.ok(await ate(60, async () => await telas() === 1), "o navegador abriu o relatório" + fimDoLog(dir));
+                await clicar(dir, "Abrir em nova aba do navegador");
+                assert.ok(await ate(60, async () => await telas() === 2), "mais uma tela" + fimDoLog(dir));
+                await clicar(dir, "Abrir no celular (QR code)...");
+                assert.ok(await ate(60, () => janelas("ver", NOME + " — abrir no celular*")), "a página do QR code");
+            } finally { fecharNavegador(); }
+            assert.ok(await ate(20, async () => await telas() === 0), "a tela fechada deixa de ser contada");
+        });
 
-        // Com uma tela aberta, os pedidos vão para ela.
         tela = await abrirTela(porta);
-        const foco = { type: "foco" }, temas = (await json(porta, "/api/temas")).temas, tema = temas[temas.length - 1];
-        for (const [caminho, eventos, avisos] of [
-            [["Abrir relatório"], [{ type: "navigate", url: "/" }], []],
-            [["Atualizar dados de hoje"], [{ type: "navigate", url: "/" }, foco], []],
-            [["Gerar por período..."], [{ type: "navigate-hash", hash: "periodo" }, foco], []],
-            [["Telas abertas", "Trazer o relatório para frente"], [foco], []],
-            [["Telas abertas", "Recarregar todas as telas"], [{ type: "reload" }], [NOME + " | Recarregando 1 tela."]],
-            [["Telas abertas", "Tema das telas", tema.nome], [{ type: "tema", id: tema.id, nome: tema.nome }], [NOME + " | Tema “" + tema.nome + "” aplicado em 1 tela."]],
-            [["Configurações", "Editar configurações..."], [{ type: "navigate-hash", hash: "config" }, foco], []]
-        ]) {
-            r = await clicar(dir, ...caminho);
-            assert.deepStrictEqual([await tela.novos(eventos.length), r.avisos], [eventos, avisos], caminho.join(" > "));
-        }
-        assert.strictEqual(r.cabecalho[2], "1 tela aberta · 0 aparelhos na rede");
+        await t.test("com uma tela aberta, os pedidos vão para ela", async () => {
+            const temas = (await json(porta, "/api/temas")).temas, tema = temas[temas.length - 1];
+            let r = null;
+            for (const [caminho, eventos, avisos] of [
+                [["Abrir relatório"], [{ type: "navigate", url: "/" }], []],
+                [["Atualizar dados de hoje"], [{ type: "navigate", url: "/" }, foco], []],
+                [["Gerar por período..."], [{ type: "navigate-hash", hash: "periodo" }, foco], []],
+                [["Telas abertas", "Trazer o relatório para frente"], [foco], []],
+                [["Telas abertas", "Tema das telas", tema.nome], [{ type: "tema", id: tema.id, nome: tema.nome }], [NOME + " | Tema “" + tema.nome + "” aplicado em 1 tela."]],
+                [["Configurações", "Editar configurações..."], [{ type: "navigate-hash", hash: "config" }, foco], []]
+            ]) {
+                r = await clicar(dir, ...caminho);
+                assert.deepStrictEqual([await tela.novos(eventos.length), r.avisos], [eventos, avisos], caminho.join(" > "));
+            }
+            assert.strictEqual(r.cabecalho[2], "1 tela aberta · 0 aparelhos na rede");
+            tela.recargas.length = 0;
+            r = await clicar(dir, "Telas abertas", "Recarregar todas as telas");
+            assert.ok(await ate(5, () => tela.recargas.length), "a tela recebeu o pedido");
+            assert.deepStrictEqual(r.avisos, [NOME + " | Recarregando 1 tela."]);
+        });
 
-        r = await clicar(dir, "Configurações", "Status do banco de dados...");
-        assert.deepStrictEqual(r.avisos, [NOME + " | Banco de dados (Firebird)\n\nEstado: Conectado (somente leitura).\nServidor do banco: 127.0.0.1\nArquivo: C:\\Dados do PDV\\xxx.FDB"]);
-        r = await clicar(dir, "Ferramentas", "Informações do sistema...");
-        for (const trecho of [NOME + " - Informações | Servidor: " + info.servidor, "Gerador: " + info.gerador, "Telas abertas: 1", "Pasta: " + dir]) assert.ok(r.avisos[0].includes(trecho), trecho);
-        r = await clicar(dir, "Ferramentas", "Copiar endereço de acesso");
-        const endereco = (/Copiado: (http:\/\/[\d.]+:7743)\n/.exec(r.avisos[0]) || [])[1];
-        assert.ok(endereco, JSON.stringify(r.avisos));
-        assert.strictEqual(ps("Get-Clipboard"), endereco);
-        r = await clicar(dir, "Ferramentas", "Programas", "Vendas && Estoque");   // no menu, "&&" aparece como "&"
-        assert.deepStrictEqual(r.avisos, []);
-        assert.ok(await ate(20, () => fs.existsSync(path.join(dir, "gravar.js.txt"))), "o programa do config.json foi aberto" + fimDoLog(dir));
-        assert.strictEqual(ler(dir, "gravar.js.txt"), "aberto pela bandeja");
-        for (const [item, titulo, trecho] of [["Abrir o log (relatorio.log)", "relatorio.log - ", "[TRAY] Tray iniciando"], ["Acompanhar o log ao vivo", NOME + " - log ao vivo", "[TRAY] Tray iniciando"],
-            ["Cliente da API (api.ps1)", NOME + " - Cliente API", "Servidor ativo: http://127.0.0.1:7743"]]) {
-            await clicar(dir, "Ferramentas", item);
-            const janela = lerJanela(titulo);
-            encerrar(janela.pid);
-            assert.ok(janela.texto.includes(trecho), item + ": " + JSON.stringify(janela));
-        }
-        await clicar(dir, "Dispositivos conectados...");
-        assert.match(responder(NOME + " - Dispositivos conectados", "Fechar"), /^0 aparelhos na rede — atualizado às \d\d:\d\d:\d\d \(esta máquina não aparece\)$/);
+        await t.test("informações, endereço e programas", async () => {
+            let r = await clicar(dir, "Configurações", "Status do banco de dados...");
+            assert.deepStrictEqual(r.avisos, [NOME + " | Banco de dados (Firebird)\n\nEstado: Conectado (somente leitura).\nServidor do banco: 127.0.0.1\nArquivo: C:\\Dados do PDV\\xxx.FDB"]);
+            r = await clicar(dir, "Ferramentas", "Informações do sistema...");
+            for (const trecho of [NOME + " - Informações | Servidor: " + info.servidor, "Gerador: " + info.gerador, "Telas abertas: 1", "Pasta: " + dir]) assert.ok(r.avisos[0].includes(trecho), trecho);
+            r = await clicar(dir, "Ferramentas", "Copiar endereço de acesso");
+            const endereco = (/Copiado: (http:\/\/[\d.]+:7743)\n/.exec(r.avisos[0]) || [])[1];
+            assert.ok(endereco, JSON.stringify(r.avisos));
+            assert.strictEqual(ps("Get-Clipboard"), endereco);
+            r = await clicar(dir, "Ferramentas", "Programas", "Vendas && Estoque");   // no menu, "&&" aparece como "&"
+            assert.deepStrictEqual(r.avisos, []);
+            assert.ok(await ate(20, () => fs.existsSync(path.join(dir, "gravar.js.txt"))), "o programa do config.json foi aberto" + fimDoLog(dir));
+            assert.strictEqual(ler(dir, "gravar.js.txt"), "aberto pela bandeja");
+        });
 
-        // Janelas que esperam uma resposta: o aviso para as telas, a pergunta antes de trocar o banco e o seletor de arquivos.
-        let clique = clicar(dir, "Telas abertas", "Enviar aviso para as telas...");
-        responder(NOME + " - Enviar aviso", "OK", "Atenção: a loja fecha às 18 h");
-        r = await clique;
-        assert.deepStrictEqual([await tela.novos(1), r.avisos], [[{ type: "aviso", msg: "Atenção: a loja fecha às 18 h", segundos: 15 }], [NOME + " | Aviso enviado para 1 tela."]]);
-        clique = clicar(dir, "Configurações", "Selecionar banco (FDB)...");
-        assert.match(responder(NOME + " - Selecionar banco", "Yes"), /O banco de dados atual está conectado e em funcionamento\./);
-        await clique;
-        assert.deepStrictEqual(await tela.novos(1), [{ type: "navigate", url: "/selecionar-fdb" }]);
-        const banco = path.join(BASE, "Automação & Dados (1)", "xxx.FDB");
-        fs.mkdirSync(path.dirname(banco), { recursive: true }); fs.writeFileSync(banco, "");
-        const seletor = pedir(porta, "/api/abrir-picker-fdb", { cab: { "X-Cliente": "Tela" }, espera: 120000 });
-        await esperar(500);   // o pedido sai antes de o teste esperar pela janela
-        responder(NOME + " — Selecionar banco de dados (.fdb)", "1", banco, "1148");
-        assert.deepStrictEqual(JSON.parse((await seletor).txt), { ok: true, caminho: banco }, "o caminho escolhido chega com os acentos");
+        await t.test("pasta do sistema, log no Bloco de Notas e log ao vivo", async () => {
+            await clicar(dir, "Ferramentas", "Abrir pasta do sistema");
+            assert.ok(await ate(30, () => pastasAbertas(dir).includes(dir)), "a pasta foi aberta: " + JSON.stringify(pastasAbertas()));
+            await clicar(dir, "Ferramentas", "Abrir o log (relatorio.log)");
+            encerrar((await janela("relatorio.log - *", /\[TRAY\] Tray iniciando \| App: Loja d'Água & Cia \(Centro\) \| Porta: 7743/)).pid);
+            await clicar(dir, "Ferramentas", "Acompanhar o log ao vivo");
+            const pid = await aberto("powershell", "log ao vivo");
+            await verConsole(pid, lerLog(dir).trim().split(/\r?\n/).pop());   // o fim do log já aparece ao abrir
+            fs.appendFileSync(path.join(dir, "relatorio.log"), "linha gravada com o log aberto: acentuação\r\n");
+            assert.strictEqual((await verConsole(pid, "linha gravada com o log aberto: acentuação")).titulo, NOME + " - log ao vivo");
+            encerrar(pid);
+        });
 
-        // Reiniciar e sair: saída ordenada, com aviso às telas.
-        await clicar(dir, "Reiniciar servidor");
-        assert.deepStrictEqual(await tela.novos(1), [{ type: "encerrando", reiniciando: true }]);
-        const novo = await servidorNoAr(porta, 30, info.pid);
-        assert.ok(novo, "o servidor voltou" + fimDoLog(dir));
-        info = novo;
-        assert.match(await esperarLog(dir, /reinício solicitado por bandeja/), /Servidor reiniciado manualmente com sucesso/);
-        tela.fechar(); tela = await abrirTela(porta);
-        r = await clicar(dir, "Sair");
-        assert.match(r.avisos[0], /Servidor encerrado \| O servidor de relatórios foi encerrado\./);
-        assert.deepStrictEqual(await tela.novos(1), [{ type: "encerrando", reiniciando: false }]);
-        assert.ok(await ate(30, () => processos().length === 0), "a bandeja e o servidor terminam: " + JSON.stringify(processos()) + fimDoLog(dir));
-        assert.match(lerLog(dir), /\[TRAY\] Servidor encerrado pela bandeja \(ordenado\)/);
+        await t.test("menu do api.ps1", async () => {
+            await clicar(dir, "Ferramentas", "Cliente da API (api.ps1)");
+            const pid = await aberto("powershell", "\\\\api\\.ps1");
+            assert.strictEqual((await verConsole(pid, "Selecione a operacao (H = listar comandos):")).titulo, NOME + " - Cliente API");
+            janelas("console", pid, "33~");   // info
+            await verConsole(pid, "\"pid\": " + info.pid + ",");
+            encerrar(pid);
+        });
+
+        await t.test("janelas: dispositivos, aviso para as telas e troca do banco", async () => {
+            const dispositivos = NOME + " - Dispositivos conectados";
+            await clicar(dir, "Dispositivos conectados...");
+            await janela(dispositivos, /^0 aparelhos na rede — atualizado às \d\d:\d\d:\d\d \(esta máquina não aparece\)$/m);
+            janelas("apertar", dispositivos, "Fechar", "", "");
+            assert.ok(await ate(10, () => janelas("ver", dispositivos) === null), "o botão fecha a janela");
+            const r = await clicarEResponder(dir, ["Telas abertas", "Enviar aviso para as telas..."], NOME + " - Enviar aviso", /^Mensagem que vai aparecer em destaque em todas as telas abertas/m, "OK", "Atenção: a loja fecha às 18 h");
+            assert.deepStrictEqual([await tela.novos(1), r.avisos], [[{ type: "aviso", msg: "Atenção: a loja fecha às 18 h", segundos: 15 }], [NOME + " | Aviso enviado para 1 tela."]]);
+            await clicarEResponder(dir, ["Configurações", "Selecionar banco (FDB)..."], NOME + " - Selecionar banco", /^O banco de dados atual está conectado e em funcionamento\./m, "6");   // 6 = Sim
+            assert.deepStrictEqual(await tela.novos(1), [{ type: "navigate", url: "/selecionar-fdb" }]);
+        });
+
+        await t.test("seletor de arquivos: o caminho escolhido chega com os acentos", async () => {
+            const banco = path.join(BASE, "Automação & Dados (1)", "xxx.FDB"), titulo = NOME + " — Selecionar banco de dados (.fdb)";
+            fs.mkdirSync(path.dirname(banco), { recursive: true }); fs.writeFileSync(banco, "");
+            let resposta = null;
+            pedir(porta, "/api/abrir-picker-fdb", { cab: { "X-Cliente": "Tela" }, espera: 120000 }).then(r => { resposta = JSON.parse(r.txt); }, e => { resposta = e.message; });
+            // O campo "Nome do arquivo" tem o número 1148, e o botão Abrir, o 1. Até a janela ficar pronta, a resposta é repetida.
+            await ate(60, async () => { if (!resposta && janelas("apertar", titulo, "1", "1148", banco)) await esperar(2000); return resposta; });
+            assert.deepStrictEqual(resposta, { ok: true, caminho: banco }, "janela: " + JSON.stringify(janelas("ver", titulo)));
+        });
+
+        await t.test("reiniciar e sair: saída ordenada, com aviso às telas", async () => {
+            await clicar(dir, "Reiniciar servidor");
+            assert.deepStrictEqual(await tela.novos(1), [{ type: "encerrando", reiniciando: true }]);
+            const novo = await servidorNoAr(porta, 30, info.pid);
+            assert.ok(novo, "o servidor voltou" + fimDoLog(dir));
+            info = novo;
+            assert.match(await esperarLog(dir, /reinício solicitado por bandeja/), /Servidor reiniciado manualmente com sucesso/);
+            tela.fechar(); tela = await abrirTela(porta);
+            const r = await clicar(dir, "Sair");
+            assert.match(r.avisos[0], /Servidor encerrado \| O servidor de relatórios foi encerrado\./);
+            assert.deepStrictEqual(await tela.novos(1), [{ type: "encerrando", reiniciando: false }]);
+            assert.ok(await ate(30, () => processos().length === 0), "a bandeja e o servidor terminam: " + JSON.stringify(processos()) + fimDoLog(dir));
+            assert.match(lerLog(dir), /\[TRAY\] Servidor encerrado pela bandeja \(ordenado\)/);
+        });
     } finally { if (tela) tela.fechar(); encerrarTudo(); fecharNavegador(); restaurar(); }
 });
 
@@ -565,10 +748,6 @@ test("instalador: sem o _criar-tarefa.ps1, usa a tarefa básica ou, com apóstro
     fs.mkdirSync(inicializar, { recursive: true });
     const atalhos = () => lista("Get-ChildItem -LiteralPath (Join-Path $env:APPDATA 'Microsoft\\Windows\\Start Menu\\Programs\\Startup') -Filter '*Relatorios.lnk' | ForEach-Object { $a = (New-Object -ComObject WScript.Shell).CreateShortcut($_.FullName);" +
         "[pscustomobject]@{ nome = $_.Name; alvo = \"$($a.TargetPath) $($a.Arguments)\".ToLower() } }");
-    // TEMPORÁRIO: o que o schtasks grava quando o caminho tem apóstrofo.
-    spawnSync("schtasks", ["/create", "/tn", "Diagnostico", "/tr", "wscript.exe \"C:\\Loja d'Oeste\\launcher.vbs\"", "/sc", "ONLOGON", "/it", "/f"]);
-    console.log("diagnóstico schtasks: " + JSON.stringify(lista("Get-ScheduledTask -TaskName 'Diagnostico' | ForEach-Object { $_.Actions } | ForEach-Object { [pscustomobject]@{ programa = $_.Execute; argumentos = $_.Arguments } }")));
-    spawnSync("schtasks", ["/delete", "/tn", "Diagnostico", "/f"]);
     try {
         for (const [caso, dir, porta, nome, env] of [["tarefa básica", PASTA_ERRO, 7745, OUTRO_NO_WINDOWS], ["apóstrofo na pasta", PASTA_MENU, 7743, NOME], ["sem o Agendador", PASTA_ERRO, 7745, OUTRO_NO_WINDOWS, { PATH: falso + ";" + process.env.PATH }]]) {
             const basica = caso === "tarefa básica", launcher = "\"" + path.join(dir, "launcher.vbs") + "\"";
@@ -587,6 +766,35 @@ test("instalador: sem o _criar-tarefa.ps1, usa a tarefa básica ou, com apóstro
         encerrarTudo();
         for (const f of fs.readdirSync(inicializar)) if (/Relatorios\.lnk$/.test(f)) fs.rmSync(path.join(inicializar, f));
         desfazer();
+    }
+});
+
+// O sistema pode ficar em uma pasta de rede, aberta por uma letra (R:). Aqui, ela é uma pasta compartilhada desta mesma máquina.
+test("instalador: em uma pasta de rede, a janela nova usa o endereço da rede, a tarefa espera por ela, e o removedor encerra tudo", { timeout: 500000 }, async () => {
+    const raiz = path.join(BASE, "rede"), dir = copiarSistema(path.join(raiz, "Relatórios [rede] (1)"), true), nome = "Loja da Rede", porta = 7746;
+    fs.writeFileSync(path.join(dir, "config.json"), JSON.stringify({ appName: nome, porta }));
+    ps("New-SmbShare -Name 'relatorios-teste' -Path $env:RAIZ -FullAccess \"$env:USERDOMAIN\\$env:USERNAME\" | Out-Null", { RAIZ: raiz });
+    const unidades = () => lista("Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=4' | ForEach-Object { \"$($_.DeviceID) $($_.ProviderName)\" }"), rede = "\\\\localhost\\relatorios-teste";
+    try {
+        const u = spawnSync("net", ["use", "R:", rede, "/persistent:no"], { encoding: "utf8" });
+        assert.strictEqual(u.status, 0, u.stdout + u.stderr);
+        const pelaLetra = path.join("R:\\", path.basename(dir)), pelaRede = path.join(rede, path.basename(dir));
+        const { r, info, tela } = await instalarEmOutraJanela("pasta de rede", dir, porta, pelaLetra);
+        assert.ok(r.txt.includes("Pasta em unidade de rede - elevando via UNC: " + rede), "o endereço da rede");
+        assert.doesNotMatch(tela, COM_ERRO);
+        assert.strictEqual(info.pasta, pelaRede);
+        const t = tarefas();
+        assert.strictEqual(t.length, 1, JSON.stringify(t));
+        assert.ok(t[0].nome === nome + " - Relatorios" && t[0].acao.includes("#RelatoriosAguardaRede") && t[0].acao.includes(pelaRede), JSON.stringify(t));
+        assert.deepStrictEqual(regras(), [regraDaRede(nome, porta), regraDoTailscale(nome, porta)]);
+        console.log("unidades de rede depois da instalação: " + JSON.stringify(unidades()));
+        const s = await bat("remover-inicializacao.bat", ["S"], { dir: pelaLetra });
+        assert.strictEqual(s.codigo, 0, fimDoLog(dir));
+        assert.deepStrictEqual([tarefas(), processos()], [[], []]);
+    } finally {
+        encerrarTudo(); desfazer();
+        for (const u of unidades()) spawnSync("net", ["use", u.slice(0, 2), "/delete", "/y"]);
+        ps("Get-SmbShare -Name 'relatorios-teste' -ErrorAction SilentlyContinue | Remove-SmbShare -Force");
     }
 });
 
@@ -659,7 +867,7 @@ test("bandeja: outro site não encerra o servidor, e um servidor derrubado volta
 
 // ── Instalação repetida e remoção ───────────────────────────────────────────
 
-test("instalador: executado novamente, com outro nome e depois outra porta, troca as regras do firewall sem perguntar nada", { timeout: 400000 }, async () => {
+test("instalador: executado novamente, com outro nome e depois com outra porta e sem a permissão de Administrador, troca as regras do firewall sem perguntar nada", { timeout: 500000 }, async () => {
     encerrarTudo();
     const cfg = path.join(PASTA, "config.json"), gravar = o => fs.writeFileSync(cfg, JSON.stringify(Object.assign(JSON.parse(fs.readFileSync(cfg, "utf8")), o), null, 2));
     // Regra de uma versão antiga, aberta em qualquer rede, com o nome anterior.
@@ -675,10 +883,10 @@ test("instalador: executado novamente, com outro nome e depois outra porta, troc
     assert.ok(await servidorNoAr(7734, 90), "ligado novamente" + fimDoLog(PASTA));
     encerrarTudo();
     gravar({ porta: 7750 });
-    r = await bat("instalar-na-inicializacao.bat", []);
-    assert.strictEqual(r.codigo, 0);
+    const { tela } = await instalarEmOutraJanela("porta nova", PASTA, 7750);
+    assert.doesNotMatch(tela, /Nome do sistema:/);
+    assert.doesNotMatch(tela, COM_ERRO);
     assert.deepStrictEqual(regras().filter(x => /Tailscale/.test(x.nome)), [regraDoTailscale(OUTRO_NO_WINDOWS, 7750)], "a do Tailscale acompanha a porta");
-    assert.ok(await servidorNoAr(7750, 90), "ligado na porta nova" + fimDoLog(PASTA));
     const c = JSON.parse(fs.readFileSync(cfg, "utf8"));
     assert.deepStrictEqual([c.appName, c.porta, c.pinAcesso], [OUTRO_NOME, 7750, PIN], "o PIN e as demais configurações continuam");
     r = api("info");

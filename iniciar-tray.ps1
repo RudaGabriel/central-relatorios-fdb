@@ -8,8 +8,9 @@
 # @changelog
 #   (Historico completo das versoes: CHANGELOG.md no repositorio.)
 #   1.10.1 - 2027-01-01 - Funciona em pasta com colchetes no nome: antes, a bandeja nao encontrava os arquivos do
-#                         sistema e esperava 30 minutos por eles. O "&" do nome do sistema aparece no menu, e um
-#                         nome longo nao deixa mais o icone sem texto.
+#                         sistema e esperava 30 minutos por eles; aberta por um atalho .bat, nao abria o navegador
+#                         nem outro programa. O "&" do nome do sistema aparece no menu, e um nome longo nao deixa
+#                         mais o icone sem texto.
 
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -42,6 +43,10 @@ $ErrorActionPreference = 'SilentlyContinue'
 # ---------------------------------------------------------------------------
 $DIR      = Split-Path -Parent $MyInvocation.MyCommand.Path
 $LOG_PATH = Join-Path $DIR "relatorio.log"
+# v1.10.1: o Start-Process do PowerShell 5.1 le a pasta atual como curinga. Aberta por um atalho .bat em
+# "Relatorios [loja]", a bandeja nao abria o navegador, o log nem nenhum outro programa. Os caminhos usados
+# neste arquivo sao sempre completos.
+Set-Location -LiteralPath $env:SystemRoot
 function Write-TrayLog {
     param([string]$Msg, [string]$Nivel = "INFO")
     try {

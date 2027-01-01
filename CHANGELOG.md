@@ -20,7 +20,7 @@ Versões em uso hoje:
 | [`launcher.vbs`](#launchervbs) | 1.0.2 |
 | [`remover-inicializacao.bat`](#remover-inicializacaobat) | 1.0.3 |
 | [`_remover-inicializacao.ps1`](#_remover-inicializacaops1) | 1.3.1 |
-| [`_instalar-node.ps1`](#_instalar-nodeps1) | 1.3.0 |
+| [`_instalar-node.ps1`](#_instalar-nodeps1) | 1.3.1 |
 | [`node-firebird.bat`](#node-firebirdbat) | 1.2.1 |
 | [`gerar_relatorio_do_dia.bat`](#gerar_relatorio_do_diabat) | 1.4.4 |
 | [`gerar_relatorio_por_data.bat`](#gerar_relatorio_por_databat) | 1.5.2 |
@@ -1318,7 +1318,7 @@ Cliente de linha de comando.
 - **Porta do `config.json` respeitada.** Aberto pelo menu da bandeja (*Ferramentas → Cliente da API*) ou por um script com `powershell -File`, o cliente procurava o `config.json` na raiz do disco, não o encontrava e usava sempre a porta padrão 7734: em uma loja com outra porta, todos os comandos falhavam. A causa é uma limitação do Windows PowerShell 5.1, que só informa a pasta do script depois de ler os parâmetros.
 - **PIN de acesso ligado:** no computador do servidor, todos os comandos eram recusados (HTTP 401), porque o cliente chegava pelo endereço da rede gravado no `config.json`. Agora ele usa o endereço local, onde o PIN não é pedido, como a bandeja, e abre o navegador em `localhost`, como os atalhos. Em outro computador, a mensagem explica que o comando deve ser executado no computador do servidor.
 - **Motivo das recusas:** no Windows PowerShell 5.1, aparecia só o código HTTP, sem o texto enviado pelo servidor. A mensagem do `restart` recusado, que descrevia regras de versões antigas, deu lugar a esse texto.
-- Funciona também em pasta com colchetes no nome.
+- Funciona também em pasta com colchetes no nome, inclusive ao abrir o navegador.
 
 ### 1.8.2 — 2026-12-10
 
@@ -1390,7 +1390,7 @@ Cliente de linha de comando.
 
 ### 1.10.1 — 2027-01-01
 
-- **Pasta com colchetes no nome:** em uma pasta como `Relatorios [loja]`, a bandeja não encontrava o `servidor-relatorio.js`, esperava 30 minutos por ele, não gravava nada no `relatorio.log` e terminava com erro. O PowerShell lia os colchetes como curinga.
+- **Pasta com colchetes no nome:** em uma pasta como `Relatorios [loja]`, a bandeja não encontrava o `servidor-relatorio.js`, esperava 30 minutos por ele, não gravava nada no `relatorio.log` e terminava com erro. O PowerShell lia os colchetes como curinga. Aberta por um atalho `.bat` nessa pasta, ela também não abria o navegador, o log nem nenhum outro programa, sem avisar.
 - **"&" no nome do sistema ou de um programa da lista:** o menu mostra "Loja & Cia"; antes, o sinal desaparecia.
 - **Nome do sistema com mais de 63 letras:** o texto que aparece com o mouse sobre o ícone ficava vazio; agora mostra o começo do nome.
 - **Pasta com apóstrofo no nome**, como `Loja d'Oeste`: a conferência da inicialização automática não avisa mais, por engano, que a tarefa abre um `launcher.vbs` que não existe.
@@ -1565,10 +1565,12 @@ Instalador da inicialização automática.
 Correções encontradas ao executar o instalador em um Windows de verdade, pelo GitHub Actions.
 
 - **Pasta com parênteses no nome:** em uma pasta como `central-relatorios (1)`, nome comum quando o arquivo é baixado duas vezes, a janela fechava sem instalar nada.
+- **Permissão de Administrador em pasta com parênteses, "&" ou colchetes no nome:** depois de aceito o pedido de permissão, a janela nova fechava em seguida, sem instalar nada. O Windows descarta as aspas do caminho ao abrir um `.bat` com essa permissão; agora, quem a recebe é o Prompt de Comando, que abre o instalador com o caminho completo.
 - **Nome do sistema com barra, dois pontos, aspas ou outro sinal que o Windows recusa em nome de arquivo** (`\ / : * ? " < > |`): em uma "Loja 24/7", a tarefa agendada não era criada, e a instalação parava antes de liberar a porta e de ligar o servidor. Na tarefa, no atalho e no firewall, cada sinal vira um traço ("Loja 24-7"); na tela, o nome não muda.
 - **Nome do sistema com colchetes**, como "Loja [Centro]": a tarefa agendada completa é mantida (`_criar-tarefa.ps1` 1.3.1), e a básica, usada quando a completa não pode ser criada, recebe os ajustes de bateria e de limite de tempo.
 - **Pasta com apóstrofo no nome**, como `Loja d'Oeste`: quando a tarefa completa não podia ser criada, a básica era criada sem erro, mas não abria o sistema, porque o `schtasks` do Windows lê o apóstrofo como aspas. Nesse caso, o instalador usa o atalho na pasta Inicializar.
 - **Respostas enviadas por outro programa** chegam às perguntas: o comando que ajusta a acentuação da janela as descartava.
+- As mensagens sobre a instalação do Node.js citam o arquivo de registro que existe (`%TEMP%\node-install-log.txt`). Com a permissão recusada, a orientação é executar o instalador novamente e responder *Sim*.
 
 ### 1.18.0 — 2027-01-01
 
@@ -1818,7 +1820,8 @@ Auxiliar do removedor.
 
 - Reconhece a tarefa agendada e a regra de firewall de um sistema com sinais que o Windows recusa em nome de arquivo, como "Loja 24/7", criadas pelo instalador com um traço no lugar de cada um.
 - Remove a tarefa agendada de um sistema com colchetes no nome, como "Loja [Centro]": antes, ela não era encontrada.
-- Em pasta com colchetes no nome, as linhas `[REMOVER]` voltam a ser gravadas no `relatorio.log` da própria pasta.
+- Em pasta com colchetes no nome, as linhas `[REMOVER]` voltam a ser gravadas no `relatorio.log` da própria pasta, e o pedido de permissão de Administrador funciona.
+- Com alguma pendência, a mensagem final orienta a executar novamente e aceitar o pedido de permissão do Windows.
 
 ### 1.3.0 — 2027-01-01
 
@@ -1861,6 +1864,10 @@ Tarefas, atalhos e o PowerShell que aguarda a rede com o marcador `#RelatoriosAg
 ## `_instalar-node.ps1`
 
 Instalador do Node.js.
+
+### 1.3.1 — 2027-01-01
+
+- **Pasta com colchetes no nome:** em uma pasta como `Relatorios [loja]`, o pedido de permissão de Administrador e a instalação falhavam, porque o PowerShell lê a pasta atual como curinga ao abrir um programa. O nome do sistema volta a aparecer no título da janela.
 
 ### 1.3.0 — 2026-10-05 16:24
 

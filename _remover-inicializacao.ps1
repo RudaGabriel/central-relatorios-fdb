@@ -37,7 +37,8 @@
 #
 # (Historico completo das versoes: CHANGELOG.md no repositorio.)
 # CHANGELOG 1.3.1 - 2027-01-01 - Reconhece a tarefa e a regra de firewall de um sistema com barra, dois pontos,
-#   aspas ou colchetes no nome; em pasta com colchetes no nome, o registro volta a ser gravado no relatorio.log dela.
+#   aspas ou colchetes no nome; em pasta com colchetes no nome, o registro volta a ser gravado no relatorio.log dela,
+#   e o pedido de permissao de Administrador funciona.
 # =============================================================================
 
 param(
@@ -51,6 +52,9 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
+# v1.3.1: o Start-Process do PowerShell 5.1 le a pasta atual como curinga; em "Relatorios [loja]", o pedido de
+# permissao falhava. Os caminhos usados neste arquivo sao sempre completos.
+Set-Location -LiteralPath $env:SystemRoot
 
 $NOMES_PROC    = @('node.exe', 'powershell.exe', 'pwsh.exe', 'wscript.exe', 'cscript.exe')
 
@@ -543,8 +547,8 @@ if ($script:Falhas.Count -eq 0) {
 } else {
     Write-Host "  Concluido com $($script:Falhas.Count) pendencia(s):" -ForegroundColor Yellow
     foreach ($f in $script:Falhas) { Write-Host "    - $f" -ForegroundColor Yellow }
-    Write-Host '  Execute novamente como Administrador (botao direito >'
-    Write-Host '  "Executar como administrador") para concluir.'
+    Write-Host '  Execute novamente e responda Sim ao pedido de permissao do'
+    Write-Host '  Windows para concluir.'
 }
 Write-Host '======================================================='
 Write-Host '  Para reativar: instalar-na-inicializacao.bat'

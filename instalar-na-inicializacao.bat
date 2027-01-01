@@ -70,10 +70,13 @@ set "LOGP=[!_LD!] [!_LT!] [INSTALL]"
 :: exatamente o que a v1.4.0 causou ao colocar comentarios "::" dentro do
 :: bloco de auto-elevacao. Dentro de blocos, use "rem" (nunca "::").
 ::
-:: Sobre o escape abaixo: %~f0/%~dp0 vao para dentro de aspas simples do
-:: PowerShell. Se o caminho tiver apostrofo (ex: "C:\Users\O'Brien\..."),
-:: quebra a sintaxe gerada - por isso sao escapados dobrando as aspas,
-:: mesma tecnica usada mais abaixo com NOVO_NOME/LAUNCHER_PATH.
+:: Nova janela (v1.18.1): quem abre o .bat e' o cmd.exe, com o caminho entre
+:: aspas dobradas. Quando a permissao e' pedida para o proprio .bat, o Windows o
+:: abre com cmd /C "caminho"; em pasta com ( ) ou & no nome, o cmd descarta
+:: essas aspas, e a janela nova fechava em seguida, sem instalar nada. O caminho
+:: vai ao PowerShell por variavel de ambiente, sem nada a escapar. A pasta de
+:: trabalho e' a do Windows, porque o Start-Process le colchetes como curinga;
+:: este arquivo usa sempre caminhos completos.
 net session >nul 2>&1
 if %errorlevel% equ 0 goto :ja_elevado
 
@@ -96,7 +99,6 @@ set "_LT=!_LT:~0,8!"
 :: resolvida para UNC" nunca aparecia, mesmo com a pasta em H:.
 :: Agora esta fora de qualquer bloco, onde a expansao e' imediata.
 set "SELF_PATH=%~f0"
-set "SELF_DIR=%~dp0"
 set "UNCBASE="
 :: BUG FIX (v1.10.2): a versao anterior usava -Filter com aspas DUPLAS
 :: escapadas (\") dentro dos crases do for /f. Esse escape e' interpretado
@@ -117,16 +119,13 @@ for /f "usebackq tokens=2,3" %%A in (`net use 2^>nul`) do if /i "%%A"=="%~d0" se
 
 if not defined UNCBASE goto :sem_unc
 set "SELF_PATH=!UNCBASE!%~pnx0"
-set "SELF_DIR=!UNCBASE!%~p0"
 set "_LT=%TIME: =0%"
 set "_LT=!_LT:~0,8!"
 >>"%LOGF%" echo [!_LD!] [!_LT!] [INSTALL] Unidade mapeada %~d0 resolvida para UNC: !UNCBASE!
 echo   Pasta em unidade de rede - elevando via UNC: !UNCBASE!
 :sem_unc
 
-set "SELF_PATH_PS=!SELF_PATH:'=''!"
-set "SELF_DIR_PS=!SELF_DIR:'=''!"
-powershell -NoProfile -Command "Start-Process -FilePath '!SELF_PATH_PS!' -WorkingDirectory '!SELF_DIR_PS!' -Verb RunAs" 2>nul
+powershell -NoProfile -Command "$aspas=[string][char]34*2;Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\cmd.exe') -ArgumentList ('/d /s /c '+$aspas+$env:SELF_PATH+$aspas) -WorkingDirectory $env:SystemRoot -Verb RunAs" 2>nul
 if errorlevel 1 goto :sem_elevacao
 echo Uma nova janela elevada foi aberta - pode fechar esta.
 set "_LT=%TIME: =0%"
@@ -138,8 +137,8 @@ exit /b 0
 echo.
 echo AVISO: nao foi possivel elevar automaticamente ^(UAC cancelado ou
 echo bloqueado por politica^). Continuando SEM Administrador - firewall
-echo e/ou tarefa agendada podem falhar. Para evitar, clique com o botao
-echo direito neste arquivo e escolha "Executar como administrador".
+echo e/ou tarefa agendada podem falhar. Para evitar, execute este arquivo
+echo novamente e responda Sim ao pedido de permissao do Windows.
 echo.
 set "_LT=%TIME: =0%"
 set "_LT=!_LT:~0,8!"
@@ -156,10 +155,12 @@ timeout /t 5 >nul
 :: (Historico completo das versoes: CHANGELOG.md no repositorio.)
 :: CHANGELOG 1.18.1 - 2027-01-01 - Funciona em pasta com parenteses no nome, como o
 ::   "(1)" que o navegador acrescenta a um arquivo baixado duas vezes: antes, o
-::   instalador terminava sem fazer nada. Aceita nome do sistema com barra, dois
-::   pontos ou aspas ("Loja 24/7"), que o Agendador de Tarefas recusava, e
-::   respostas enviadas por outro programa. Em pasta com apostrofo no nome, a
-::   tarefa basica, que nao abria o sistema, da lugar a um atalho.
+::   instalador terminava sem fazer nada. Tambem com & ou colchetes, a janela
+::   aberta com a permissao de Administrador continua a instalacao. Aceita nome do
+::   sistema com barra, dois pontos ou aspas ("Loja 24/7"), que o Agendador de
+::   Tarefas recusava, e respostas enviadas por outro programa. Em pasta com
+::   apostrofo no nome, a tarefa basica, que nao abria o sistema, da lugar a um
+::   atalho.
 ::
 :: =========================================================
 
@@ -181,7 +182,7 @@ node --version >nul 2>&1
 if %errorlevel% equ 0 goto :node_ok
 
 echo Node.js nao encontrado. Instalando silenciosamente...
-echo (acompanhe em %TEMP%\relatorio_node_install.log)
+echo (acompanhe em %TEMP%\node-install-log.txt)
 echo.
 
 powershell -NoProfile -ExecutionPolicy Bypass -NonInteractive ^
@@ -216,7 +217,7 @@ goto :node_path
 
 echo.
 echo ERRO: Node.js nao foi instalado corretamente.
-echo Verifique: %TEMP%\relatorio_node_install.log
+echo Verifique: %TEMP%\node-install-log.txt
 echo Ou instale em: https://nodejs.org
 echo.
 pause

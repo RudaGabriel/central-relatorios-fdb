@@ -3,24 +3,18 @@
 # Metodos: winget -> MSI silencioso -> MSI com log detalhado.
 # Auto-eleva para Administrador se necessario.
 #
-# @version 1.3.0
+# @version 1.3.1
 # @author Ruda Gabriel
 # @changelog
 #   (Historico completo das versoes: CHANGELOG.md no repositorio.)
-#   1.3.0 - 2026-10-05 16:24 - Revisao completa.
-#     - Integridade: o MSI baixado era executado como Administrador sem
-#       nenhuma verificacao. Agora o SHA-256 e' conferido contra o
-#       SHASUMS256.txt oficial da mesma versao; sem acesso a ele, exige
-#       assinatura digital (Authenticode) valida do arquivo.
-#     - Auto-elevacao: a instancia nao elevada sempre saia com codigo 0, mesmo
-#       quando a elevada falhava - os .bat seguiam como se o Node estivesse
-#       instalado. Agora o codigo de saida da instancia elevada e' repassado.
-#     - Node.js 20 (fim de suporte em abril/2026) trocado pela LTS 22.22.0.
-#     - Read-Host protegido: os .bat chamam este script com -NonInteractive,
-#       onde Read-Host lanca erro em vez de esperar o ENTER.
+#   1.3.1 - 2027-01-01 - Em pasta com colchetes no nome, o pedido de permissao de
+#     Administrador e a instalacao funcionam: antes, nenhum programa era aberto.
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+# v1.3.1: o Start-Process do PowerShell 5.1 le a pasta atual como curinga; em
+# "Relatorios [loja]", ele falhava. Os caminhos usados aqui sao sempre completos.
+Set-Location -LiteralPath $env:SystemRoot
 
 # TITULO FIX (ajuste solicitado): nunca derruba o script se falhar (ex:
 # config.json ainda nao existe nesta etapa da instalacao) - titulo e' so'
@@ -28,8 +22,8 @@ $ErrorActionPreference = 'Stop'
 try {
     $__appName = "Relatorios"
     $__cfgPath = Join-Path $PSScriptRoot "config.json"
-    if (Test-Path $__cfgPath) {
-        $__cfg = Get-Content $__cfgPath -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop
+    if (Test-Path -LiteralPath $__cfgPath) {
+        $__cfg = Get-Content -LiteralPath $__cfgPath -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop
         if ($__cfg.appName) { $__appName = $__cfg.appName }
     }
     $host.UI.RawUI.WindowTitle = "$__appName - Instalando Node.js"

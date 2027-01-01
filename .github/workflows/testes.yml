@@ -28,6 +28,10 @@ jobs:
   windows:
     runs-on: windows-latest
     timeout-minutes: 30
+    # Como nas lojas: o PowerShell 7, padrão do GitHub, mudaria o ambiente do Windows PowerShell 5.1 aberto pelos scripts.
+    defaults:
+      run:
+        shell: cmd
     steps:
       # As lojas recebem os arquivos como estão no repositório (.bat com CRLF, .ps1 com LF); o git do Windows os converteria.
       - name: Fim de linha como no repositório
@@ -56,3 +60,6 @@ jobs:
       - name: Testes
         if: ${{ !cancelled() }}
         run: npm test
+      - name: Instalador, bandeja, api.ps1 e removedor
+        if: ${{ !cancelled() }}
+        run: npm run test:windows

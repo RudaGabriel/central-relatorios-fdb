@@ -209,6 +209,7 @@ test("banco: colunaFrescor (escolhida à mão) tem preferência e só aceita nom
 const montarBancosLocais = () => {
     const raiz = fs.mkdtempSync(path.join(os.tmpdir(), "bancos-teste-"));
     const env = { "ProgramFiles(x86)": path.join(raiz, "a"), ProgramFiles: path.join(raiz, "b"), ProgramData: path.join(raiz, "c") };
+    env.ProgramW6432 = env.ProgramFiles;   // ao abrir um processo de 64 bits, o Windows copia esta variável para ProgramFiles
     const antigo = env["ProgramFiles(x86)"] + "\\SmallSoft\\Small Commerce\\SMALL.FDB", novo = env.ProgramFiles + "\\SmallSoft\\Small Commerce\\SMALL.FDB";
     for (const f of [antigo, novo]) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, ""); }
     return { raiz, env, antigo, novo };

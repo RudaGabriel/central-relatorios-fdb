@@ -518,7 +518,7 @@ test("servidor: gerador pré-aquecido fica pronto e não sobra processo ao encer
         : ["ps", ["-eo", "pid,args"]];
     const reservas = () => {
         const r = spawnSync(listar[0], listar[1], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
-        assert.ok(r.status === 0 && r.stdout.includes("servidor-relatorio.js"), "não foi possível listar os processos: " + (r.error || r.stderr));
+        assert.ok(r.status === 0 && r.stdout.includes("node"), "não foi possível listar os processos: " + (r.error || r.stderr));   // o próprio teste está na lista
         return r.stdout.split("\n").filter(l => l.includes("node-firebird") && l.includes(dir));
     };
     try {

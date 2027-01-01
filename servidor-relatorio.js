@@ -5,13 +5,14 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.46.0
+ * @version 2.47.0
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.46.0 - 2026-12-30 - PIN de administrador: o aparelho que entra com ele passa por todos os caminhos restritos ao computador do servidor.
+ *   2.47.0 - 2027-01-01 - config.json protegido contra perda (cópia config.json.bak), limite do PIN sem contorno, endereços e comandos
+ *                         conferidos contra outros sites, "Sair" encerra a sessão de administrador e limites por aparelho.
  */
 
 
@@ -19,7 +20,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.46.0";
+const SERVER_VERSION = "2.47.0";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -644,7 +645,7 @@ var _faviconCaminhoSeguro = function(caminhoBruto) {
 // ---------------------------------------------------------------------------
 // v2.47.0: o config.json guarda o PIN, o nome da loja e o caminho do banco. Regravá-lo sem esses dados (o que acontecia
 // ao ligar, se a leitura falhasse ou o arquivo estivesse vazio) apagava as configurações e abria o acesso pela rede. Regras:
-//   1. só "o arquivo não existe" vale como instalação nova; falha de leitura, arquivo vazio e JSON inválido são erros;
+//   1. só a falta do arquivo e da cópia vale como instalação nova; falha de leitura, arquivo vazio e JSON inválido são erros;
 //   2. toda gravação parte de um conteúdo válido (o do arquivo ou o da cópia config.json.bak), nunca do vazio;
 //   3. a cópia é refeita ao ligar e a cada gravação, sempre com conteúdo já conferido;
 //   4. sem arquivo e sem cópia que possam ser lidos, nada é gravado e o acesso pela rede fica suspenso (_configIlegivel).
@@ -677,14 +678,16 @@ var _interpretarJson = function(bruto) {
     return { estado: "ok", obj: obj, reparado: reparado, texto: reparado ? JSON.stringify(obj, null, 2) : String(bruto) };
 };
 // Lê o config.json, a cópia dele ou a lista de sessões. estado: "ok", "ausente", "invalido" (existe, mas vazio ou com erro) ou "ilegivel" (não foi
-// possível ler). Tenta de novo por instantes: antivírus, cópia de segurança e outro programa gravando soltam logo.
+// possível ler). Tenta novamente por instantes: antivírus, cópia de segurança e outro programa gravando soltam logo.
 var _lerJson = function(arquivo, tentativas) {
     var r = null;
     for (var i = 0; i < tentativas; i++) {
         if (i) _dormirMs(120);
         try {
-            var buf = fs.readFileSync(arquivo);
-            return _interpretarJson(buf[0] === 0xFF && buf[1] === 0xFE ? buf.toString("utf16le") : buf.toString("utf8"));   // o Windows pode salvar em UTF-16
+            var buf = fs.readFileSync(arquivo), utf16 = buf[0] === 0xFF && buf[1] === 0xFE;   // o Bloco de Notas pode salvar em UTF-16
+            r = _interpretarJson(buf.toString(utf16 ? "utf16le" : "utf8"));
+            r.regravar = r.reparado || utf16;   // o gerador só entende JSON válido em UTF-8
+            return r;
         }
         catch (e) {
             if (!e.code) { r = { estado: "invalido", erro: e.message }; continue; }
@@ -722,18 +725,20 @@ var loadConfig = function() {
                      (lido.estado === "invalido" ? " O arquivo com erro, se tinha conteúdo, está em config.json.corrompido." : " Para começar do zero, apague também a cópia."));
         return copia.obj;
     }
-    if (lido.estado === "ausente") return {};   // instalação nova
+    if (lido.estado === "ausente" && copia.estado === "ausente") return {};   // instalação nova
     _configIlegivel = lido.erro;
     _configAviso("ERRO: o config.json não pôde ser usado (" + lido.erro + ") e não há cópia válida (config.json.bak). O acesso pela rede está suspenso, porque o PIN não pôde ser conferido; " +
-                 "o computador do servidor continua funcionando. O arquivo não foi alterado: corrija-o na pasta do sistema, ou apague-o e reinicie o servidor para começar do zero.");
+                 "o computador do servidor continua funcionando. Nada foi alterado: corrija o arquivo na pasta do sistema ou, para começar do zero, apague o config.json e a cópia e reinicie o servidor.");
     return {};
 };
 // Conteúdo sobre o qual a próxima gravação é feita: { obj, igual } ou { erro } (nada pode ser gravado).
 var _configBase = function(contexto) {
     _configErro = "";
     var lido = _lerJson(CONFIG, 3);
-    if (lido.estado === "ok") return { obj: lido.obj, igual: !lido.reparado };
-    if (lido.estado === "ausente" && !_configCarregada) return { obj: {} };   // instalação nova
+    if (lido.estado === "ok") return { obj: lido.obj, igual: !lido.regravar };
+    // Instalação nova. Com o acesso suspenso, não: o arquivo com erro pode ter sumido só por um instante (um editor salvando), e um
+    // arquivo novo, sem o PIN, liberaria a rede.
+    if (lido.estado === "ausente" && !_configCarregada && !_configIlegivel) return { obj: {} };
     if (lido.estado !== "ilegivel") {
         var copia = _lerJson(CONFIG_BAK, 2), base = copia.estado === "ok" ? copia.obj : (_configCarregada ? Object.assign({}, _config) : null);
         if (base) {
@@ -742,7 +747,8 @@ var _configBase = function(contexto) {
             return { obj: base };
         }
     }
-    _configErro = "O config.json não pôde ser usado (" + lido.erro + "). Nada foi gravado, para não perder as configurações: corrija o arquivo na pasta do sistema e tente novamente.";
+    _configErro = "O config.json não pôde ser usado (" + lido.erro + "). Nada foi gravado, para não perder as configurações: corrija o arquivo na pasta do sistema e tente novamente. " +
+        "Para começar do zero, apague o config.json e a cópia (config.json.bak) e reinicie o servidor.";
     logTs("ERRO: " + contexto + ": " + _configErro, "CONFIG");
     return { erro: _configErro };
 };
@@ -4740,7 +4746,8 @@ var aplicarNovoFdb = function(caminhoBruto, cb) {
             FDB      = novoHost + ":" + novoPath;
 
             // Persiste no config.json (uma gravação só — antes eram duas seguidas)
-            saveConfig({ fdbPath: novoPath, fbHost: novoHost });
+            if (!saveConfig({ fdbPath: novoPath, fbHost: novoHost }))
+                logTs("AVISO: o banco escolhido está em uso, mas não foi gravado no config.json: ao reiniciar o servidor, será preciso escolhê-lo novamente.");
 
             dbStatus = ok
                 ? { ok: true,  ip: novoHost, erro: null, scanCompleto: true, scanning: false }
@@ -5262,6 +5269,7 @@ var _dispRegistrar = function(req, res, rota, parsed) {
                 primeiro: agora, ultimo: agora, ultimoResumo: agora, total: 0, rotas: {}, batimento: {},
                 telas: 0, recargas: 0, fechouEm: 0, tmFechou: null, anunciado: false, pend: [] };
             var cliente = String(req.headers["x-cliente"] || "").trim().slice(0, 40);
+            if (cliente === "Tela") cliente = "";   // marca das telas do sistema (ver _origemSuspeita), não um nome
             var anunciar = function(nome, fonte) {
                 if (d.anunciado) return;
                 if (cliente) { d.nome = cliente; d.nomeFonte = "api.ps1"; }
@@ -5672,8 +5680,7 @@ var _montarPainel = function(id, cat) {
 // editar o arquivo vale na hora) + 2 fixos. Validação: nome até 60, caminho
 // até 260, args string ou lista; no máximo 30 itens.
 var _programasDisponiveis = function() {
-    var cfgPg = {};
-    try { cfgPg = JSON.parse(fs.readFileSync(CONFIG, "utf8").replace(/^﻿/, "")) || {}; } catch (e) { cfgPg = {}; }
+    var cfgPg = _lerJson(CONFIG, 1).obj || {};
     var lista = [];
     var ehWin = process.platform === "win32";
     lista.push({ nome: "Pasta do sistema", caminho: ehWin ? "explorer.exe" : "xdg-open", args: [__dirname], fixo: true, existe: true });
@@ -5830,11 +5837,25 @@ var _pinBruto = "", _pinAtivo = false, _pinValido = false;
 // fora do git. Uma chave previsível (antes, o caminho da pasta) deixava calcular os cookies de
 // todos os PINs e testá-los direto nas rotas, sem passar pelo limite de tentativas do /entrar.
 // O arquivo mantém os aparelhos reconhecidos depois de reiniciar; apagá-lo pede o PIN novamente.
+// v2.47.0: um arquivo que existe e não pôde ser lido nunca é substituído: a chave nova vale só até o servidor reiniciar. Antes,
+// uma falha passageira (antivírus, pasta de rede) trocava a chave e pedia o PIN novamente em todos os aparelhos.
 var _pinLerSegredo = function() {
-    var arqS = path.join(__dirname, "pin-segredo.key");
-    try { var lido = String(fs.readFileSync(arqS, "utf8")).trim(); if (/^[a-f0-9]{64}$/.test(lido)) return lido; } catch (_) {}
+    var arqS = path.join(__dirname, "pin-segredo.key"), ilegivel = "";
+    for (var i = 0; i < 5; i++) {
+        if (i) _dormirMs(120);
+        ilegivel = "";
+        try {
+            var lido = String(fs.readFileSync(arqS, "utf8")).trim();
+            if (/^[a-f0-9]{64}$/.test(lido)) return lido;
+            break;
+        } catch (eS) {
+            if (eS.code === "ENOENT" && fs.existsSync(__filename)) break;
+            ilegivel = eS.code || "erro";
+        }
+    }
     var novoS = require("crypto").randomBytes(32).toString("hex");
-    if (!_gravarArquivoAtomico(arqS, novoS + "\n")) logTs("AVISO: não foi possível gravar pin-segredo.key; os aparelhos precisarão digitar o PIN novamente quando o servidor reiniciar.");
+    if (ilegivel || !_gravarArquivoAtomico(arqS, novoS + "\n", true))
+        logTs("AVISO: não foi possível " + (ilegivel ? "ler o arquivo pin-segredo.key (" + ilegivel + ")" : "gravar pin-segredo.key") + "; os aparelhos precisarão digitar o PIN novamente quando o servidor reiniciar.");
     return novoS;
 };
 // Onde o PIN é pedido (v2.45.0): "todos" (padrão, como antes) ou "fora" (só Tailscale, proxy ou internet).
@@ -5928,7 +5949,7 @@ if (_configIlegivel) {
         APP_NAME = String(_config.appName == null ? "" : _config.appName).trim() || APP_NAME;
         _pinDaConfig();
         _configIlegivel = "";
-        logTs("config.json lido com sucesso: acesso pela rede liberado" + (_pinAtivo ? ", com o PIN de acesso" : "") + ". Reinicie o servidor para aplicar as demais configurações.", "CONFIG");
+        logTs("config.json lido com sucesso: acesso pela rede liberado" + (_pinAtivo ? ", com o PIN de acesso" : "") + ". Para aplicar as demais configurações (porta, banco e usuário do Firebird), saia pela bandeja e abra o sistema novamente.", "CONFIG");
     }, _naFaixa(process.env.RELATORIO_TESTE_RELER_MS, 50, 15000) || 15000);
     if (_configReler.unref) _configReler.unref();
 }
@@ -5961,9 +5982,14 @@ var _admCookieOk = function(req) { return !!_admSessaoDe(req); };
 // Permissão de quem pode tudo: o computador do servidor ou um aparelho que entrou com o PIN de administrador.
 var _acessoAdmin = function(req) { return _ehComputadorServidor(req) || _admCookieOk(req); };
 var _cookiePin = function(nome, valor) { return nome + "=" + valor + "; Path=/; " + (valor ? "Max-Age=31536000" : "Max-Age=0") + "; HttpOnly; SameSite=Lax"; };
+// v2.47.0: o endereço de volta (/entrar e /config) nunca é uma rota da API. Com um link como "/entrar?volta=/api/encerrar", outro
+// site faria quem digitasse o PIN executar o comando, e como se ele viesse desta tela.
+var _voltaParaApi = function(v) {
+    try { return /^\/+api(\/|$)/i.test(new URL(v, "http://localhost").pathname); } catch (_) { return true; }
+};
 var _pinVoltaSegura = function(v) {
     v = String(v || "/");
-    return (/^\/(?![\/\\])/.test(v) && !/[\u0000-\u001f\u007f]/.test(v) && v.indexOf("/entrar") !== 0) ? v : "/";
+    return (/^\/(?![\/\\])/.test(v) && !/[\u0000-\u001f\u007f]/.test(v) && v.indexOf("/entrar") !== 0 && !_voltaParaApi(v)) ? v : "/";
 };
 // Começo das páginas de cartão único (PIN e avisos de acesso).
 var _cartaoTopo = function(titulo) {
@@ -6940,7 +6966,7 @@ var server=http.createServer(function(req,res){
         var _voltarCfg = (function(){
             var v = String(parsed.searchParams.get("voltar") || "");
             if (!v || v.length > 600 || v.charAt(0) !== "/" || v.charAt(1) === "/" || /[\\\s<>"'`]/.test(v)) return "/";
-            if (/^\/config(?:[?#/]|$)/i.test(v)) return "/";
+            if (/^\/config(?:[?#/]|$)/i.test(v) || _voltaParaApi(v)) return "/";
             return v;
         })();
         var cfgHtml=(function(){
@@ -7237,8 +7263,8 @@ var server=http.createServer(function(req,res){
 
     // /api/events — SSE stream
     if(rota==="/api/events"){
-        // v2.40.1: teto de telas conectadas ao mesmo tempo (cada uma mantém uma conexão aberta); o navegador
-        // tenta de novo sozinho após o intervalo informado.
+        // v2.40.1: teto de telas conectadas ao mesmo tempo (cada uma mantém uma conexão aberta), no total e, desde a v2.47.0, por
+        // endereço. A tela recusada tenta novamente em segundos e, enquanto isso, continua atualizando por consulta.
         var _ipSse = _ipDaRequisicao(req);
         if (sseClients.length >= _SSE_MAX_CLIENTES || sseClients.filter(function(c) { return c.ip === _ipSse; }).length >= _SSE_MAX_POR_IP) {
             res.writeHead(503, {"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store","Retry-After":"10"});

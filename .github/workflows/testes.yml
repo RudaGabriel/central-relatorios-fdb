@@ -6,6 +6,10 @@ on:
   push:
   pull_request:
 
+# Só leitura do código: nenhum passo grava no repositório.
+permissions:
+  contents: read
+
 jobs:
   testes:
     runs-on: ubuntu-latest

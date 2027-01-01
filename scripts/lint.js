@@ -13,9 +13,10 @@
 //  3. CRLF: todo .bat e todo .vbs termina cada linha com CRLF (nenhum LF sozinho);
 //  4. emoji: nenhum arquivo de texto (.js, .md, .html, .css, .json, .ps1, .bat, .vbs)
 //     contém emoji (faixas U+1F300 a U+1FAFF, U+2600 a U+27BF, U+2B50, U+2705 e U+274C);
-//  5. arquivos criados automaticamente pelo sistema (config.json, relatorio.log, caches,
-//     preferências, ícones, fotos e a chave do PIN) fora do repositório: eles guardam dados
-//     da loja, como o caminho do banco e a senha do Firebird, e nunca são versionados.
+//  5. arquivos criados automaticamente pelo sistema (config.json e as cópias dele, relatorio.log,
+//     caches, preferências, ícones, fotos, a chave do PIN e as sessões de administrador) fora do
+//     repositório: eles guardam dados da loja, como o caminho do banco e a senha do Firebird, e
+//     nunca são versionados.
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
@@ -140,9 +141,9 @@ function verificarEmoji(arquivos) {
 }
 
 // Arquivos e pastas que o próprio sistema cria na pasta de instalação (todos no .gitignore).
-const CRIADOS_PELO_SISTEMA = ["config.json", "relatorio.log", "hora-fixada-cache.json", "preferencias-aparelhos.json",
-    "favicon.png", "logo-painel.png", "pin-segredo.key", "fotos-vendedores/", "autoteste-estado.json", "grupos-descoberta.json",
-    "atualizacao-estado.json", "atualizacao/"];
+const CRIADOS_PELO_SISTEMA = ["config.json", "config.json.bak", "config.json.corrompido", "relatorio.log", "hora-fixada-cache.json", "preferencias-aparelhos.json",
+    "favicon.png", "logo-painel.png", "pin-segredo.key", "pin-sessoes.json", "fotos-vendedores/", "autoteste-estado.json",
+    "grupos-descoberta.json", "atualizacao-estado.json", "atualizacao/"];
 
 function verificarCriadosPeloSistema(arquivos) {
     for (const alvo of CRIADOS_PELO_SISTEMA) {

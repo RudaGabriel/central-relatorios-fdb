@@ -136,6 +136,15 @@ test("config.json que não pode ser lido: usa a cópia sem tocar no arquivo; sem
         assert.strictEqual((await pedir(srv, "/api/db-status", { cab: FORA })).st, 503);
         assert.strictEqual((await pedir(srv, "/api/db-status")).st, 200);
     } finally { srv.parar(); }
+    // Sem o arquivo, mas com uma cópia que não serve: havia uma configuração, e pode haver um PIN. Não é uma instalação nova.
+    srv = await ligarCom({ "config.json": null, "config.json.bak": "{\"appName\": \"LO" });
+    try {
+        assert.strictEqual((await pedir(srv, "/api/db-status", { cab: FORA })).st, 503, "a rede não entra sem o PIN ser conferido");
+        assert.strictEqual((await pedir(srv, "/api/db-status")).st, 200);
+        assert.strictEqual((await json(srv, "/api/config", { toastDuration: 7000 })).st, 500);
+        assert.ok(!existe(srv.dir, "config.json"), "não se cria um arquivo novo, sem o PIN");
+        assert.strictEqual(ler(srv.dir, "config.json.bak"), "{\"appName\": \"LO", "a cópia fica como estava");
+    } finally { srv.parar(); }
 });
 
 test("config.json corrigido com o servidor ligado: o acesso pela rede volta com o PIN; apagar o arquivo não libera nada", async () => {
@@ -146,6 +155,12 @@ test("config.json corrigido com o servidor ligado: o acesso pela rede volta com 
         fs.rmSync(path.join(srv.dir, "config.json"));
         await esperar(700);
         assert.strictEqual(await estado(), 503, "arquivo apagado com o servidor ligado não abre a rede");
+        // Um editor pode apagar o arquivo por um instante ao salvar: gravar nessa hora recomeçaria do zero e liberaria a rede sem o PIN.
+        for (const [rota, corpo] of [["/api/config", { toastDuration: 7000 }], ["/api/pin", { escopo: "todos" }], ["/api/atualizacao/config", { ativa: false }]])
+            assert.strictEqual((await json(srv, rota, corpo)).st, 500, rota + ": nada é gravado no lugar do arquivo que sumiu");
+        await esperar(400);
+        assert.ok(!existe(srv.dir, "config.json"), "não se cria um arquivo novo, sem o PIN");
+        assert.strictEqual(await estado(), 503, "a rede continua suspensa");
         fs.writeFileSync(path.join(srv.dir, "config.json"), TEXTO_BOM);
         for (let i = 0; i < 30 && await estado() === 503; i++) await esperar(100);
         assert.strictEqual(await estado(), 401, "corrigido: volta a atender, pedindo o PIN");
@@ -189,6 +204,10 @@ test("config.json com número iniciado por zero ou salvo em UTF-16 (Windows) con
     try {
         assert.strictEqual(JSON.parse((await pedir(srv, "/api/config")).txt).appName, "LOJA SÃO");
         assert.strictEqual((await pedir(srv, "/api/db-status", { cab: FORA })).st, 401);
+        // O gerador só entende UTF-8: o arquivo é convertido na primeira gravação (ao ligar, quando há placa de rede).
+        if (/maquinaIP detectado e salvo/.test(await lerLog(srv.dir))) assert.strictEqual(JSON.parse(ler(srv.dir, "config.json")).appName, "LOJA SÃO", "convertido ao ligar");
+        assert.strictEqual((await json(srv, "/api/config", { toastDuration: 7000 })).st, 200);
+        for (const nome of ["config.json", "config.json.bak"]) assert.deepStrictEqual(semIp(JSON.parse(ler(srv.dir, nome))), Object.assign({}, CONFIG_BOM, { appName: "LOJA SÃO", toastDuration: 7000 }), nome);
     } finally { srv.parar(); }
 });
 
@@ -271,6 +290,57 @@ test("PIN: quem acerta não gasta tentativas, mesmo com muitos aparelhos entrand
         assert.deepStrictEqual(await entrarJuntos(srv, Array.from({ length: 70 }, () => "4321")), { 303: 70 });
         assert.deepStrictEqual(await entrarJuntos(srv, Array.from({ length: 20 }, () => "987654"), { admin: true }), { 303: 20 });
         assert.deepStrictEqual(await entrarJuntos(srv, ["0000", "0000", "4321", "4321"]), { 303: 2, 401: 2 }, "erros abaixo do limite não travam os acertos");
+    } finally { srv.parar(); }
+});
+
+test("PIN e configurações: o endereço de volta nunca é uma rota da API, escrita de qualquer forma", async () => {
+    const srv = await iniciarServidor(montarPasta({ pinAcesso: "4321" }));
+    try {
+        const entrar = async volta => (await pedir(srv, "/entrar", { metodo: "POST", corpo: "pin=4321&volta=" + encodeURIComponent(volta), cab: Object.assign({}, FORA, FORMULARIO) })).h.location;
+        const voltar = async v => /data-voltar="([^"]*)"/.exec((await pedir(srv, "/config?voltar=" + encodeURIComponent(v))).txt)[1].replace(/&amp;/g, "&");
+        for (const v of ["/api/encerrar", "/API/encerrar", "/api", "/x/../api/restart", "/%2e%2e/api/encerrar", "/./api/navigate/hoje?x=1", "//api/encerrar", "/\\api/encerrar", "/x/..//api/encerrar", "http://site-externo.exemplo/", "//site-externo.exemplo/", "/\tapi/encerrar"]) {
+            assert.strictEqual(await entrar(v), "/", "PIN: " + v);
+            assert.strictEqual(await voltar(v), "/", "configurações: " + v);
+        }
+        for (const v of ["/", "/periodo?i=2026-01-01&f=2026-01-31", "/apigee", "/painel/exemplo/?x=/api/encerrar"]) {
+            assert.strictEqual(await entrar(v), v, "PIN: " + v);
+            assert.strictEqual(await voltar(v), v, "configurações: " + v);
+        }
+        // O link pronto de outro site também não leva o comando para dentro do formulário.
+        const pagina = await pedir(srv, "/entrar?volta=" + encodeURIComponent("/api/encerrar"), { cab: FORA });
+        assert.match(pagina.txt, /name="volta" value="\/"/);
+    } finally { srv.parar(); }
+});
+
+test("PIN: a chave dos aparelhos que não pôde ser lida nunca é trocada no disco", async () => {
+    const fonte = ler(RAIZ_PROJETO, "servidor-relatorio.js");
+    const ini = fonte.indexOf("var _pinLerSegredo ="), fim = fonte.indexOf("// Onde o PIN é pedido (v2.45.0)");
+    assert.ok(ini > 0 && fim > ini, "trecho de _pinLerSegredo não encontrado");
+    const chave = "ab".repeat(32), falha = codigo => { const e = new Error(codigo); e.code = codigo; throw e; };
+    const executar = leitura => {
+        const gravadas = [], avisos = []; let n = 0;
+        const fsFalso = { readFileSync: () => leitura(++n), existsSync: () => true };
+        const lerSegredo = new Function("fs", "path", "require", "_dormirMs", "_gravarArquivoAtomico", "logTs", "__dirname", "__filename", fonte.slice(ini, fim) + "; return _pinLerSegredo;")(
+            fsFalso, path, require, () => {}, (arq, txt) => { gravadas.push(txt.trim()); return true; }, m => avisos.push(m), "/pasta", "/pasta/servidor.js");
+        return { lida: lerSegredo(), gravadas, avisos };
+    };
+    let r = executar(n => n < 4 ? falha("EBUSY") : chave + "\n");
+    assert.deepStrictEqual([r.lida, r.gravadas, r.avisos], [chave, [], []], "falha passageira: a mesma chave, sem gravar");
+    r = executar(() => falha("EBUSY"));
+    assert.match(r.lida, /^[a-f0-9]{64}$/, "o servidor continua protegido com uma chave provisória");
+    assert.deepStrictEqual(r.gravadas, [], "o arquivo que existe não é substituído");
+    assert.match(r.avisos.join(), /não foi possível ler o arquivo pin-segredo\.key \(EBUSY\)/);
+    for (const leitura of [() => falha("ENOENT"), () => "conteúdo inválido"]) {
+        r = executar(leitura);
+        assert.deepStrictEqual(r.gravadas, [r.lida], "ausente ou inválida: a chave nova é gravada");
+    }
+    // O servidor de verdade: liga, pede o PIN e aceita quem acerta.
+    const srv = await ligarCom({ "config.json": TEXTO_BOM, "pin-segredo.key": "pasta" });
+    try {
+        assert.strictEqual((await pedir(srv, "/api/db-status", { cab: FORA })).st, 401);
+        const entrou = await pedir(srv, "/entrar", { metodo: "POST", corpo: "pin=4321", cab: Object.assign({}, FORA, FORMULARIO) });
+        assert.strictEqual((await pedir(srv, "/api/db-status", { cab: Object.assign({ Cookie: cookieDe(entrou) }, FORA) })).st, 200);
+        assert.match(await lerLog(srv.dir), /não foi possível ler o arquivo pin-segredo\.key/);
     } finally { srv.parar(); }
 });
 
@@ -406,6 +476,17 @@ test("registro de erros da tela: um aparelho com defeito não gasta o limite dos
     } finally { srv.parar(); }
 });
 
+test("aparelhos: a marca que as telas enviam (X-Cliente: Tela) não vira nome do aparelho; a do api.ps1 continua valendo", async () => {
+    const srv = await iniciarServidor(montarPasta(), { RELATORIO_DISP_LOCAL: "1" });
+    try {
+        await pedir(srv, "/api/db-status", { de: "127.0.0.41", cab: { "X-Cliente": "Tela", "User-Agent": NAVEGADOR } });
+        await pedir(srv, "/api/db-status", { de: "127.0.0.42", cab: { "X-Cliente": "CAIXA-1/fulano" } });
+        const lista = JSON.parse((await pedir(srv, "/api/dispositivos")).txt).dispositivos, de = ip => lista.find(d => d.ip === ip);
+        assert.ok(de("127.0.0.41").nome !== "Tela" && de("127.0.0.41").nomeFonte !== "api.ps1", JSON.stringify(de("127.0.0.41")));
+        assert.deepStrictEqual([de("127.0.0.42").nome, de("127.0.0.42").nomeFonte], ["CAIXA-1/fulano", "api.ps1"]);
+    } finally { srv.parar(); }
+});
+
 test("/api/info: pasta, banco, nome do computador e processo só para quem pode gerir o servidor", async () => {
     const reservados = ["computador", "pid", "pasta", "banco"];
     const comuns = ["ok", "servidor", "gerador", "node", "sistema", "ligadoHa", "memoriaMB", "porta", "ip", "abasConectadas"];
@@ -517,4 +598,176 @@ test("administrador: quem entrou antes da atualização continua conectado e rec
         assert.strictEqual((await rota(antigo)).st, 401);
         assert.match(await lerLog(dir), /pin-sessoes\.json não pôde ser usado/);
     } finally { srv.parar(); }
+});
+
+// ── Instalador, arquivos do Windows e listas ────────────────────────────────
+
+// Executa o auxiliar do instalador de verdade, numa pasta só dele.
+const auxiliar = (dir, acao, nome) => new Promise((ok, falha) => {
+    const p = spawn(process.execPath, [path.join(dir, "_config-instalador.js"), acao], { env: Object.assign({}, process.env, { REL_NOVO_NOME: nome || "" }) });
+    const r = { st: null, saida: "", erro: "" };
+    p.stdout.setEncoding("utf8").on("data", t => { r.saida += t; });
+    p.stderr.setEncoding("utf8").on("data", t => { r.erro += t; });
+    p.on("error", falha);
+    p.on("close", st => { r.st = st; ok(r); });
+});
+function pastaDoInstalador(arquivos) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "relatorio-instala-"));
+    fs.copyFileSync(path.join(RAIZ_PROJETO, "_config-instalador.js"), path.join(dir, "_config-instalador.js"));
+    for (const [nome, conteudo] of Object.entries(arquivos || {})) { if (conteudo === "pasta") fs.mkdirSync(path.join(dir, nome)); else fs.writeFileSync(path.join(dir, nome), conteudo); }
+    return dir;
+}
+
+test("instalador: config.json vazio, com erro ou em uso nunca é regravado só com nome e porta", async () => {
+    const casos = { "vazio": "", "só espaços": " \r\n ", "zerado pela queda de energia": "\0".repeat(200), "cortado": TEXTO_CORTADO, "null": "null", "lista": "[1]", "em uso": "pasta" };
+    await Promise.all(Object.entries(casos).map(async ([caso, conteudo]) => {
+        const intacto = dir => conteudo === "pasta" ? fs.statSync(path.join(dir, "config.json")).isDirectory() : ler(dir, "config.json") === conteudo;
+        // Sem cópia: o instalador para (código 3) e nada é criado nem alterado.
+        let dir = pastaDoInstalador({ "config.json": conteudo });
+        for (const acao of ["nome", "gravar-nome"]) {
+            const r = await auxiliar(dir, acao, "LOJA NOVA");
+            assert.strictEqual(r.st, 3, caso + ": " + acao);
+            assert.match(r.erro, /config\.json/);
+            assert.ok(!/4321|senha-/.test(r.erro + r.saida), caso + ": o conteúdo do arquivo não aparece na tela");
+        }
+        assert.ok(intacto(dir), caso + ": o arquivo fica exatamente como estava");
+        assert.strictEqual((await auxiliar(dir, "porta")).saida, "7734", caso + ": sem nada legível, vale a porta padrão");
+        assert.deepStrictEqual(fs.readdirSync(dir).sort(), ["_config-instalador.js", "config.json"], caso + ": nada é criado");
+        // Com cópia: o nome e a porta vêm dela, e a instalação segue sem gravar nada.
+        dir = pastaDoInstalador({ "config.json": conteudo, "config.json.bak": JSON.stringify(Object.assign({}, CONFIG_BOM, { porta: 8081 })) });
+        const r = await auxiliar(dir, "nome");
+        assert.deepStrictEqual([r.st, r.saida], [0, "LOJA TESTE"], caso);
+        assert.strictEqual((await auxiliar(dir, "porta")).saida, "8081", caso);
+        assert.ok(intacto(dir), caso + ": ler não altera o arquivo");
+        // Cópia sem nome: o nome informado entra nela, com o PIN e as demais configurações.
+        const semNome = Object.assign({}, CONFIG_BOM, { porta: 8081 }); delete semNome.appName;
+        fs.writeFileSync(path.join(dir, "config.json.bak"), JSON.stringify(semNome));
+        const vazio = await auxiliar(dir, "nome");
+        assert.deepStrictEqual([vazio.st, vazio.saida], [0, ""], caso + ": o instalador pede o nome");
+        const gravou = await auxiliar(dir, "gravar-nome", "LOJA NOVA");
+        if (conteudo === "pasta") { assert.strictEqual(gravou.st, 3, "em uso: pode estar íntegro, não se grava por cima"); assert.ok(intacto(dir)); return; }
+        assert.strictEqual(gravou.st, 0, caso + ": " + gravou.erro);
+        assert.deepStrictEqual(JSON.parse(ler(dir, "config.json")), Object.assign({}, semNome, { appName: "LOJA NOVA" }), caso + ": nada se perde");
+        if (conteudo) assert.strictEqual(ler(dir, "config.json.corrompido"), conteudo, caso + ": o arquivo com erro é guardado");
+    }));
+});
+
+test("instalador: config.json apagado com uma cópia que não serve não é uma instalação nova", async () => {
+    const dir = pastaDoInstalador({ "config.json.bak": TEXTO_CORTADO });
+    for (const acao of ["nome", "gravar-nome"]) {
+        const r = await auxiliar(dir, acao, "LOJA NOVA");
+        assert.strictEqual(r.st, 3, acao);
+        assert.match(r.erro, /cópia config\.json\.bak: arquivo vazio ou com erro/);
+    }
+    assert.deepStrictEqual(fs.readdirSync(dir).sort(), ["_config-instalador.js", "config.json.bak"], "nada é criado");
+    assert.strictEqual(ler(dir, "config.json.bak"), TEXTO_CORTADO, "nem alterado");
+});
+
+test("instalador: instalação nova e nomes com acento, apóstrofo e símbolos; o nome acrescentado preserva as configurações", async () => {
+    for (const nome of ["LOJA SÃO JOÃO", "BAR D'OESTE", "A & B (MATRIZ) 100% \"X\" ^!"]) {
+        const dir = pastaDoInstalador();
+        assert.deepStrictEqual([(await auxiliar(dir, "nome")).st, (await auxiliar(dir, "porta")).saida], [2, "7734"], "instalação nova: o nome é pedido");
+        assert.strictEqual((await auxiliar(dir, "gravar-nome", nome)).st, 0);
+        assert.deepStrictEqual(JSON.parse(ler(dir, "config.json")), { appName: nome, porta: 7734 });
+        const r = await auxiliar(dir, "nome");
+        assert.deepStrictEqual([r.st, r.saida, r.erro], [0, nome, ""]);
+        assert.deepStrictEqual(fs.readdirSync(dir).sort(), ["_config-instalador.js", "config.json"], "nenhum temporário fica para trás");
+    }
+    const semNome = Object.assign({}, CONFIG_BOM, { porta: 8080, appName: "  " });
+    const dir = pastaDoInstalador({ "config.json": JSON.stringify(semNome) });
+    const r = await auxiliar(dir, "nome");
+    assert.deepStrictEqual([r.st, r.saida], [0, ""], "o nome é pedido");
+    assert.strictEqual((await auxiliar(dir, "gravar-nome", "")).st, 1, "nome vazio não é gravado");
+    assert.strictEqual((await auxiliar(dir, "gravar-nome", "LOJA NOVA")).st, 0);
+    assert.deepStrictEqual(JSON.parse(ler(dir, "config.json")), Object.assign({}, semNome, { appName: "LOJA NOVA" }));
+    assert.strictEqual((await auxiliar(dir, "outra-coisa")).st, 1);
+    for (const [porta, vale] of [[0, "7734"], [70000, "7734"], ["8090", "8090"], ["abc", "7734"]]) {
+        fs.writeFileSync(path.join(dir, "config.json"), JSON.stringify({ porta }));
+        assert.strictEqual((await auxiliar(dir, "porta")).saida, vale, "porta " + porta);
+    }
+});
+
+test("instalador: entende o config.json exatamente como o servidor", () => {
+    const fonte = ler(RAIZ_PROJETO, "servidor-relatorio.js");
+    const ini = fonte.indexOf("var _interpretarJson ="), fim = fonte.indexOf("// Lê o config.json, a cópia dele ou a lista de sessões.");
+    assert.ok(ini > 0 && fim > ini, "trecho de _interpretarJson não encontrado");
+    const doServidor = new Function(fonte.slice(ini, fim) + "; return _interpretarJson;")();
+    const { interpretar } = require("../_config-instalador.js");
+    const utf16 = t => Buffer.concat([Buffer.from([0xFF, 0xFE]), Buffer.from(t, "utf16le")]);
+    const entradas = [TEXTO_BOM, "\uFEFF" + TEXTO_BOM, "{\"porta\": 07734, \"appName\": \"LOJA 1: 08:05\"}", "{}", "", " ", "\0\0", "null", "[1]", "3", "\"x\"", TEXTO_CORTADO, "{'a':1}"].map(t => Buffer.from(t)).concat([utf16(TEXTO_BOM), utf16("")]);
+    for (const buf of entradas) {
+        const tentar = f => { try { return f(); } catch (_) { return "recusado"; } };
+        const ehUtf16 = buf[0] === 0xFF && buf[1] === 0xFE;
+        assert.deepStrictEqual(tentar(() => interpretar(buf)), tentar(() => doServidor(buf.toString(ehUtf16 ? "utf16le" : "utf8")).obj), JSON.stringify(buf.toString().slice(0, 60)));
+    }
+});
+
+// Confere um .bat como o cmd o lê: dentro de um bloco "( )", um ")" sem "^" num echo fecha o bloco antes da hora, e um rótulo
+// (ou um comentário "::") o quebra; todo goto precisa de um rótulo, e de um só.
+function defeitosDoBat(texto) {
+    const defeitos = [], rotulos = {}, destinos = new Set();
+    let nivel = 0;
+    texto.split(/\r?\n/).forEach((linha, i) => {
+        const limpa = linha.replace(/"[^"]*"/g, '""').replace(/\^[()]/g, "").trim(), onde = " na linha " + (i + 1) + ": " + linha.trim().slice(0, 80);
+        if (limpa.startsWith(":")) {
+            if (nivel) defeitos.push("rótulo ou comentário :: dentro de bloco" + onde);
+            const r = /^:([a-z_]+)/i.exec(limpa);
+            if (r) rotulos[r[1]] = (rotulos[r[1]] || 0) + 1;
+            return;
+        }
+        if (/^rem\b/i.test(limpa)) return;
+        for (const g of limpa.matchAll(/\b(?:goto|call) :([a-z_]+)/gi)) destinos.add(g[1]);
+        if (/^(?:>>""\s*)?echo\b/i.test(limpa)) { if (nivel && limpa.includes(")")) defeitos.push("parêntese sem ^" + onde); return; }
+        for (const c of limpa) { if (c === "(") nivel++; else if (c === ")" && --nivel < 0) { defeitos.push("parêntese a mais" + onde); nivel = 0; } }
+    });
+    if (nivel) defeitos.push("bloco sem fechamento");
+    for (const r of new Set([...destinos, ...Object.keys(rotulos)])) if (rotulos[r] !== 1) defeitos.push("rótulo :" + r + " aparece " + (rotulos[r] || 0) + " vez(es)");
+    return defeitos;
+}
+
+test("windows: instalador com firewall só em redes privadas e de domínio, PIN recomendado e blocos que o cmd entende", () => {
+    for (const f of fs.readdirSync(RAIZ_PROJETO).filter(n => n.endsWith(".bat"))) assert.deepStrictEqual(defeitosDoBat(ler(RAIZ_PROJETO, f)), [], f);
+    assert.strictEqual(defeitosDoBat("if 1==1 (\r\n  echo f(x)\r\n  :: nota\r\n)\r\ngoto :sumiu\r\n").length, 3, "o próprio conferidor acusa os três defeitos");
+    const bat = ler(RAIZ_PROJETO, "instalar-na-inicializacao.bat");
+    const regras = bat.match(/firewall add rule[^\r\n]*/g) || [];
+    assert.ok(regras.length >= 2, "a regra e o comando sugerido na mensagem de erro");
+    for (const r of regras) assert.match(r, /profile=private,domain/);
+    assert.doesNotMatch(bat, /profile=any/);
+    const apaga = bat.indexOf("firewall delete rule name=\"!FW_NOME!\""), cria = bat.indexOf("firewall add rule name=\"!FW_NOME!\"");
+    assert.ok(apaga > 0 && apaga < cria, "a regra antiga, aberta em qualquer rede, sai antes de a nova entrar");
+    assert.match(bat, /rede marcada como PUBLICA/, "avisa o efeito em rede marcada como pública");
+    assert.match(bat, /Recomendado: defina um PIN de acesso/);
+    // O config.json só é lido e gravado pelo auxiliar; sem poder usá-lo, a instalação para antes de pedir o nome.
+    assert.doesNotMatch(bat, /ConvertTo-Json|ConvertFrom-Json|WriteAllText|Set-Content/);
+    const ordem = ["nome > \"!_TMP!\"", "set \"CFG_ESTADO=!errorlevel!\"", "if \"!CFG_ESTADO!\"==\"0\" goto :config_lido", "if \"!CFG_ESTADO!\"==\"2\" goto :pedir_nome", "ERRO: o config.json nao pode ser usado", "exit /b 1\r\n\r\n:config_lido", ":pedir_nome\r\n", "gravar-nome"];
+    let pos = 0;
+    for (const trecho of ordem) { const p = bat.indexOf(trecho, pos); assert.ok(p > 0, "fora de ordem ou ausente: " + trecho); pos = p; }
+});
+
+test("windows: bandeja, removedor e api.ps1 identificam-se em todo comando e usam a cópia do config.json", () => {
+    const comando = /\/api\/(?:encerrar|restart|abrir-picker-fdb|navigate\/)/;
+    for (const f of fs.readdirSync(RAIZ_PROJETO).filter(n => /\.(ps1|bat|vbs)$/.test(n))) {
+        ler(RAIZ_PROJETO, f).split(/\r?\n/).forEach((linha, i) => {
+            if (/^\s*(#|::|rem\b|')/i.test(linha) || !comando.test(linha)) return;
+            assert.match(linha, /-Headers (?:\$CABECALHO|@\{ 'X-Cliente')|Invoke-Api |Invoke-ApiCall /, f + ":" + (i + 1) + ": comando sem X-Cliente");
+        });
+    }
+    const tray = ler(RAIZ_PROJETO, "iniciar-tray.ps1"), remover = ler(RAIZ_PROJETO, "_remover-inicializacao.ps1"), api = ler(RAIZ_PROJETO, "api.ps1");
+    assert.match(tray, /\$CABECALHO\s*=\s*@\{ 'X-Cliente' = 'Bandeja' \}/);
+    assert.match(tray, /Headers = \$CABECALHO/, "Invoke-Api também");
+    assert.match(api, /Headers = @\{[^}]*"X-Cliente"/, "Invoke-ApiCall também");
+    for (const [nome, texto] of [["bandeja", tray], ["removedor", remover]]) assert.match(texto, /config\.json\.bak|\$cfgPath\.bak/, nome + ": usa a cópia");
+    assert.strictEqual((tray.match(/ReadAllText\(\$cfgPath/g) || []).length, 0, "a bandeja lê o config.json só por Read-Config");
+});
+
+test("os arquivos novos criados pelo sistema estão no .gitignore, no lint e na lista que a atualização nunca toca; o GitHub Actions só lê", () => {
+    const atu = require("../atualizador.js");
+    const ignorados = ler(RAIZ_PROJETO, ".gitignore").split(/\r?\n/), lint = ler(RAIZ_PROJETO, "scripts/lint.js");
+    for (const f of ["config.json.bak", "config.json.corrompido", "pin-sessoes.json"]) {
+        assert.ok(ignorados.includes(f), f + " no .gitignore");
+        assert.ok(lint.includes("\"" + f + "\""), f + " no lint");
+        assert.ok(!atu.ehDoSistema(f), f + " nunca é trocado pela atualização");
+    }
+    assert.ok(atu.ehDoSistema("_config-instalador.js"), "o auxiliar do instalador chega pela atualização automática");
+    assert.match(ler(RAIZ_PROJETO, ".github/workflows/testes.yml"), /^permissions:\r?\n  contents: read\r?$/m);
 });

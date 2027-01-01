@@ -142,12 +142,14 @@ timeout /t 5 >nul
 :ja_elevado
 
 :: =========================================================
-:: instalar-na-inicializacao.bat                       v1.16.2
+:: instalar-na-inicializacao.bat                       v1.17.0
 ::  Autor: Ruda Gabriel
 :: Configura o servidor para iniciar automaticamente no logon.
 ::
 :: (Historico completo das versoes: CHANGELOG.md no repositorio.)
-:: CHANGELOG 1.16.2 - 2026-12-10 - Comentario em linguagem formal ("novamente" no lugar de "de novo").
+:: CHANGELOG 1.17.0 - 2027-01-01 - Nunca regrava um config.json vazio ou com erro so' com nome e porta
+::   (vale a copia config.json.bak); firewall liberado so' em redes privadas e de dominio;
+::   recomenda o PIN de acesso.
 ::
 :: =========================================================
 
@@ -257,14 +259,28 @@ echo.
 
 :: ---------------------------------------------------------------------------
 :: 3. Le appName do config.json
+::    v1.17.0: a leitura e a gravacao ficam no auxiliar _config-instalador.js (o
+::    Node.js ja foi conferido acima), com as mesmas regras do servidor. O
+::    config.json guarda tambem o PIN, o banco e a senha do Firebird: antes, com
+::    o arquivo vazio ou com erro, o nome era pedido novamente e o arquivo era
+::    regravado so' com nome e porta. Agora vale a copia config.json.bak e, sem
+::    ela, nada e' alterado.
+::    CFG_ESTADO: 0 = lido; 2 = instalacao nova; outro = nao pode ser usado.
 :: ---------------------------------------------------------------------------
-set "CFG=%~dp0config.json"
+set "CFG_AUX=%~dp0_config-instalador.js"
 set "_TMP=%TEMP%\_relcfg_%RANDOM%.txt"
 set "APP_NAME="
 
-powershell -NoProfile -Command ^
-    "try{(Get-Content '%CFG%' -Raw -Encoding UTF8 | ConvertFrom-Json).appName}catch{''}" ^
-    > "!_TMP!" 2>nul
+if not exist "!CFG_AUX!" (
+    echo.
+    echo ERRO: falta o arquivo _config-instalador.js na pasta do sistema.
+    echo Copie a pasta do sistema inteira e execute este instalador novamente.
+    echo.
+    pause
+    exit /b 1
+)
+node "!CFG_AUX!" nome > "!_TMP!"
+set "CFG_ESTADO=!errorlevel!"
 if exist "!_TMP!" ( set /p APP_NAME= < "!_TMP!" & del "!_TMP!" >nul 2>&1 )
 rem Nome sem espacos: usado so' para testar se o nome esta vazio e para
 rem limpar tarefa/atalho/regra de firewall criados por versoes anteriores.
@@ -273,8 +289,28 @@ rem devolve o texto literal da expressao em vez de vazio.
 set "APP_NAME_LEGADO="
 if defined APP_NAME set "APP_NAME_LEGADO=!APP_NAME: =!"
 
-if not defined APP_NAME_LEGADO goto :pedir_nome
-goto :nome_ok
+if "!CFG_ESTADO!"=="0" goto :config_lido
+if "!CFG_ESTADO!"=="2" goto :pedir_nome
+
+echo.
+echo ERRO: o config.json nao pode ser usado, e nao ha uma copia valida
+echo ^(config.json.bak^). Nada foi alterado, para nao perder o PIN, o banco e
+echo as demais configuracoes. O que fazer:
+echo.
+echo   1. Execute este instalador novamente: outro programa podia estar usando
+echo      o arquivo naquele instante.
+echo   2. Se o erro continuar, corrija o config.json no Bloco de Notas.
+echo   3. Para comecar do zero, renomeie o config.json e o config.json.bak, se
+echo      existirem, e execute este instalador novamente.
+echo.
+set "_LT=%TIME: =0%"
+set "_LT=!_LT:~0,8!"
+>>"%LOGF%" echo [!_LD!] [!_LT!] [INSTALL] ERRO: config.json nao pode ser usado e nao ha copia valida - instalacao interrompida, nada foi alterado.
+pause
+exit /b 1
+
+:config_lido
+if defined APP_NAME_LEGADO goto :nome_ok
 
 :pedir_nome
 echo Voce ainda nao configurou o nome do sistema.
@@ -284,38 +320,17 @@ set "NOVO_NOME="
 set /p NOVO_NOME=Nome do sistema: 
 if "!NOVO_NOME!"=="" set "NOVO_NOME=Relatorios"
 
-:: NOVO_NOME e CFG vao ao PowerShell por VARIAVEL DE AMBIENTE (v1.13.1), e nao
-:: embutidos no texto do .ps1 temporario. Assim: (1) apostrofo no nome ("Bob's
-:: Pet Shop") ou no caminho (C:\Users\O'Brien) nao quebra a string PowerShell -
-:: nao ha string a escapar; (2) acento nao vira lixo: o .ps1 e' gravado em
-:: UTF-8 (chcp 65001) e o PowerShell 5.1 o le como ANSI, mas o ambiente e'
-:: Unicode. Antes, o valor ia escapado ('' ) dentro do texto do script.
+:: O nome vai ao auxiliar por VARIAVEL DE AMBIENTE (v1.13.1): apostrofo e
+:: acento chegam inteiros, sem nada a escapar.
 set "REL_NOVO_NOME=!NOVO_NOME!"
-set "REL_CFG=!CFG!"
-
-:: Salva appName no config.json via PowerShell (lida com BOM e JSON corrompido)
-set "_TMPPS=%TEMP%\_relcfgwrite_%RANDOM%.ps1"
-(
-    echo $n = $env:REL_NOVO_NOME
-    echo $p = $env:REL_CFG
-    echo $o = @{}
-    echo try{
-    echo   $raw = [System.IO.File]::ReadAllText($p,[System.Text.Encoding]::UTF8).TrimStart([char]0xFEFF)
-    echo   $o = $raw ^| ConvertFrom-Json ^| ForEach-Object{$h=@{};$_.PSObject.Properties^|ForEach-Object{$h[$_.Name]=$_.Value};$h}
-    echo }catch{}
-    echo $o['appName'] = $n
-    echo if(-not $o.ContainsKey('porta')){$o['porta']=7734}
-    echo [System.IO.File]::WriteAllText($p,($o^|ConvertTo-Json -Depth 10 -Compress),(New-Object System.Text.UTF8Encoding($false)))
-) > "!_TMPPS!"
-powershell -NoProfile -ExecutionPolicy Bypass -File "!_TMPPS!" 2>nul
-if %errorlevel% neq 0 (
+node "!CFG_AUX!" gravar-nome
+if errorlevel 1 (
     echo.
     echo AVISO: nao foi possivel salvar o nome no config.json automaticamente.
     echo O sistema vai continuar com o nome "!NOVO_NOME!" apenas nesta sessao -
-    echo edite config.json manualmente (campo "appName"^) se quiser persistir.
+    echo informe-o depois em Configuracoes, no computador do servidor.
     echo.
 )
-del "!_TMPPS!" >nul 2>&1
 set "APP_NAME=!NOVO_NOME!"
 echo.
 
@@ -492,32 +507,54 @@ if exist "!SHORTCUT!" (
 :: ---------------------------------------------------------------------------
 :: 6. Libera a porta do servidor no Firewall do Windows
 ::    Sem isso, outros computadores da rede local nao conseguem abrir o
-::    relatorio nem falar com a API (api.ps1) apos qualquer atualizacao do
-::    Windows que reative o firewall ou reclassifique a rede como "Publica"
-::    (perfil mais restritivo por padrao) - regra recriada em TODOS os
-::    perfis de rede (privada, dominio, publica) de proposito, para nunca
-::    depender de qual perfil o Windows decidiu usar desta vez.
+::    relatorio nem falar com a API (api.ps1).
+::    v1.17.0: so' em redes privadas e de dominio. Antes a regra valia em
+::    todos os perfis: um notebook ligado a uma rede publica (hotel,
+::    aeroporto, cafe) deixava o relatorio aberto para quem estivesse nela.
+::    A regra antiga, de mesmo nome, e' apagada e recriada aqui.
+::    Efeito: o Windows costuma marcar redes novas como publicas. Enquanto a
+::    rede da loja estiver assim, os outros aparelhos nao abrem o relatorio;
+::    por isso o aviso logo abaixo, com o caminho para marca-la como privada.
 :: ---------------------------------------------------------------------------
 set "PORTA=7734"
-for /f "usebackq delims=" %%P in (`powershell -NoProfile -Command "try{$p=(Get-Content '%~dp0config.json' -Raw -Encoding UTF8 | ConvertFrom-Json).porta; if($p -gt 0){[int]$p}else{7734}}catch{7734}" 2^>nul`) do set "PORTA=%%P"
+for /f "usebackq delims=" %%P in (`node "%~dp0_config-instalador.js" porta 2^>nul`) do set "PORTA=%%P"
 
 echo Liberando porta !PORTA! no Firewall do Windows...
 set "FW_NOME=!APP_NAME! - Relatorios (porta !PORTA!)"
 netsh advfirewall firewall delete rule name="!FW_NOME!" >nul 2>&1
 if defined APP_NAME_LEGADO if not "!APP_NAME_LEGADO!"=="!APP_NAME!" netsh advfirewall firewall delete rule name="!APP_NAME_LEGADO! - Relatorios (porta !PORTA!)" >nul 2>&1
-netsh advfirewall firewall add rule name="!FW_NOME!" dir=in action=allow protocol=TCP localport=!PORTA! profile=any >nul 2>&1
+:: Regras desta porta criadas por este instalador com outro nome do sistema (o
+:: nome mudou depois) continuariam valendo em qualquer rede: tambem saem.
+powershell -NoProfile -Command "Get-NetFirewallRule -DisplayName '* - Relatorios (porta !PORTA!)' -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue" >nul 2>&1
+netsh advfirewall firewall add rule name="!FW_NOME!" dir=in action=allow protocol=TCP localport=!PORTA! profile=private,domain >nul 2>&1
 if %errorlevel% equ 0 (
-    echo   [OK] Porta !PORTA! liberada em todos os perfis de rede.
+    echo   [OK] Porta !PORTA! liberada em redes privadas e de dominio.
     set "_LT=%TIME: =0%"
     set "_LT=!_LT:~0,8!"
-    >>"%LOGF%" echo [!_LD!] [!_LT!] [INSTALL] Firewall: porta !PORTA! liberada em todos os perfis.
+    >>"%LOGF%" echo [!_LD!] [!_LT!] [INSTALL] Firewall: porta !PORTA! liberada em redes privadas e de dominio.
 ) else (
     echo   [AVISO] Nao foi possivel configurar o firewall automaticamente
     echo   ^(normalmente exige execucao como Administrador^). Outros
     echo   computadores da rede podem nao conseguir acessar o relatorio ate
     echo   isso ser resolvido. Para liberar manualmente, execute como
     echo   Administrador:
-    echo     netsh advfirewall firewall add rule name="!FW_NOME!" dir=in action=allow protocol=TCP localport=!PORTA! profile=any
+    echo     netsh advfirewall firewall add rule name="!FW_NOME!" dir=in action=allow protocol=TCP localport=!PORTA! profile=private,domain
+)
+:: Confere se alguma rede em uso esta marcada como publica (codigo 5 = sim). Se
+:: o Windows nao souber responder, fica so' a orientacao geral.
+powershell -NoProfile -Command "try{if(@(Get-NetConnectionProfile -ErrorAction Stop | Where-Object { $_.NetworkCategory -eq 'Public' }).Count -gt 0){exit 5}else{exit 0}}catch{exit 1}" >nul 2>&1
+if "!errorlevel!"=="5" (
+    echo.
+    echo   [ATENCAO] Este computador esta em uma rede marcada como PUBLICA, como
+    echo   o Windows costuma fazer em redes novas. Nela, os outros computadores e
+    echo   celulares NAO abrem o relatorio. Se e' a rede da loja, abra as
+    echo   Configuracoes do Windows, Rede e Internet, Propriedades da rede e,
+    echo   em Tipo de perfil de rede, escolha Rede privada.
+    set "_LT=%TIME: =0%"
+    set "_LT=!_LT:~0,8!"
+    >>"%LOGF%" echo [!_LD!] [!_LT!] [INSTALL] AVISO: ha uma rede marcada como publica; nela os outros aparelhos nao acessam ate marca-la como privada.
+) else (
+    echo   Em redes marcadas como publicas no Windows, o acesso fica bloqueado.
 )
 echo.
 
@@ -546,6 +583,10 @@ if not defined _INICIOU (
 )
 echo.
 echo Pronto^^! O icone aparecera na bandeja em instantes.
+echo.
+echo   Recomendado: defina um PIN de acesso em Configuracoes, na secao PIN de
+echo   acesso. Ele vem desligado e, sem ele, qualquer aparelho ligado a rede da
+echo   loja abre o relatorio.
 echo.
 pause
 exit /b 0

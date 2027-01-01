@@ -3,11 +3,12 @@
 # Instancia unica via mutex global.
 # Abrir Relatorio: se ja tem aba aberta (SSE), foca ela. Se nao, abre browser.
 #
-# @version 1.9.3
+# @version 1.10.0
 # @author Ruda Gabriel
 # @changelog
 #   (Historico completo das versoes: CHANGELOG.md no repositorio.)
-#   1.9.3 - 2026-12-10 - Mensagens do log em linguagem formal ("novamente" no lugar de "de novo").
+#   1.10.0 - 2027-01-01 - Com o config.json vazio ou com erro, usa a copia config.json.bak (a mesma do servidor);
+#                         os comandos ao servidor identificam a bandeja (cabecalho X-Cliente).
 
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -76,6 +77,26 @@ Write-TrayLog "Mutex adquirido - nenhuma outra instancia ativa."
 # ---------------------------------------------------------------------------
 $cfgPath = Join-Path $DIR "config.json"
 
+# v1.10.0: config.json ausente, vazio, com erro ou em uso por outro programa:
+# tenta novamente por instantes e depois usa a copia config.json.bak, como o
+# servidor faz. Sem isso a bandeja ficava com a porta padrao, nao encontrava o
+# servidor na porta configurada e o reiniciava sem parar.
+# Devolve $null se nenhum dos dois servir (valem os padroes, como no servidor).
+function Read-Config {
+    param([int]$Tentativas = 4)
+    foreach ($arq in @($cfgPath, "$cfgPath.bak")) {
+        for ($t = 1; $t -le $Tentativas; $t++) {
+            if (-not (Test-Path -LiteralPath $arq)) { break }
+            try {
+                $o = [System.IO.File]::ReadAllText($arq, [System.Text.Encoding]::UTF8).TrimStart([char]0xFEFF) | ConvertFrom-Json
+                if ($o -is [System.Management.Automation.PSCustomObject]) { return $o }
+            } catch {}
+            if ($t -lt $Tentativas) { Start-Sleep -Milliseconds 150 }
+        }
+    }
+    return $null
+}
+
 $APP_NAME  = "Relatorios"
 $PORT      = 7734
 $MAQUINA_IP = $null
@@ -84,9 +105,8 @@ $FB_USER = "SYSDBA"
 $FB_PASS = "masterkey"
 
 try {
-    if (Test-Path $cfgPath) {
-        $raw = [System.IO.File]::ReadAllText($cfgPath, [System.Text.Encoding]::UTF8).TrimStart([char]0xFEFF)
-        $cfg = $raw | ConvertFrom-Json
+    $cfg = Read-Config
+    if ($cfg) {
         if ($cfg.appName -and $cfg.appName -ne "") { $APP_NAME = $cfg.appName }
         if ($cfg.porta   -and $cfg.porta    -gt 0)  { $PORT     = [int]$cfg.porta }
         # SEGURANCA FIX: fbUser/fbPass agora podem vir do config.json em vez de
@@ -115,6 +135,9 @@ Write-TrayLog "Tray iniciando | App: $APP_NAME | Porta: $PORT"
 # $ADDR_LOCAL -> usado em Invoke-WebRequest (sempre IPv4 127.0.0.1, nunca falha por ::1)
 $ADDR       = "http://localhost:$PORT"
 $ADDR_LOCAL = "http://127.0.0.1:$PORT"
+# v1.10.0: identifica a bandeja. O servidor recusa comandos (encerrar, reiniciar, navegar)
+# que poderiam ter partido de outro site aberto no navegador; um site nao consegue enviar isto.
+$CABECALHO  = @{ 'X-Cliente' = 'Bandeja' }
 
 # ---------------------------------------------------------------------------
 # Funcao: Abre relatorio - foca aba existente se possivel
@@ -130,7 +153,7 @@ function Open-Relatorio {
 
     if ($clients -gt 0) {
         if ($UrlPath -eq "/") {
-            try { Invoke-WebRequest "$ADDR_LOCAL/api/navigate/hoje" -UseBasicParsing -TimeoutSec 2 | Out-Null } catch {}
+            try { Invoke-WebRequest "$ADDR_LOCAL/api/navigate/hoje" -Headers $CABECALHO -UseBasicParsing -TimeoutSec 2 | Out-Null } catch {}
         } else {
             try { Start-Process ($ADDR + $UrlPath) } catch {}
         }
@@ -287,7 +310,7 @@ function Stop-ServidorOrdenado {
     $param = if ($Reiniciar) { "reiniciar=1&origem=bandeja" } else { "origem=bandeja" }
     $pediu = $false
     try {
-        Invoke-WebRequest "$ADDR_LOCAL/api/encerrar?$param" -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop | Out-Null
+        Invoke-WebRequest "$ADDR_LOCAL/api/encerrar?$param" -Headers $CABECALHO -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop | Out-Null
         $pediu = $true
     } catch {}
 
@@ -375,13 +398,8 @@ if ($_portaAbriu) {
 # O servidor SEMPRE sobrescreve maquinaIP com o IP real da maquina na inicializacao,
 # entao aqui sempre obteremos o valor correto e atualizado.
 try {
-    if (Test-Path $cfgPath) {
-        $raw2 = [System.IO.File]::ReadAllText($cfgPath, [System.Text.Encoding]::UTF8).TrimStart([char]0xFEFF)
-        $cfg2 = $raw2 | ConvertFrom-Json
-        if ($cfg2.maquinaIP -and $cfg2.maquinaIP -ne "") {
-            $MAQUINA_IP = $cfg2.maquinaIP.Trim()
-        }
-    }
+    $cfg2 = Read-Config
+    if ($cfg2 -and $cfg2.maquinaIP) { $MAQUINA_IP = ([string]$cfg2.maquinaIP).Trim() }
 } catch {}
 
 # ---------------------------------------------------------------------------
@@ -1000,7 +1018,7 @@ function Invoke-Api {
     param([string]$Rota, [string]$Metodo = "GET", $Corpo = $null, [int]$Timeout = 4)
     $script:ultimoErroApi = ""
     try {
-        $p = @{ Uri = "$ADDR_LOCAL$Rota"; Method = $Metodo; UseBasicParsing = $true; TimeoutSec = $Timeout; ErrorAction = 'Stop'; Headers = @{ 'X-Cliente' = 'Bandeja' } }
+        $p = @{ Uri = "$ADDR_LOCAL$Rota"; Method = $Metodo; UseBasicParsing = $true; TimeoutSec = $Timeout; ErrorAction = 'Stop'; Headers = $CABECALHO }
         if ($null -ne $Corpo) {
             $p.Body = [System.Text.Encoding]::UTF8.GetBytes(($Corpo | ConvertTo-Json -Compress))
             $p.ContentType = 'application/json; charset=utf-8'
@@ -1040,10 +1058,8 @@ function Show-Mensagem([string]$Texto, [string]$Titulo, [string]$Icone = "Inform
 }
 function Get-MaquinaIP {
     try {
-        if (Test-Path $cfgPath) {
-            $c = [System.IO.File]::ReadAllText($cfgPath, [System.Text.Encoding]::UTF8).TrimStart([char]0xFEFF) | ConvertFrom-Json
-            if ($c.maquinaIP) { return ([string]$c.maquinaIP).Trim() }
-        }
+        $c = Read-Config -Tentativas 1
+        if ($c -and $c.maquinaIP) { return ([string]$c.maquinaIP).Trim() }
     } catch {}
     if ($MAQUINA_IP) { return $MAQUINA_IP }
     return "127.0.0.1"
@@ -1312,8 +1328,8 @@ $menu.Items.Add((New-ItemMenu "Atualizar dados de hoje" "atualizar" "#16A34A" {
     $clients = Get-SseClients
     if ($clients -gt 0) {
         # Aba aberta: navega para / (reload) e forca foco
-        try { Invoke-WebRequest "$ADDR_LOCAL/api/navigate/hoje" -UseBasicParsing -TimeoutSec 2 | Out-Null } catch {}
-        try { Invoke-WebRequest "$ADDR_LOCAL/api/navigate/foco" -UseBasicParsing -TimeoutSec 1 | Out-Null } catch {}
+        try { Invoke-WebRequest "$ADDR_LOCAL/api/navigate/hoje" -Headers $CABECALHO -UseBasicParsing -TimeoutSec 2 | Out-Null } catch {}
+        try { Invoke-WebRequest "$ADDR_LOCAL/api/navigate/foco" -Headers $CABECALHO -UseBasicParsing -TimeoutSec 1 | Out-Null } catch {}
     } else {
         # Sem aba aberta: abre /atualizar no browser (redireciona para / apos limpar cache)
         try { Start-Process "$ADDR/atualizar" } catch {}
@@ -1324,9 +1340,9 @@ $menu.Items.Add((New-ItemMenu "Gerar por per\u00edodo..." "periodo" "#7C3AED" {
     if ($clients -gt 0) {
         # Aba aberta: abre modal de periodo via SSE (nao abre nova aba)
         try {
-            Invoke-WebRequest "$ADDR_LOCAL/api/navigate/hash/periodo" -UseBasicParsing -TimeoutSec 2 | Out-Null
+            Invoke-WebRequest "$ADDR_LOCAL/api/navigate/hash/periodo" -Headers $CABECALHO -UseBasicParsing -TimeoutSec 2 | Out-Null
         } catch {}
-        try { Invoke-WebRequest "$ADDR_LOCAL/api/navigate/foco" -UseBasicParsing -TimeoutSec 1 | Out-Null } catch {}
+        try { Invoke-WebRequest "$ADDR_LOCAL/api/navigate/foco" -Headers $CABECALHO -UseBasicParsing -TimeoutSec 1 | Out-Null } catch {}
     } else {
         # Sem aba aberta: abre /periodo no browser
         try { Start-Process "$ADDR/periodo" } catch {}
@@ -1394,7 +1410,7 @@ $subCfg.DropDownItems.Add((New-ItemMenu "Editar configura\u00e7\u00f5es..." "con
     $rn = Invoke-Api "/api/navigate/config" -Timeout 2
     if ($rn -and $rn.clients) { $enviado = [int]$rn.clients }
     if ($enviado -gt 0) {
-        try { Invoke-WebRequest "$ADDR_LOCAL/api/navigate/foco" -UseBasicParsing -TimeoutSec 1 | Out-Null } catch {}
+        try { Invoke-WebRequest "$ADDR_LOCAL/api/navigate/foco" -Headers $CABECALHO -UseBasicParsing -TimeoutSec 1 | Out-Null } catch {}
     } else {
         try {
             Start-Process "$ADDR/config"
@@ -1441,7 +1457,7 @@ $subCfg.DropDownItems.Add((New-ItemMenu "Selecionar banco (FDB)..." "banco" "#47
     $clients = Get-SseClients
     if ($clients -gt 0) {
         try {
-            Invoke-WebRequest "$ADDR_LOCAL/api/navigate/selecionar-fdb" -UseBasicParsing -TimeoutSec 2 | Out-Null
+            Invoke-WebRequest "$ADDR_LOCAL/api/navigate/selecionar-fdb" -Headers $CABECALHO -UseBasicParsing -TimeoutSec 2 | Out-Null
         } catch {
             # Fallback: abre nova aba
             try { Start-Process "$ADDR/selecionar-fdb" } catch {}

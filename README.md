@@ -12,10 +12,10 @@
 </p>
 
 <p align="center">
-  <img alt="servidor: v2.46.0" src="https://img.shields.io/badge/servidor-v2.46.0-2563EB?style=flat">
+  <img alt="servidor: v2.47.0" src="https://img.shields.io/badge/servidor-v2.47.0-2563EB?style=flat">
   <img alt="gerador: v3.51.0" src="https://img.shields.io/badge/gerador-v3.51.0-2563EB?style=flat">
-  <img alt="bandeja: v1.9.3" src="https://img.shields.io/badge/bandeja-v1.9.3-2563EB?style=flat">
-  <img alt="testes: 107 passando" src="https://img.shields.io/badge/testes-107%20passando-22C55E?style=flat">
+  <img alt="bandeja: v1.10.0" src="https://img.shields.io/badge/bandeja-v1.10.0-2563EB?style=flat">
+  <img alt="testes: 138 passando" src="https://img.shields.io/badge/testes-138%20passando-22C55E?style=flat">
   <img alt="plataforma: Windows 10 | 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4?style=flat">
   <img alt="banco: somente leitura" src="https://img.shields.io/badge/banco-somente%20leitura-DC2626?style=flat">
   <a href="LICENSE"><img alt="licença: proprietária" src="https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-6B7280?style=flat"></a>
@@ -117,7 +117,8 @@ As capturas usam dados fictícios e são geradas pelo próprio projeto (`npm run
 - **Cada aparelho do seu jeito.** Avisos, termos proibidos, teclas de atalho, apelido e opções de tela são guardados por aparelho; só o computador do servidor (ou o administrador) muda o padrão de todos.
 - **Controle de descontos por grupo.** Você escolhe os grupos de produto do sistema e o desconto máximo de cada um; a venda com item acima do limite ganha um alerta e entra numa área só dela (botão **Descontos**, que só aparece quando há resultado). Veja [Descontos acima do permitido](#descontos).
 - **Somente leitura, de verdade.** Nenhum `INSERT`, `UPDATE` ou `DELETE`: duas travas independentes impedem qualquer escrita no banco do caixa. Veja [Segurança](#leitura).
-- **PIN de acesso opcional.** Definido em Configurações → *PIN de acesso*, no computador do servidor ou pelo administrador. O **PIN de administrador** (opcional) libera para o aparelho tudo o que o computador do servidor faz. Pode valer para todos os aparelhos da rede ou só para o acesso de fora (Tailscale ou internet); cada aparelho digita uma vez e o computador do servidor nunca pede.
+- **PIN de acesso opcional (recomendado).** Vem desligado e, sem ele, qualquer aparelho ligado à rede da loja abre o relatório. É definido em Configurações → *PIN de acesso*, no computador do servidor ou pelo administrador. O **PIN de administrador** (opcional) libera para o aparelho tudo o que o computador do servidor faz. Pode valer para todos os aparelhos da rede ou só para o acesso de fora (Tailscale ou internet); cada aparelho digita uma vez e o computador do servidor nunca pede.
+- **Configurações protegidas contra perda.** O `config.json` tem uma cópia de segurança automática: se o arquivo ficar vazio ou com erro (queda de energia, edição interrompida), o nome da loja, o PIN e o banco voltam da cópia.
 - **Lê o banco certo.** Se a máquina guarda mais de um arquivo de banco (o do PDV e cópias paradas, de uma migração ou de uma cópia de segurança), o sistema compara a data da última venda de cada um e usa o de atividade mais recente, em vez de ficar com o primeiro que abre. Veja [Qual banco o sistema lê](#qual-banco).
 - **Fácil de ler e de usar.** Textos com contraste confortável, letras de no mínimo 12 px nos painéis, botões grandes o bastante para o toque no celular e navegação completa pelo teclado, com o foco sempre visível (leitores de tela também são atendidos).
 - **Atualização automática.** O sistema procura no GitHub, uma vez por dia (você escolhe o intervalo), se há uma versão nova e, se houver, troca os arquivos da própria pasta e reinicia automaticamente, sem nada a fazer. Há também o botão **Procurar agora**. Veja [Atualização automática](#atualizacao).
@@ -130,8 +131,12 @@ As capturas usam dados fictícios e são geradas pelo próprio projeto (`npm run
 Requisitos: Windows 10 ou 11 e acesso ao Firebird do PDV (no mesmo computador ou na rede, porta 3050). O Node.js e o módulo `node-firebird` são instalados automaticamente.
 
 1. **Copie a pasta do sistema** para o computador que vai servir os relatórios (pode ser uma pasta de rede).
-2. **Execute `instalar-na-inicializacao.bat`.** Ele pede permissão de administrador, instala o que faltar, pergunta o nome da loja, libera a porta 7734 no firewall, cria a inicialização automática e liga o servidor.
+2. **Execute `instalar-na-inicializacao.bat`.** Ele pede permissão de administrador, instala o que faltar, pergunta o nome da loja, libera a porta 7734 no firewall (somente em redes privadas e de domínio), cria a inicialização automática e liga o servidor.
 3. **Abra o relatório:** duplo clique no ícone da bandeja ou `http://localhost:7734`.
+4. **Defina um PIN de acesso (recomendado):** no computador do servidor, em *Configurações → PIN de acesso*. Ele vem desligado e, sem ele, qualquer aparelho ligado à rede da loja abre o relatório.
+
+<a id="rede-publica"></a>
+> **Rede marcada como pública no Windows:** o Windows costuma marcar redes novas como públicas e, nesse caso, os outros computadores e celulares não abrem o relatório; o instalador avisa quando isso acontece. Se for a rede da loja, abra, no computador do servidor, *Configurações do Windows → Rede e Internet → Propriedades* da rede em uso e, em *Tipo de perfil de rede*, escolha **Rede privada**. Deixe como públicas as redes de hotéis, aeroportos e cafés: nelas, o relatório fica fechado para os outros aparelhos. Quem instalou uma versão anterior tem a porta liberada em qualquer rede até executar o instalador novamente. O acesso pelo [Tailscale](#fora) não depende desse ajuste.
 
 Banco com senha própria? Defina `fbUser` e `fbPass` no `config.json` (veja [Configuração](#configuracao)). Para só experimentar, sem inicialização automática, execute `gerar_relatorio_do_dia.bat`.
 
@@ -266,7 +271,7 @@ Endereço direto de cada painel: `http://localhost:7734/painel/relevo/` (troque 
 - **Abrir no celular:** clique em **Celular** no topo do relatório (ou na bandeja → *Abrir no celular*) e aponte a câmera para o QR code. O celular precisa estar no **mesmo Wi-Fi**; o endereço é o IP da máquina na rede (`http://IP:7734/`).
 - **Layout próprio:** a página rola inteira, com cartões compactos e uma barra fixa com **Copiar**, **Vendas** e **Mais**.
 - **Quem está conectado:** cada aparelho que abre o relatório aparece no log (`[CONEXAO]`) e na janela *Dispositivos conectados* da bandeja, com tipo, modelo, sistema, navegador, IP, **nome do aparelho** (e o apelido, se houver), preferências e páginas acessadas.
-- **PIN de acesso (opcional):** com `pinAcesso` preenchido no `config.json`, cada celular ou computador da rede pede o PIN na primeira vez e depois lembra dele. O computador do servidor nunca pede. Há também o **PIN de administrador** (`pinAdmin`, de 6 a 12 dígitos): quem entra com ele (Configurações → *Entrar como administrador*, ou o endereço `/entrar?admin=1`) altera configurações, banco de dados, atualização e PINs pela rede; **Sair do modo administrador** encerra esse acesso no aparelho. Entregue esse PIN somente a quem cuida do sistema.
+- **PIN de acesso (opcional):** com `pinAcesso` preenchido no `config.json`, cada celular ou computador da rede pede o PIN na primeira vez e depois lembra dele. O computador do servidor nunca pede. Há também o **PIN de administrador** (`pinAdmin`, de 6 a 12 dígitos): quem entra com ele (Configurações → *Entrar como administrador*, ou o endereço `/entrar?admin=1`) altera configurações, banco de dados, atualização e PINs pela rede; **Sair do modo administrador** encerra esse acesso no aparelho de forma definitiva: mesmo um código copiado dele deixa de valer, e os outros administradores continuam conectados. Entregue esse PIN somente a quem cuida do sistema.
 - **Menos dados e bateria:** as páginas saem compactadas (gzip) e, com a aba em segundo plano, o relatório consulta o servidor no máximo a cada 5 segundos.
 
 <details>
@@ -308,7 +313,7 @@ Para retirar o acesso, remova o compartilhamento no mesmo menu. No relatório, e
 
 </details>
 
-> Túneis públicos (cloudflared, ngrok) deixam o endereço aberto na internet e não são recomendados. Se usar um, quem chega por ele é tratado como aparelho externo e precisa do PIN, quando ele está ligado.
+> Túneis públicos (cloudflared, ngrok) deixam o endereço aberto na internet e não são recomendados. Se usar um, quem chega por ele é tratado como aparelho externo e precisa do PIN, quando ele está ligado; com o PIN desligado, o domínio do túnel só é aceito se estiver em `enderecosPermitidos` (veja [Configuração](#configuracao)).
 
 <a id="aparelhos"></a>
 ## Preferências de cada aparelho
@@ -361,11 +366,11 @@ Em **Configurações → Atualização automática** (no computador do servidor 
 
 Como a troca é feita com segurança:
 
-- **Nunca toca no banco do PDV, no `config.json`, no `relatorio.log`, nas fotos, nos ícones, na chave do PIN nem nos caches**: as configurações da loja continuam como estão.
+- **Nunca toca no banco do PDV, no `config.json` e na cópia dele, no `relatorio.log`, nas fotos, nos ícones, na chave do PIN, nas sessões de administrador nem nos caches**: as configurações da loja continuam como estão.
 - **Antes de trocar, guarda uma cópia** dos arquivos substituídos em `atualizacao/copia-AAAAMMDD-HHMMSS` (as três últimas ficam guardadas). Se algo falhar no meio, os arquivos voltam ao que eram.
 - **Só instala um pacote íntegro:** confere a soma de verificação de cada arquivo, a sintaxe dos programas e a lista de bibliotecas; qualquer problema cancela a troca e fica registrado no `relatorio.log`.
 - **Só fala com o GitHub**, por conexão segura, e não envia nenhum dado da loja: só pergunta qual é a versão mais recente e baixa o pacote.
-- **Pasta de desenvolvimento (com `.git`)** nunca instala sozinha: use o próprio git.
+- **Pasta de desenvolvimento (com `.git`)** nunca instala automaticamente: use o próprio git.
 - **Mudanças só de documentação ou de testes** não reiniciam o servidor.
 
 O estado da última procura fica em `atualizacao-estado.json` (criado pelo sistema, fora do git). Quem ainda usa uma versão **anterior à 2.43.0** não tem essa tela e precisa da primeira atualização manual: copie a pasta nova por cima da antiga (como sempre) ou, só com o arquivo `atualizador.js` colocado na pasta do sistema, abra o Prompt de Comando nessa pasta e rode `node atualizador.js` (ele instala a versão nova; depois, reinicie o servidor pela bandeja). A partir daí, as próximas versões chegam automaticamente. Para só procurar, sem instalar, use `node atualizador.js --procurar`.
@@ -384,6 +389,7 @@ O `config.json` não vem com o sistema: ele é criado automaticamente na pasta d
 | `pinAcesso` | `""` | PIN de acesso opcional, de 4 a 12 dígitos. Vazio: sem PIN. Com PIN, cada aparelho digita o PIN uma vez; o computador do servidor não precisa. Defina em Configurações → *PIN de acesso* (vale na hora); editado direto neste arquivo, vale ao reiniciar |
 | `pinEscopo` | `"todos"` | Onde o PIN é pedido: `"todos"` os aparelhos da rede ou `"fora"` (só Tailscale, proxy ou internet) |
 | `pinAdmin` | `""` | PIN de administrador, de 6 a 12 dígitos e diferente do `pinAcesso`. O aparelho que entra com ele faz tudo o que o computador do servidor faz. Vazio: desligado. Vale na hora quando definido pela tela |
+| `enderecosPermitidos` | `[]` | Domínios próprios pelos quais o relatório pode ser aberto, por exemplo `["relatorios.exemplo.com", "*.exemplo.com"]`. Não é necessário para o IP, o nome do computador, nomes sem ponto, `.local` e Tailscale (`.ts.net`), que já são aceitos, nem para um túnel com o PIN de acesso ligado. Lido ao iniciar: reinicie o servidor depois de mudar |
 | `gestaoViaTailscale` | `false` | Libera a **gestão do servidor** (reiniciar, encerrar, ler o log, listar aparelhos e abrir programas) para quem acessa pelo Tailscale. Desligado, quem chega pelo Tailscale vê o relatório, mas não gere o servidor (o computador do servidor e a rede local não são afetados). Lido ao iniciar: reinicie o servidor depois de mudar. |
 | `maquinaIP` | automático | IP desta máquina na rede (atualizado a cada início) |
 | `pollInterval` | `100` | Verificação de reserva do navegador (ms, mínimo 100). Com a aba oculta, no máximo uma verificação a cada 5 s |
@@ -399,7 +405,9 @@ O `config.json` não vem com o sistema: ele é criado automaticamente na pasta d
 | `colunaFrescor` · `toleranciaFrescorDias` | `""` · `2` | Ajustes da escolha do banco pela atividade mais recente (opcionais). Veja [Qual banco o sistema lê](#qual-banco) |
 | `programas` | `[]` | Programas que a bandeja e o `api.ps1` podem abrir: `{ "nome": "Sistema do PDV", "caminho": "C:\\PDV\\PDV.exe", "args": "" }` (só editável neste arquivo) |
 
-O sistema cria e mantém automaticamente, fora do banco: `config.json`, `hora-fixada-cache.json`, `preferencias-aparelhos.json`, `autoteste-estado.json`, `grupos-descoberta.json`, `atualizacao-estado.json`, `atualizacao/` (cópias de segurança da última troca de arquivos), `relatorio.log`, `favicon.png`, `logo-painel.png`, `fotos-vendedores/` e `pin-segredo.key` (chave do PIN de acesso). Nenhum deles vai para o git.
+O sistema cria e mantém automaticamente, fora do banco: `config.json`, `config.json.bak` (cópia de segurança do anterior), `config.json.corrompido` (o arquivo com erro, guardado quando a cópia entra no lugar dele), `hora-fixada-cache.json`, `preferencias-aparelhos.json`, `autoteste-estado.json`, `grupos-descoberta.json`, `atualizacao-estado.json`, `atualizacao/` (cópias de segurança da última troca de arquivos), `relatorio.log`, `favicon.png`, `logo-painel.png`, `fotos-vendedores/`, `pin-segredo.key` (chave do PIN de acesso) e `pin-sessoes.json` (sessões de administrador encerradas). Nenhum deles vai para o git.
+
+Se o `config.json` ficar vazio, com erro ou for apagado, o servidor usa a cópia `config.json.bak` e registra o motivo no `relatorio.log`. Sem uma cópia válida, nada é regravado: o computador do servidor continua funcionando, e o acesso pela rede fica suspenso até o arquivo ser corrigido, porque o PIN não pode ser conferido. Para começar do zero, apague o `config.json` **e** o `config.json.bak` com o servidor encerrado.
 
 <a id="leitura"></a>
 ## Segurança e privacidade
@@ -417,16 +425,19 @@ Verificado num Firebird 3 em uso: milhares de transações observadas em `MON$TR
 <summary><b>Demais proteções</b></summary>
 
 - Senha do Firebird por **variável de ambiente** (não aparece na lista de processos).
-- **Outros sites não comandam o servidor:** pedidos que mudam algo (atualizar, reiniciar, encerrar, trocar configurações, abrir o seletor do banco) são recusados quando o navegador os marca como vindos de outro site. O seletor do banco só abre no computador do servidor, e o ícone livre só aceita imagem (nunca o `config.json`).
-- **PIN de acesso** opcional: cookie protegido (`HttpOnly`, assinado com uma chave secreta aleatória em `pin-segredo.key`), bloqueio de 10 minutos após 10 tentativas erradas e comparação em tempo constante. Um PIN preenchido de forma inválida bloqueia o acesso pela rede, em vez de deixá-lo aberto.
-- **Limites de uso:** o PIN tem também um limite global de tentativas erradas (vale para todos os endereços juntos); cada relatório por período aceita no máximo **366 dias**, e até **200 telas** podem ficar conectadas ao mesmo tempo.
+- **Outros sites não comandam o servidor:** pedidos que mudam algo (atualizar, reiniciar, encerrar, trocar configurações, abrir o seletor do banco) são recusados quando vêm de outro site. Os comandos (encerrar, reiniciar, abrir o seletor e controlar as telas abertas) exigem ainda a prova de que partiram do sistema: uma tela deste servidor ou o cabeçalho `X-Cliente`, enviado pela bandeja e pelo `api.ps1`. O seletor do banco só abre no computador do servidor, e o ícone livre só aceita imagem (nunca o `config.json`).
+- **Endereço conferido:** o servidor só responde quando é aberto pelo IP, pelo nome do computador, por nomes sem ponto, `.local` ou Tailscale e pelos domínios de `enderecosPermitidos` (por um túnel, o PIN de acesso ligado também basta). Assim, um site mal-intencionado não consegue passar-se pelo endereço do servidor para ler o relatório pelo navegador de alguém da loja.
+- **PIN de acesso** opcional: cookie protegido (`HttpOnly`, assinado com uma chave secreta aleatória em `pin-segredo.key`), bloqueio de 10 minutos após 10 tentativas erradas (mesmo que sejam enviadas todas ao mesmo tempo) e comparação em tempo constante. Um PIN preenchido de forma inválida bloqueia o acesso pela rede, em vez de deixá-lo aberto.
+- **Sessão de administrador por aparelho:** cada um recebe um código próprio, válido por um ano. *Sair do modo administrador* cancela só o daquele aparelho, e trocar o PIN de administrador cancela todos.
+- **Limites de uso:** o PIN tem também um limite global de tentativas erradas (vale para todos os endereços juntos); cada relatório por período aceita no máximo **366 dias**, até **200 telas** podem ficar conectadas ao mesmo tempo (**40** por endereço) e cada aparelho registra até 10 erros de tela por minuto no log.
 - Proteção contra **XSS**: JSON embutido e textos do usuário são escapados.
 - Validação de todas as entradas da API (listas, datas, tamanhos e caminhos de ícone restritos à pasta) e log sem quebras de linha forjáveis.
 - Reinício remoto, leitura do log, lista de dispositivos e abertura de programas **só do computador do servidor e da rede local**; quem chega pelo **Tailscale** só os usa com `gestaoViaTailscale` ligado no `config.json`. Pela rede, só se escolhe **um nome** da lista de programas do `config.json`, nunca um caminho ou comando livre.
 - Configurações do sistema, troca do banco e do ícone **só no computador do servidor ou com o PIN de administrador**.
 - O **PIN de administrador** vale pela rede local, pelo Tailscale e por túnel; o limite de tentativas é o mesmo do PIN de usuário. Sem HTTPS, o PIN trafega sem criptografia em redes que não sejam o Tailscale.
 - Pedido que chega por **túnel ou proxy** (`X-Forwarded-For`, `CF-Connecting-IP` etc.) nunca é tratado como o computador do servidor nem como rede local.
-- Gravação **atômica** de `config.json`, cache de horas e relatórios.
+- Gravação **atômica** de `config.json`, cache de horas e relatórios. O `config.json` é também confirmado no disco, tem uma cópia de segurança (`config.json.bak`) e nunca é regravado a partir de um conteúdo vazio ou com erro.
+- **Porta liberada só em redes privadas e de domínio:** em redes públicas, o firewall do Windows continua fechado para os outros aparelhos (veja [Instalação](#rede-publica)).
 - O instalador do Node.js confere o **SHA-256** oficial (ou a assinatura digital) antes de executar, e o `node-firebird` é instalado numa versão fixa.
 
 </details>
@@ -455,7 +466,7 @@ A janela fica em *Configurações → Janela de correção de horário* ou em `j
 <a id="api"></a>
 ## API e linha de comando
 
-Tudo responde na porta configurada (padrão `7734`). O **`api.ps1`** (PowerShell) dá acesso a todas as rotas, com menu interativo, na própria máquina ou em outro computador da rede:
+Tudo responde na porta configurada (padrão `7734`). O **`api.ps1`** (PowerShell) dá acesso a todas as rotas, com menu interativo, na própria máquina ou em outro computador da rede. Os comandos (`/api/encerrar`, `/api/restart`, `/api/abrir-picker-fdb` e `/api/navigate/...`) são recusados quando digitados no navegador pelo IP: em programas próprios, envie o cabeçalho `X-Cliente` com o nome do programa.
 
 ```powershell
 .\api.ps1                                   # menu interativo (H = listar comandos)
@@ -503,13 +514,13 @@ Tudo responde na porta configurada (padrão `7734`). O **`api.ps1`** (PowerShell
 | `/api/atualizacao/config` · `/verificar` · `/instalar` | POST | (No computador do servidor ou como administrador) salva a configuração (`{ "ativa": true, "intervaloHoras": 24, "automatica": true }`), procura agora (instala se a instalação automática estiver ligada) ou instala a versão encontrada |
 | `/api/fdb-atividade` | GET | (No computador do servidor ou como administrador) última atividade registrada em cada banco conhecido (o em uso, o escolhido por você e os dos locais conhecidos), com o mais recente marcado e um aviso quando o banco em uso está parado |
 | `/api/pin` | GET/POST | (No computador do servidor ou como administrador) situação dos PINs e gravação: `{ "pin": "1234", "escopo": "fora" }`, `{ "pinAdmin": "123456" }`, `{ "remover": true }` ou `{ "removerAdmin": true }`. Os PINs nunca são devolvidos |
-| `/sair-admin` | POST | Encerra o modo administrador no aparelho |
-| `/api/info` | GET | Versões, máquina, banco, memória e tempo ligado |
+| `/sair-admin` | POST | Encerra o modo administrador no aparelho e cancela a sessão dele |
+| `/api/info` | GET | Versões, memória e tempo ligado; para quem pode gerir o servidor, também o nome do computador, o processo, a pasta do sistema e o banco |
 | `/api/log?linhas=N&filtro=texto` | GET | Últimas linhas do `relatorio.log` (rede local; pelo Tailscale, só com `gestaoViaTailscale`) |
 | `/api/dispositivos` | GET | Aparelhos com o relatório aberto: nome, apelido, IP, tipo e rotas; para o computador do servidor e o administrador, também a chave e as preferências próprias (rede local; pelo Tailscale, só com `gestaoViaTailscale`) |
 | `/api/programas` · `/api/programas/abrir` | GET/POST | Lista / abre um programa da lista do `config.json` (rede local; pelo Tailscale, só com `gestaoViaTailscale`) |
 | `/api/restart` · `/api/encerrar` | GET | Reinicia / encerra de forma ordenada (rede local; pelo Tailscale, só com `gestaoViaTailscale`) |
-| `/api/log-error` · `/api/hora-usuario` | POST | Uso interno do navegador |
+| `/api/log-error` · `/api/hora-usuario` | POST | Uso interno do navegador (`/api/log-error`: até 10 registros por minuto de cada aparelho e 30 no total) |
 
 No `status`, `-1` significa "ainda não lido do banco", e a resposta traz `obs` explicando. O `api.ps1` repete a chamada automaticamente em falha de rede ou erro 5xx e mostra o motivo enviado pelo servidor.
 
@@ -566,7 +577,7 @@ paineis/                  Painéis de tela única: temas.json (lista), motor.js 
                           base.css e comum.css, corpo.html e um .html por painel. O servidor monta /painel/ID/.
 iniciar-tray.ps1          Ícone na bandeja, menu, watchdog e janela Dispositivos conectados.
 launcher.vbs              Inicia a bandeja de forma oculta.
-instalar-na-inicializacao.bat · _criar-tarefa.ps1
+instalar-na-inicializacao.bat · _criar-tarefa.ps1 · _config-instalador.js
                           Inicialização automática, firewall e nome do sistema.
 remover-inicializacao.bat · _remover-inicializacao.ps1
                           Desfazem a inicialização automática.
@@ -619,7 +630,7 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 - **Sem índice na data, a detecção fica mais espaçada.** As tabelas sem índice entram numa consulta complementar mais lenta; o log diz quais índices pedir ao suporte do PDV, porque o sistema não altera o banco.
 - **Painéis só pelo servidor.** O arquivo de relatório aberto direto do disco, gerado pelos `.bat`, fica sempre no layout clássico.
 - **O nome do aparelho depende da rede.** Em redes de visitantes ou com Bonjour bloqueado, o aparelho aparece como "não informado pelo aparelho".
-- **O PIN é lido ao iniciar.** Depois de mudar o `pinAcesso`, é preciso reiniciar o servidor.
+- **O PIN escrito diretamente no `config.json` é lido ao iniciar.** Definido pela tela, vale na hora; no arquivo, só depois de reiniciar o servidor.
 
 <a id="problemas"></a>
 ## Solução de problemas
@@ -627,18 +638,22 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 | Sintoma | O que fazer |
 |---|---|
 | "Banco de dados não encontrado" | Escolha o `xxx.FDB` na página ou pela bandeja; confira se o Firebird está rodando (porta 3050) |
-| "Falha ao conectar" / senha incorreta | Ajuste `fbUser` e `fbPass` no `config.json` e reinicie pela bandeja |
+| "Falha ao conectar" / senha incorreta | Ajuste `fbUser` e `fbPass` no `config.json`, encerre o sistema pela bandeja e abra-o novamente (a bandeja lê a senha e a porta ao abrir) |
 | O relatório mostra vendas, preços ou estoque antigos, como se o sistema lesse uma cópia parada | O sistema compara a última venda de cada banco encontrado e usa o mais recente (veja [Qual banco o sistema lê](#qual-banco)); confira no `relatorio.log` as linhas `última atividade registrada em` e `Banco escolhido pela atividade mais recente`, ou abra a página *Selecionar banco*. Se o banco certo estiver em outra pasta, escolha-o ali, ou ajuste `colunaFrescor` / `toleranciaFrescorDias` no `config.json` |
-| Outro computador ou celular não abre | Está no mesmo Wi-Fi ou rede? A porta 7734 está liberada no firewall (execute o instalador como administrador)? Confira o IP em *Ferramentas → Informações* |
+| Outro computador ou celular não abre | Está no mesmo Wi-Fi ou rede? A porta 7734 está liberada no firewall (execute o instalador como administrador)? No computador do servidor, a rede da loja precisa estar marcada como **Rede privada** ([como fazer](#rede-publica)). Confira o IP em *Ferramentas → Informações* |
+| A página diz "Endereço não reconhecido" | O relatório foi aberto por um domínio que o servidor não conhece. Use o IP ou o nome do computador; se o domínio for seu, inclua-o em `enderecosPermitidos` no `config.json` e reinicie o servidor (por um túnel, ligar o PIN de acesso também resolve) |
+| A página diz "Acesso pela rede suspenso" | O `config.json` está vazio ou com erro e não há cópia válida, por isso o PIN não pode ser conferido. Veja o motivo no `relatorio.log` e corrija o arquivo na pasta do sistema, no computador do servidor: o acesso volta em até 15 segundos, sem reiniciar |
+| Um comando digitado no navegador responde "origem externa ou não comprovada" | É a proteção contra comandos enviados por outros sites. Use a bandeja, o `api.ps1` ou, em programas próprios, o cabeçalho `X-Cliente` |
+| O instalador para e diz que o `config.json` não pode ser usado | O arquivo está vazio, com erro ou aberto em outro programa, e não há cópia válida. Nada foi alterado: siga as opções mostradas na janela (tentar novamente, corrigir o arquivo ou começar do zero) |
 | O celular não abre fora da loja | O app Tailscale está ligado e na mesma conta? No computador, o Tailscale está conectado (*Run unattended*)? Use o QR da aba *Fora da loja*; se o nome não abrir, tente o IP mostrado logo abaixo e confira se o MagicDNS está ligado no painel |
 | O celular ou outro computador pede um PIN | O `pinAcesso` está preenchido no `config.json`: digite o PIN (pergunte a quem administra o sistema). Para tirar o PIN, deixe `"pinAcesso": ""` e reinicie o servidor pela bandeja |
 | Esqueci o PIN de administrador | No computador do servidor, abra Configurações → *PIN de acesso* e defina um novo (ou remova) |
 | Quero que todos os aparelhos digitem o PIN novamente | Apague o `pin-segredo.key` da pasta do sistema e reinicie o servidor (ou troque o PIN) |
 | A página do PIN diz que ele está configurado de forma inválida | Use de 4 a 12 dígitos em `pinAcesso` no `config.json` e reinicie o servidor |
 | Um aparelho mostra avisos ou proibidos diferentes dos outros | Ele tem preferências próprias: *Minhas preferências → Voltar ao padrão do servidor*, ou bandeja → *Dispositivos conectados → Voltar ao padrão* |
-| A atualização automática diz "Falha na última procura" | O computador do servidor precisa de internet e de acesso a `api.github.com` e `codeload.github.com` (firewall ou antivírus podem bloquear). Veja o motivo exato no `relatorio.log` (linhas `[ATUALIZACAO]`) e use **Procurar agora** para tentar de novo. O sistema segue funcionando normalmente na versão atual |
+| A atualização automática diz "Falha na última procura" | O computador do servidor precisa de internet e de acesso a `api.github.com` e `codeload.github.com` (firewall ou antivírus podem bloquear). Veja o motivo exato no `relatorio.log` (linhas `[ATUALIZACAO]`) e use **Procurar agora** para tentar novamente. O sistema segue funcionando normalmente na versão atual |
 | Quero desligar a atualização automática ou só ser avisado | *Configurações → Atualização automática*: desmarque **Procurar atualizações automaticamente** (desliga) ou **Instalar automaticamente, sem perguntar** (só avisa e deixa o botão **Instalar agora**) |
-| Uma atualização deu problema e quero voltar à versão anterior | Pare o servidor (bandeja → *Encerrar*), copie o conteúdo da pasta `atualizacao/copia-...` mais recente de volta para a pasta do sistema (mesmos caminhos) e inicie de novo. O `config.json` não é alterado pela atualização |
+| Uma atualização deu problema e quero voltar à versão anterior | Pare o servidor (bandeja → *Encerrar*), copie o conteúdo da pasta `atualizacao/copia-...` mais recente de volta para a pasta do sistema (mesmos caminhos) e inicie-o novamente. O `config.json` não é alterado pela atualização |
 | Quero que a página não recarregue a cada venda | *Configurações → Nesta tela → Atualização*: desligue "Recarregar relatório ao detectar mudanças" (as vendas continuam entrando) |
 | Quero que a tela volte limpa a cada venda | *Configurações → Nesta tela → Atualização*: ligue "Recarregar relatório ao detectar mudanças" (funciona como F5) |
 | O relatório sempre abre num painel e eu quero o de sempre | Em **Tema**, escolha um tema em **Temas clássicos** (ou abra `/?classico=1` só desta vez) |
@@ -677,16 +692,16 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 Os testes rodam **sem Firebird real**: um banco simulado em `test/mock-firebird` responde às consultas.
 
 ```bash
-npm test          # 107 testes (Node.js 22 ou superior)
+npm test          # 138 testes (Node.js 22 ou superior)
 npm run lint      # verificação estática, sem dependências
 npm run layout    # confere alinhamento e encaixe em 25 tamanhos de tela (celular, tablet e computador)
 npm run comparar  # compara o relatório e as páginas gerados agora com os de outra versão do projeto (padrão: a main do GitHub); serve de prova nas mudanças que só reorganizam o código
 npm run capturas  # refaz as imagens deste README com dados fictícios (requer o Playwright: npm install --no-save playwright && npx playwright install chromium)
 ```
 
-- **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso`, `atualizacao`, `banco`, `contrato` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 101 testes cobrem a garantia de somente leitura, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip (inclusive com pedidos simultâneos), o PIN de acesso, a recusa de requisições de outros sites, o limite de tempo para um User-Agent hostil, o fluxo de eventos em tempo real com gzip, do ícone que não seja imagem de períodos acima de 366 dias o teto de consultas simultâneas dos itens da venda e os níveis de acesso pelo Tailscale, os painéis de tela única (inclusive o Cockpit nas telas médias e os valores de dinheiro grandes), o botão Atualizar (hoje e período), o detalhe da venda no celular, o layout do tablet na horizontal os limites de desconto por grupo (análise, grupos lidos do banco, tabela de grupos achada sozinha, aviso de itens sem grupo e validação) e o contrato entre o servidor e o gerador (versão, lista de temas, busca dos painéis e sintaxe de todos os scripts entregues ao navegador). Alguns testes de horário são pulados de propósito logo depois da meia-noite.
-- **Lint** (`scripts/lint.js`): sintaxe de todo JavaScript, arquivos do Windows 100% ASCII, CRLF nos `.bat` e `.vbs`, ausência de emojis e nenhum arquivo criado automaticamente pelo sistema (`config.json`, logs, caches, ícones, fotos, chave do PIN) dentro do repositório.
-- **Automação:** a cada envio ao GitHub, o lint e os testes rodam no GitHub Actions (`.github/workflows/testes.yml`).
+- **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso`, `seguranca`, `atualizacao`, `banco`, `contrato` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 138 testes cobrem a garantia de somente leitura, a proteção do `config.json` contra perda (no servidor e no instalador), o limite de tentativas do PIN com envios simultâneos, o endereço digitado, os comandos enviados por outros sites, as sessões de administrador, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip (inclusive com pedidos simultâneos), o PIN de acesso, a recusa de requisições de outros sites, o limite de tempo para um User-Agent hostil, o fluxo de eventos em tempo real com gzip, a recusa de ícone que não seja imagem e de períodos acima de 366 dias, o teto de consultas simultâneas dos itens da venda, os níveis de acesso pelo Tailscale, os painéis de tela única (inclusive o Cockpit nas telas médias e os valores de dinheiro grandes), o botão Atualizar (hoje e período), o detalhe da venda no celular, o layout do tablet na horizontal, os limites de desconto por grupo (análise, grupos lidos do banco, tabela de grupos localizada automaticamente, aviso de itens sem grupo e validação) e o contrato entre o servidor e o gerador (versão, lista de temas, busca dos painéis e sintaxe de todos os scripts entregues ao navegador). Alguns testes de horário são pulados de propósito logo depois da meia-noite.
+- **Lint** (`scripts/lint.js`): sintaxe de todo JavaScript, arquivos do Windows 100% ASCII, CRLF nos `.bat` e `.vbs`, ausência de emojis e nenhum arquivo criado automaticamente pelo sistema (`config.json` e as cópias dele, logs, caches, ícones, fotos, chave do PIN, sessões de administrador) dentro do repositório.
+- **Automação:** a cada envio ao GitHub, o lint e os testes rodam no GitHub Actions (`.github/workflows/testes.yml`), com permissão somente de leitura no repositório.
 - **Histórico:** cada arquivo traz no cabeçalho só a versão atual; o histórico completo fica no [`CHANGELOG.md`](CHANGELOG.md).
 - **Regras do projeto** para o assistente de código ficam no `CLAUDE.md`, e os agentes e a skill de verificação, em `.claude/`.
 

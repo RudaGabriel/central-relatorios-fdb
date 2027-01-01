@@ -7,18 +7,19 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.46.0 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.47.0 |
 | [`escolher-banco.js`](#escolher-bancojs) | 1.0.0 |
-| [`atualizador.js`](#atualizadorjs) | 1.0.0 |
+| [`atualizador.js`](#atualizadorjs) | 1.0.1 |
 | [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.51.0 |
 | [`api.ps1`](#apips1) | 1.8.2 |
-| [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.3 |
-| [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.2 |
+| [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.10.0 |
+| [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.17.0 |
+| [`_config-instalador.js`](#_config-instaladorjs) | 1.0.0 |
 | [`_criar-tarefa.ps1`](#_criar-tarefaps1) | 1.3.0 |
 | [`bootstrap.vbs`](#bootstrapvbs) | removido |
 | [`launcher.vbs`](#launchervbs) | 1.0.2 |
 | [`remover-inicializacao.bat`](#remover-inicializacaobat) | 1.0.1 |
-| [`_remover-inicializacao.ps1`](#_remover-inicializacaops1) | 1.2.1 |
+| [`_remover-inicializacao.ps1`](#_remover-inicializacaops1) | 1.2.2 |
 | [`_instalar-node.ps1`](#_instalar-nodeps1) | 1.3.0 |
 | [`node-firebird.bat`](#node-firebirdbat) | 1.2.0 |
 | [`gerar_relatorio_do_dia.bat`](#gerar_relatorio_do_diabat) | 1.4.3 |
@@ -45,6 +46,24 @@ Versões em uso hoje:
 ---
 
 ## `servidor-relatorio.js`
+
+### 2.47.0 — 2027-01-01
+
+**Configurações protegidas contra perda e acesso mais seguro pela rede.**
+
+- **`config.json` nunca mais é regravado sem os dados.** Uma falha de leitura, um arquivo vazio ou um JSON com erro era tratado como instalação nova: ao ligar, o servidor regravava o arquivo só com o IP da máquina, o nome da loja, o PIN e o banco se perdiam e o acesso pela rede ficava sem PIN. Agora:
+  - só a falta do arquivo e da cópia vale como instalação nova, e toda gravação parte de um conteúdo válido;
+  - a gravação é confirmada no disco e conferida antes de o arquivo ser trocado, e a cópia `config.json.bak` é refeita ao ligar e a cada gravação;
+  - com o arquivo vazio, com erro ou apagado, as configurações voltam da cópia, e o arquivo com erro fica guardado em `config.json.corrompido`;
+  - sem cópia válida, nada é gravado e o acesso pela rede fica suspenso (resposta 503), porque o PIN não pode ser conferido. O computador do servidor continua funcionando, o motivo vai para o log, e o acesso volta em até 15 segundos depois de o arquivo ser corrigido;
+  - um arquivo salvo em UTF-16 pelo Bloco de Notas é aceito e convertido para UTF-8.
+- **Limite de tentativas do PIN sem contorno.** O limite por aparelho e o somado de todos os aparelhos valem também para envios simultâneos, no PIN de usuário e no de administrador. O endereço para onde a página volta depois do PIN nunca é uma rota da API, e a chave dos aparelhos (`pin-segredo.key`) que não pôde ser lida não é mais substituída.
+- **Endereço conferido (religação de DNS).** O servidor só atende pelo IP, pelo nome do computador, por nomes sem ponto ou de rede interna (`.local` e semelhantes), pelo Tailscale e pelos domínios da nova chave `enderecosPermitidos` do `config.json` (aceita `*.exemplo.com`). Por túnel ou proxy com o PIN de acesso ligado, qualquer domínio continua aceito.
+- **Comandos não acionáveis por outro site.** `/api/encerrar`, `/api/restart`, `/api/abrir-picker-fdb` e `/api/navigate/...` exigem a prova de que partiram do sistema: o cabeçalho `X-Cliente`, uma página deste servidor ou um programa que não é navegador. Em http pela rede, o navegador não informa a origem, e outro site conseguia acioná-los. A bandeja de uma versão anterior, que continua aberta durante a atualização automática, segue aceita. Digitados no navegador pelo IP, os comandos são recusados; por `localhost`, continuam aceitos.
+- **Sessão de administrador por aparelho.** Cada um recebe um código próprio, válido por um ano. **Sair do modo administrador** cancela o código daquele aparelho, mesmo que tenha sido copiado, sem afetar os outros; trocar o PIN cancela todos. Quem já tinha entrado continua conectado e recebe a sessão nova ao abrir uma página (o código antigo é aceito por 60 dias). Os códigos cancelados ficam em `pin-sessoes.json`.
+- **Limites por aparelho.** No máximo 40 telas em tempo real por endereço (200 no total) e 10 erros de tela por minuto no log (30 no total), para um aparelho com defeito não prejudicar os outros.
+- `/api/info` só informa o nome do computador, o processo, a pasta e o banco a quem pode gerir o servidor.
+- Se o banco escolhido não puder ser gravado no `config.json`, o log avisa que será preciso escolhê-lo novamente.
 
 ### 2.46.0 — 2026-12-30
 
@@ -607,6 +626,10 @@ Escolha do banco pela atividade mais recente. Sem dependências; só leitura (SE
 ## `atualizador.js`
 
 Atualização automática: procura no GitHub, baixa o pacote, confere e troca os arquivos da pasta de uso. Sem dependências; também roda em linha de comando (`node atualizador.js [--procurar]`).
+
+### 1.0.1 — 2027-01-01
+
+- `config.json.bak`, `config.json.corrompido` e `pin-sessoes.json`, criados pelo sistema, entram na lista de arquivos que nunca são substituídos.
 
 ### 1.0.0 — 2026-12-17
 
@@ -1343,6 +1366,11 @@ Cliente de linha de comando.
 
 Ícone da bandeja.
 
+### 1.10.0 — 2027-01-01
+
+- **Cópia das configurações:** com o `config.json` ausente, vazio, com erro ou em uso por outro programa, a bandeja tenta novamente por instantes e depois usa a cópia `config.json.bak`, como o servidor. Antes, ela ficava com a porta padrão: em uma loja com outra porta, não encontrava o servidor e o reiniciava sem parar.
+- Os comandos enviados ao servidor levam o cabeçalho `X-Cliente: Bandeja`, que os distingue dos pedidos de outros sites.
+
 ### 1.9.3 — 2026-12-10
 
 - Mensagens do log em linguagem formal ("novamente" no lugar de "de novo").
@@ -1503,6 +1531,15 @@ a linha de comando de qualquer processo e' visivel a todos os usuarios da maquin
 
 Instalador da inicialização automática.
 
+### 1.17.0 — 2027-01-01
+
+**Configurações preservadas e firewall fechado em redes públicas.**
+
+- **`config.json` com problema:** com o arquivo vazio ou com erro, o nome era pedido novamente e o arquivo era regravado só com nome e porta, sem o PIN, o banco e a senha do Firebird. A leitura e a gravação passam para o auxiliar `_config-instalador.js`, com as regras do servidor: vale a cópia `config.json.bak` e, sem ela, o instalador para, explica o que fazer e não altera nada.
+- **Nome da instalação nova:** o nome era gravado por um script temporário montado dentro de um bloco entre parênteses, com parênteses sem escape. O `cmd` os interpreta como o fim do bloco, o que pode interromper a instalação logo depois de o nome ser digitado. Esse trecho deixou de existir.
+- **Firewall só em redes privadas e de domínio:** antes, a porta ficava liberada em qualquer rede, inclusive na de um hotel ou café. A regra antiga é substituída, assim como as que este instalador criou para a mesma porta com outro nome do sistema. **Efeito:** em uma rede marcada como pública no Windows (o mais comum em redes novas), os outros aparelhos não abrem o relatório até ela ser marcada como privada; o instalador avisa e mostra o caminho. Quem já instalou só passa para a regra nova ao executar o instalador novamente.
+- Ao final, recomenda definir um PIN de acesso, que continua desligado por padrão.
+
 ### 1.16.2 — 2026-12-10
 
 - Comentário em linguagem formal ("novamente" no lugar de "de novo"); nenhuma mudança de comportamento.
@@ -1597,6 +1634,16 @@ o "!APP_NAME: =!" que so' deveria TESTAR se o nome estava vazio sobrescrevia a p
 - Removido o bloco de fallback do CMD (21 linhas): era codigo morto que reproduzia a mesma geracao fragil.
 - launcher.path tambem e' apagado junto com o bootstrap antigo.
 - NOVO ARQUIVO NECESSARIO: bootstrap.vbs deve estar na pasta do sistema.
+
+---
+
+## `_config-instalador.js`
+
+Auxiliar do instalador (leitura e gravação do `config.json`).
+
+### 1.0.0 — 2027-01-01
+
+**Primeira versão.** Informa ao instalador o nome do sistema e a porta e grava o nome digitado, com as mesmas regras do servidor: uma configuração que não pode ser usada nunca é regravada só com nome e porta. Vale a cópia `config.json.bak`; sem ela, nada é alterado e o instalador para. A gravação é feita em um arquivo temporário, confirmada no disco e só então trocada. As mensagens nunca citam o conteúdo do arquivo.
 
 ---
 
@@ -1702,6 +1749,11 @@ Mantem CRLF e somente ASCII - edite com editor que preserve CRLF.
 ## `_remover-inicializacao.ps1`
 
 Auxiliar do removedor.
+
+### 1.2.2 — 2027-01-01
+
+- O pedido de encerramento leva o cabeçalho `X-Cliente`, que o distingue dos pedidos de outros sites.
+- Com o `config.json` vazio ou com erro, o nome e a porta vêm da cópia `config.json.bak`.
 
 ### 1.2.1 — 2026-12-10
 

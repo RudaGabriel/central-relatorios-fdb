@@ -1,5 +1,5 @@
 # =============================================================================
-# _remover-inicializacao.ps1                                          v1.2.1
+# _remover-inicializacao.ps1                                          v1.2.2
 # Autor: Ruda Gabriel
 # -----------------------------------------------------------------------------
 # Auxiliar do remover-inicializacao.bat (nao precisa ser executado direto).
@@ -35,7 +35,8 @@
 # Codigo de saida: 0 = tudo removido/encerrado, 1 = sobrou algo (listado).
 #
 # (Historico completo das versoes: CHANGELOG.md no repositorio.)
-# CHANGELOG 1.2.1 - 2026-12-10 - Mensagem em linguagem formal ("novamente" no lugar de "de novo").
+# CHANGELOG 1.2.2 - 2027-01-01 - O pedido de encerramento identifica este script (cabecalho X-Cliente);
+#   com o config.json vazio ou com erro, usa a copia config.json.bak.
 # =============================================================================
 
 param(
@@ -91,12 +92,17 @@ if ($Escopo -eq 'Maquina') {
         exit 1
     }
 } else {
-    try {
-        $raw = [System.IO.File]::ReadAllText((Join-Path $DIR 'config.json'), [System.Text.Encoding]::UTF8).TrimStart([char]0xFEFF)
-        $cfg = $raw | ConvertFrom-Json
-        if ($cfg.appName) { $APP_NAME = ([string]$cfg.appName).Trim() }
-        $PORTA = Get-PortaValida $cfg.porta
-    } catch {}
+    # v1.2.2: config.json vazio ou com erro: vale a copia, a mesma que o servidor usa.
+    foreach ($arqCfg in @('config.json', 'config.json.bak')) {
+        try {
+            $raw = [System.IO.File]::ReadAllText((Join-Path $DIR $arqCfg), [System.Text.Encoding]::UTF8).TrimStart([char]0xFEFF)
+            $cfg = $raw | ConvertFrom-Json -ErrorAction Stop
+            if ($cfg -isnot [System.Management.Automation.PSCustomObject]) { continue }
+            if ($cfg.appName) { $APP_NAME = ([string]$cfg.appName).Trim() }
+            $PORTA = Get-PortaValida $cfg.porta
+            break
+        } catch {}
+    }
     # Pasta sem permissao de escrita (rede somente leitura): log em %TEMP%.
     try { Add-Content -Path $LOG_PATH -Value $null -ErrorAction Stop } catch { $LOG_PATH = Join-Path $env:TEMP 'relatorio-remover.log' }
 }
@@ -201,7 +207,7 @@ function Stop-ProcessosRelatorio {
     $servidores = Get-ProcessosRelatorio @('node.exe') | Where-Object { ([string]$_.CommandLine) -match 'servidor-relatorio\.js' }
     if (@($servidores).Count -gt 0) {
         try {
-            Invoke-WebRequest "http://127.0.0.1:$PORTA/api/encerrar?origem=remover-inicializacao" -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop | Out-Null
+            Invoke-WebRequest "http://127.0.0.1:$PORTA/api/encerrar?origem=remover-inicializacao" -Headers @{ 'X-Cliente' = 'remover-inicializacao' } -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop | Out-Null
             Write-Host '  Servidor recebeu o pedido de encerramento ordenado.'
             Write-RemLog 'Pedido de encerramento ordenado enviado ao servidor.'
         } catch {

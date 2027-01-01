@@ -1,16 +1,15 @@
 "use strict";
 /**
  * atualizador.js
- * @version 1.0.0
+ * @version 1.0.1
  * @author Ruda Gabriel
  * @description Atualização automática da Central de Relatórios FDB: procura no GitHub uma versão nova do sistema,
  *              baixa o pacote, confere e substitui os arquivos na própria pasta de uso. Não depende de nenhuma
- *              biblioteca. Nunca toca no banco de dados nem nos arquivos criados pelo sistema (config.json, relatorio.log,
- *              ícones, fotos, chave do PIN, caches).
+ *              biblioteca. Nunca toca no banco de dados nem nos arquivos criados pelo sistema (config.json e as cópias dele,
+ *              relatorio.log, ícones, fotos, chave do PIN, sessões de administrador, caches).
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   1.0.0 - 2026-12-17 - Primeira versão: verificação periódica (padrão: uma vez por dia), botão "Procurar agora", instalação silenciosa
- *                        com cópia de segurança e desfazer em caso de falha.
+ *   1.0.1 - 2027-01-01 - A cópia do config.json e as sessões de administrador entram na lista de arquivos que nunca são substituídos.
  */
 
 const fs = require("node:fs");
@@ -43,8 +42,8 @@ const LIMITE_ENTRADAS = 8000;
 const TEMPO_PEDIDO_MS = 60 * 1000;
 
 // ── O que é "do sistema" (substituído) e o que nunca é tocado ────────────────
-const PROTEGIDOS = new Set(["config.json", "relatorio.log", "hora-fixada-cache.json", "preferencias-aparelhos.json", "autoteste-estado.json",
-    "grupos-descoberta.json", "atualizacao-estado.json", "favicon.png", "logo-painel.png", "pin-segredo.key"]);
+const PROTEGIDOS = new Set(["config.json", "config.json.bak", "config.json.corrompido", "relatorio.log", "hora-fixada-cache.json", "preferencias-aparelhos.json", "autoteste-estado.json",
+    "grupos-descoberta.json", "atualizacao-estado.json", "favicon.png", "logo-painel.png", "pin-segredo.key", "pin-sessoes.json"]);
 const PASTAS_DO_SISTEMA = ["relatorio/", "paineis/"];
 const RAIZ_DO_SISTEMA = /^(?:[A-Za-z0-9_][A-Za-z0-9_.\-]*\.(?:js|ps1|bat|vbs|json|md)|LICENSE)$/;
 const ESSENCIAIS = ["servidor-relatorio.js", "gerar-relatorio-html.js"];

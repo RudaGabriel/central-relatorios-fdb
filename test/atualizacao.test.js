@@ -67,7 +67,7 @@ const usoAntigo = () => pastaDeUso({
     "servidor-relatorio.js": 'const SERVER_VERSION = "1.0.0";\n', "gerar-relatorio-html.js": 'const SCRIPT_VERSION = "1.0.0";\n',
     "package.json": JSON.stringify({ name: "x", dependencies: { "node-firebird": "2.21.0" } }),
     "relatorio/estilo.css": "velho\n", "relatorio/script/10-a.js": "var a=0;\n", "relatorio/script/99-sumiu.js": "var sumiu=1;\n",
-    "config.json": '{"fbPass":"segredo"}', "relatorio.log": "log", "pin-segredo.key": "chave", "favicon.png": "icone"
+    "config.json": '{"fbPass":"segredo"}', "config.json.bak": '{"fbPass":"segredo"}', "relatorio.log": "log", "pin-segredo.key": "chave", "pin-sessoes.json": '{"revogadas":{}}', "favicon.png": "icone"
 });
 
 test("atualizador: leitura de zip (deflate e armazenado), soma de verificação e caminhos inseguros", () => {
@@ -82,9 +82,9 @@ test("atualizador: leitura de zip (deflate e armazenado), soma de verificação 
 });
 
 test("atualizador: o que é do sistema (substituído) e o que nunca é tocado", () => {
-    for (const ok of ["servidor-relatorio.js", "gerar-relatorio-html.js", "atualizador.js", "relatorio/estilo.css", "relatorio/script/10-a.js", "paineis/painel.js", "api.ps1", "iniciar-tray.ps1", "launcher.vbs", "package.json", "README.md", "LICENSE"])
+    for (const ok of ["servidor-relatorio.js", "gerar-relatorio-html.js", "atualizador.js", "relatorio/estilo.css", "relatorio/script/10-a.js", "paineis/painel.js", "api.ps1", "iniciar-tray.ps1", "launcher.vbs", "package.json", "README.md", "LICENSE", "instalar-na-inicializacao.bat", "_config-instalador.js"])
         assert.ok(atu.ehDoSistema(ok), ok + " é do sistema");
-    for (const nao of ["config.json", "relatorio.log", "pin-segredo.key", "favicon.png", "logo-painel.png", "hora-fixada-cache.json", "atualizacao-estado.json", "paineis/config.json",
+    for (const nao of ["config.json", "config.json.bak", "config.json.corrompido", "relatorio.log", "pin-segredo.key", "pin-sessoes.json", "favicon.png", "logo-painel.png", "hora-fixada-cache.json", "atualizacao-estado.json", "paineis/config.json",
         "docs/capturas/a.png", "test/x.test.js", "scripts/lint.js", ".github/workflows/testes.yml", ".gitignore", "CLAUDE.md", "../fora.js", "relatorio/../x.js", "/etc/passwd", "a\\b.js", "fotos-vendedores/a.png"])
         assert.ok(!atu.ehDoSistema(nao), nao + " nunca é tocado");
 });
@@ -123,7 +123,7 @@ test("atualizador: procurar, instalar com cópia de segurança, manter config e 
         assert.ok(!fs.existsSync(path.join(dir, "relatorio", "script", "99-sumiu.js")), "script que saiu do pacote é removido (senão continuaria sendo carregado)");
         // Nunca toca no que é da loja, nem baixa o que não é do sistema.
         assert.strictEqual(fs.readFileSync(path.join(dir, "config.json"), "utf8"), '{"fbPass":"segredo"}');
-        for (const f of ["relatorio.log", "pin-segredo.key", "favicon.png"]) assert.ok(fs.existsSync(path.join(dir, f)), f + " preservado");
+        for (const f of ["config.json.bak", "relatorio.log", "pin-segredo.key", "pin-sessoes.json", "favicon.png"]) assert.ok(fs.existsSync(path.join(dir, f)), f + " preservado");
         assert.ok(!fs.existsSync(path.join(dir, "docs")) && !fs.existsSync(path.join(dir, "test")) && !fs.existsSync(path.join(dir, "CLAUDE.md")), "docs, testes e instruções não vêm");
         // Cópia de segurança dos arquivos substituídos e removidos.
         const copias = fs.readdirSync(path.join(dir, "atualizacao")).filter(n => /^copia-/.test(n));

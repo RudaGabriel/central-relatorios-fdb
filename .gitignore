@@ -1,5 +1,7 @@
 node_modules/
 config.json
+config.json.bak
+config.json.corrompido
 relatorio.log
 hora-fixada-cache.json
 favicon.png
@@ -9,6 +11,7 @@ logo-painel.png
 fotos-vendedores/
 .claude/worktrees/
 pin-segredo.key
+pin-sessoes.json
 autoteste-estado.json
 grupos-descoberta.json
 atualizacao-estado.json

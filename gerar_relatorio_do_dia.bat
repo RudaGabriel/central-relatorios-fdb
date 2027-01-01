@@ -1,14 +1,15 @@
 @echo off
 setlocal enabledelayedexpansion
-cd /d "%~dp0"
+set "PASTA=%~dp0"
+cd /d "%~dp0" 2>nul
 :: ENCODING FIX: sem chcp 65001 os "echo" com acentuacao (a, e, c, etc.)
 :: podem sair como caracteres corrompidos no console, dependendo da code
 :: page padrao do Windows (comum em instalacoes em portugues do Brasil).
 :: node-firebird.bat ja fazia isso; os demais .bat nao - padronizado agora.
-chcp 65001 >nul 2>&1
+chcp 65001 <nul >nul 2>&1
 
 :: =========================================================
-::  Relatorio do Dia                                 v1.4.3
+::  Relatorio do Dia                                 v1.4.4
 ::  Autor: Ruda Gabriel
 ::  - Verifica / instala Node.js automaticamente
 ::  - Verifica / instala modulo node-firebird automaticamente
@@ -16,9 +17,12 @@ chcp 65001 >nul 2>&1
 ::  - Abre relatorio de hoje no navegador
 ::
 ::  (Historico completo das versoes: CHANGELOG.md no repositorio.)
-::  CHANGELOG 1.4.3 - 2026-12-04 - node-firebird fixado na versao 2.21.0 (a
-::   mesma do package.json), instalado com --no-save para nao alterar arquivos
-::   da pasta. Instalacao continua pulada se o modulo ja existe.
+::  CHANGELOG 1.4.4 - 2027-01-01 - Funciona em pasta com parenteses ou
+::   apostrofo no nome. Com "(1)" e o servidor desligado, a janela fechava sem
+::   abrir o relatorio; com apostrofo, a porta configurada nao era lida. A porta
+::   e o nome passam a ser lidos pelo auxiliar _config-instalador.js. Aberto pelo
+::   endereco de uma pasta de rede (\\servidor\pasta), nao para mais em
+::   "node-firebird instalado mas nao reconhecido".
 
 call :verificar_node
 if %errorlevel% neq 0 exit /b 1
@@ -41,7 +45,7 @@ if %errorlevel% equ 0 goto :servidor_pronto
 if not exist "%~dp0launcher.vbs" (
     echo.
     echo ERRO: launcher.vbs nao encontrado em:
-    echo   %~dp0
+    echo   !PASTA!
     echo.
     echo Esse arquivo e necessario para iniciar o servidor.
     echo Verifique se a pasta do sistema esta completa.
@@ -60,30 +64,22 @@ start "" "http://localhost:!PORTA!"
 exit /b 0
 
 :: -------------------------------------------------------
-:: Le porta e nome do app/loja de config.json (campos "porta" e "appName").
-:: Fallback silencioso para 7734 / "Relatorios" se o arquivo nao existir,
-:: estiver corrompido ou os campos nao estiverem definidos. Uma unica
-:: chamada powershell busca os dois valores (evita abrir dois processos so'
-:: para isso). !APP_TITULO! (expansao adiada, nao %APP_TITULO%) no "title"
-:: abaixo de proposito: se o nome da loja algum dia contiver um caractere
-:: especial de cmd.exe (& | < > ^), expansao imediata seria interpretada
+:: Le a porta e o nome do sistema pelo auxiliar _config-instalador.js, com as
+:: mesmas regras do servidor e do instalador: se o config.json estiver vazio,
+:: com erro ou em uso, vale a copia config.json.bak. Sem nenhum dos dois,
+:: ficam 7734 e "Relatorios".
+:: !APP_TITULO! (expansao adiada, nao %APP_TITULO%) no "title" abaixo de
+:: proposito: se o nome da loja algum dia contiver um caractere especial de
+:: cmd.exe (& | < > ^), expansao imediata seria interpretada
 :: pelo parser ANTES do "title" rodar - risco real de injecao de comando.
 :: Expansao adiada so' substitui DEPOIS do parsing da linha, entao o valor
 :: chega ao "title" como texto literal, inofensivo.
 :: -------------------------------------------------------
 :ler_config
-:: ROBUSTEZ FIX: a versao anterior buscava porta+nome numa unica chamada
-:: powershell, devolvendo os dois valores numa linha so' (delimitados por
-:: "|") e separando com "for /f tokens=1,*". Essa forma combinada nunca foi
-:: testada de verdade neste ambiente (sem cmd.exe disponivel para validar) -
-:: voltado para duas chamadas simples e separadas, cada uma buscando UM
-:: valor por vez, no mesmo formato ja comprovado que o restante do arquivo
-:: usa (ver :verificar_node, abaixo, que atualiza o PATH da sessao com essa
-:: mesma tecnica). Custa um processo powershell a mais, mas reduz risco.
 set "PORTA=7734"
-for /f "usebackq delims=" %%P in (`powershell -NoProfile -Command "try{$p=(Get-Content '%~dp0config.json' -Raw -Encoding UTF8 | ConvertFrom-Json).porta; if($p -gt 0){[int]$p}else{7734}}catch{7734}" 2^>nul`) do set "PORTA=%%P"
+for /f "usebackq delims=" %%P in (`node "%~dp0_config-instalador.js" porta 2^>nul`) do set "PORTA=%%P"
 set "APP_TITULO=Relatorios"
-for /f "usebackq delims=" %%N in (`powershell -NoProfile -Command "try{$n=(Get-Content '%~dp0config.json' -Raw -Encoding UTF8 | ConvertFrom-Json).appName; if($n){$n}else{'Relatorios'}}catch{'Relatorios'}" 2^>nul`) do set "APP_TITULO=%%N"
+for /f "usebackq delims=" %%N in (`node "%~dp0_config-instalador.js" nome 2^>nul`) do set "APP_TITULO=%%N"
 title !APP_TITULO! - Relatorio do Dia
 exit /b 0
 
@@ -103,7 +99,7 @@ exit /b 0
 :: Se nao estiver, executa npm install diretamente.
 :: -------------------------------------------------------
 :verificar_modulos
-node -e "require('node-firebird')" >nul 2>&1
+node -e "require(require.resolve('node-firebird',{paths:[process.env.PASTA]}))" >nul 2>&1
 if %errorlevel% equ 0 exit /b 0
 
 echo.
@@ -132,7 +128,7 @@ if %errorlevel% neq 0 (
 
 :_mod_validar
 popd
-node -e "require('node-firebird')" >nul 2>&1
+node -e "require(require.resolve('node-firebird',{paths:[process.env.PASTA]}))" >nul 2>&1
 if %errorlevel% neq 0 (
     echo.
     echo  ERRO: node-firebird instalado mas nao reconhecido nesta sessao.

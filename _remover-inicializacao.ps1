@@ -1,9 +1,9 @@
 # =============================================================================
-# _remover-inicializacao.ps1                                          v1.2.1
+# _remover-inicializacao.ps1                                          v1.3.1
 # Autor: Ruda Gabriel
 # -----------------------------------------------------------------------------
 # Auxiliar do remover-inicializacao.bat (nao precisa ser executado direto).
-# Desfaz TUDO o que faz o sistema iniciar sozinho no logon:
+# Desfaz TUDO o que faz o sistema iniciar automaticamente no logon:
 #   - tarefas agendadas que chamam o bootstrap/launcher/tray/servidor
 #     (qualquer nome - inclusive de versoes antigas ou de outro appName);
 #   - atalhos/scripts nas pastas Inicializar (do usuario e de todos);
@@ -13,29 +13,32 @@
 #     launcher.path), apagando so' esses arquivos, por nome;
 #   - bootstrap.vbs/launcher.vbs ou a espera da tarefa (PowerShell com o
 #     marcador #RelatoriosAguardaRede) que estejam AGUARDANDO a rede para
-#     subir o servidor (sem isso ele subiria ate 30 min depois da remocao).
+#     subir o servidor (sem isso ele subiria ate 30 min depois da remocao);
+#   - a regra de firewall do Tailscale criada pelo instalador (v1.3.0).
 # Com -MatarProcessos tambem encerra o servidor (primeiro de forma ordenada,
 # pela /api/encerrar, para registrar no log e avisar as telas abertas), o
 # icone da bandeja e geracoes de relatorio em andamento.
 #
-# Nao mexe em config.json, relatorio.log, cache, nem na regra de firewall
-# (a regra nao inicia nada e e' necessaria para os outros computadores da
-# rede caso o servidor volte a ser iniciado manualmente).
+# Nao mexe em config.json, relatorio.log, cache, nem na regra de firewall da
+# rede local (a regra nao inicia nada e e' necessaria para os outros
+# computadores da rede caso o servidor volte a ser iniciado manualmente).
 #
 # Seguranca contra falso positivo: so' considera processos node/powershell/
 # pwsh/wscript/cscript cuja LINHA DE COMANDO cite arquivos do sistema - um
 # editor com servidor-relatorio.js aberto, por exemplo, nunca e' encerrado.
 #
 # Sem Administrador, o que exigir privilegio (tarefa criada pela instalacao
-# elevada, itens de todos os usuarios, processos de outra sessao) falha;
-# nesse caso pede elevacao (UAC) uma unica vez e refaz SO' essa parte, a
+# elevada, itens de todos os usuarios, processos de outra sessao, regra de
+# firewall) falha; nesse caso pede elevacao (UAC) uma unica vez e refaz SO' essa parte, a
 # partir de uma copia em %TEMP% (a pasta do sistema pode estar numa unidade
 # de rede mapeada, que a sessao elevada nao enxerga).
 #
 # Codigo de saida: 0 = tudo removido/encerrado, 1 = sobrou algo (listado).
 #
 # (Historico completo das versoes: CHANGELOG.md no repositorio.)
-# CHANGELOG 1.2.1 - 2026-12-10 - Mensagem em linguagem formal ("novamente" no lugar de "de novo").
+# CHANGELOG 1.3.1 - 2027-01-01 - Reconhece a tarefa e a regra de firewall de um sistema com barra, dois pontos,
+#   aspas ou colchetes no nome; em pasta com colchetes no nome, o registro volta a ser gravado no relatorio.log dela,
+#   e o pedido de permissao de Administrador funciona.
 # =============================================================================
 
 param(
@@ -49,6 +52,9 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
+# v1.3.1: o Start-Process do PowerShell 5.1 le a pasta atual como curinga; em "Relatorios [loja]", o pedido de
+# permissao falhava. Os caminhos usados neste arquivo sao sempre completos.
+Set-Location -LiteralPath $env:SystemRoot
 
 $NOMES_PROC    = @('node.exe', 'powershell.exe', 'pwsh.exe', 'wscript.exe', 'cscript.exe')
 
@@ -91,16 +97,24 @@ if ($Escopo -eq 'Maquina') {
         exit 1
     }
 } else {
-    try {
-        $raw = [System.IO.File]::ReadAllText((Join-Path $DIR 'config.json'), [System.Text.Encoding]::UTF8).TrimStart([char]0xFEFF)
-        $cfg = $raw | ConvertFrom-Json
-        if ($cfg.appName) { $APP_NAME = ([string]$cfg.appName).Trim() }
-        $PORTA = Get-PortaValida $cfg.porta
-    } catch {}
+    # v1.2.2: config.json vazio ou com erro: vale a copia, a mesma que o servidor usa.
+    foreach ($arqCfg in @('config.json', 'config.json.bak')) {
+        try {
+            $raw = [System.IO.File]::ReadAllText((Join-Path $DIR $arqCfg), [System.Text.Encoding]::UTF8).TrimStart([char]0xFEFF)
+            $cfg = $raw | ConvertFrom-Json -ErrorAction Stop
+            if ($cfg -isnot [System.Management.Automation.PSCustomObject]) { continue }
+            if ($cfg.appName) { $APP_NAME = ([string]$cfg.appName).Trim() }
+            $PORTA = Get-PortaValida $cfg.porta
+            break
+        } catch {}
+    }
     # Pasta sem permissao de escrita (rede somente leitura): log em %TEMP%.
-    try { Add-Content -Path $LOG_PATH -Value $null -ErrorAction Stop } catch { $LOG_PATH = Join-Path $env:TEMP 'relatorio-remover.log' }
+    try { Add-Content -LiteralPath $LOG_PATH -Value $null -ErrorAction Stop } catch { $LOG_PATH = Join-Path $env:TEMP 'relatorio-remover.log' }
 }
 if (-not $APP_NAME) { $APP_NAME = 'Relatorios' }
+# v1.3.1: nome da tarefa e das regras do firewall, sem os caracteres que o Windows
+# recusa (a mesma troca do instalador: "Loja 24/7" vira "Loja 24-7").
+$APP_ARQ = $APP_NAME -replace '[\\/:*?"<>|]', '-'
 
 # "launcher.vbs" e' nome generico (outro programa pode ter um): so' conta o
 # DESTA pasta. Os demais nomes sao exclusivos do sistema.
@@ -116,7 +130,7 @@ function Write-RemLog([string]$Msg) {
     try {
         $agora = Get-Date
         $linha = "[{0:dd-MM-yyyy}] [{0:HH:mm:ss}] [REMOVER] {1}" -f $agora, $Msg
-        Add-Content -Path $LOG_PATH -Value $linha -Encoding UTF8 -ErrorAction SilentlyContinue
+        Add-Content -LiteralPath $LOG_PATH -Value $linha -Encoding UTF8 -ErrorAction SilentlyContinue
     } catch {}
 }
 function Add-Removido([string]$Texto) {
@@ -201,7 +215,7 @@ function Stop-ProcessosRelatorio {
     $servidores = Get-ProcessosRelatorio @('node.exe') | Where-Object { ([string]$_.CommandLine) -match 'servidor-relatorio\.js' }
     if (@($servidores).Count -gt 0) {
         try {
-            Invoke-WebRequest "http://127.0.0.1:$PORTA/api/encerrar?origem=remover-inicializacao" -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop | Out-Null
+            Invoke-WebRequest "http://127.0.0.1:$PORTA/api/encerrar?origem=remover-inicializacao" -Headers @{ 'X-Cliente' = 'remover-inicializacao' } -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop | Out-Null
             Write-Host '  Servidor recebeu o pedido de encerramento ordenado.'
             Write-RemLog 'Pedido de encerramento ordenado enviado ao servidor.'
         } catch {
@@ -260,7 +274,8 @@ function Remove-TarefasAgendadas {
             [void]$vistas.Add([string]$t.TaskName)
             $nome = "$($t.TaskPath)$($t.TaskName)"
             try {
-                Unregister-ScheduledTask -TaskName $t.TaskName -TaskPath $t.TaskPath -Confirm:$false -ErrorAction Stop
+                # A propria tarefa, e nao o nome dela: -TaskName leria colchetes como curinga.
+                $t | Unregister-ScheduledTask -Confirm:$false -ErrorAction Stop
                 Add-Removido "tarefa agendada '$nome'"
             } catch {
                 Add-Falha "tarefa agendada '$nome' - $($_.Exception.Message)"
@@ -271,7 +286,7 @@ function Remove-TarefasAgendadas {
     # Complemento/fallback (Windows sem o modulo ScheduledTasks, ou tarefa
     # que esta conta nao consegue LER mas talvez consiga apagar): os nomes
     # que o instalador usa, com e sem espacos (versoes antigas).
-    $nomes = @("$APP_NAME - Relatorios", "$($APP_NAME -replace ' ', '') - Relatorios") | Select-Object -Unique
+    $nomes = @("$APP_ARQ - Relatorios", "$($APP_ARQ -replace ' ', '') - Relatorios") | Select-Object -Unique
     foreach ($n in $nomes) {
         # Ja tratada acima (removida ou com falha registrada): nao repete.
         if ($vistas.Contains($n)) { continue }
@@ -283,6 +298,35 @@ function Remove-TarefasAgendadas {
         else { Add-Falha "tarefa agendada '$n' - schtasks recusou (acesso negado?)" }
     }
     if (-not $achou) { Write-Host '  Nenhuma tarefa agendada do relatorio.' }
+}
+
+# ---------------------------------------------------------------------------
+# FIREWALL (v1.3.0): so' a regra do Tailscale
+# ---------------------------------------------------------------------------
+# Reconhecida pelo nome que o instalador usa, com a porta ou o nome do sistema
+# desta pasta: outra instalacao no mesmo computador nao e' afetada.
+function Remove-RegraTailscale {
+    Write-Host ''
+    Write-Host 'Regra de firewall do Tailscale...' -ForegroundColor Cyan
+    $meio = ' - Relatorios pelo Tailscale (porta '
+    $regras = @()
+    try {
+        $regras = @(Get-NetFirewallRule -DisplayName "*$meio*" -ErrorAction Stop | Where-Object {
+            $_.DisplayName.EndsWith("$meio$PORTA)") -or $_.DisplayName.StartsWith("$APP_ARQ$meio") })
+    } catch {
+        Write-Host "  Nao foi possivel consultar o firewall: $($_.Exception.Message)"
+        Write-RemLog "Firewall nao consultado: $($_.Exception.Message)"
+        return
+    }
+    foreach ($r in $regras) {
+        try {
+            $r | Remove-NetFirewallRule -ErrorAction Stop
+            Add-Removido "regra de firewall '$($r.DisplayName)'"
+        } catch {
+            Add-Falha "regra de firewall '$($r.DisplayName)' - $($_.Exception.Message)"
+        }
+    }
+    if ($regras.Count -eq 0) { Write-Host '  Nenhuma regra do Tailscale criada pelo instalador.' }
 }
 
 # ---------------------------------------------------------------------------
@@ -401,6 +445,7 @@ if ($MatarProcessos -and -not $ehAdmin -and $Escopo -eq 'Usuario') {
 }
 
 Remove-TarefasAgendadas
+Remove-RegraTailscale
 
 Write-Host ''
 Write-Host 'Pastas Inicializar e registro...' -ForegroundColor Cyan
@@ -502,8 +547,8 @@ if ($script:Falhas.Count -eq 0) {
 } else {
     Write-Host "  Concluido com $($script:Falhas.Count) pendencia(s):" -ForegroundColor Yellow
     foreach ($f in $script:Falhas) { Write-Host "    - $f" -ForegroundColor Yellow }
-    Write-Host '  Execute novamente como Administrador (botao direito >'
-    Write-Host '  "Executar como administrador") para concluir.'
+    Write-Host '  Execute novamente e responda Sim ao pedido de permissao do'
+    Write-Host '  Windows para concluir.'
 }
 Write-Host '======================================================='
 Write-Host '  Para reativar: instalar-na-inicializacao.bat'

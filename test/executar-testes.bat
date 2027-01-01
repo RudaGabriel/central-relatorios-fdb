@@ -1,7 +1,7 @@
 @echo off
 setlocal enabledelayedexpansion
 :: =========================================================
-::  executar-testes.bat                                v1.1.0
+::  executar-testes.bat                                v1.1.1
 ::  Autor: Ruda Gabriel
 ::  Roda a bateria de testes automaticos do sistema (servidor
 ::  e gerador de relatorio) usando o Firebird SIMULADO de
@@ -12,31 +12,29 @@ setlocal enabledelayedexpansion
 ::  Uso: duplo clique, ou "test\executar-testes.bat" de qualquer
 ::  pasta. Codigo de saida: 0 = tudo passou, 1 = falha/erro.
 ::
-::  CHANGELOG 1.1.0 - 2026-12-04 - Os testes foram divididos em
-::   varios arquivos (test\*.test.js, com os auxiliares em
-::   test\apoio.js). Roda todos, um arquivo por vez
-::   (--test-concurrency=1), e exige o Node.js 22 ou superior, o
-::   mesmo que o instalador instala. Mantem CRLF - edite com editor
-::   que preserve CRLF.
+::  CHANGELOG 1.1.1 - 2027-01-01 - Funciona em pasta com
+::   parenteses no nome, como "Relatorios (1)". Mantem CRLF -
+::   edite com editor que preserve CRLF.
 :: =========================================================
 
 :: Saida dos testes tem acentos: UTF-8 no console.
-chcp 65001 >nul 2>&1
+chcp 65001 <nul >nul 2>&1
 title Relatorios - Bateria de testes
 
 :: Sempre a partir da raiz do projeto (pasta acima de "test"),
 :: qualquer que seja a pasta de onde o .bat foi chamado.
+set "PASTA=%~dp0.."
 pushd "%~dp0.." 2>nul
 if errorlevel 1 (
     echo.
-    echo  [ERRO] Nao foi possivel acessar a pasta do projeto: %~dp0..
+    echo  [ERRO] Nao foi possivel acessar a pasta do projeto: !PASTA!
     goto :fim_erro
 )
 
 if not exist "test\apoio.js" (
     echo.
     echo  [ERRO] test\apoio.js nao encontrado em:
-    echo    %CD%
+    echo    !CD!
     echo  Verifique se a pasta do sistema esta completa.
     goto :fim_erro
 )
@@ -69,7 +67,7 @@ if !NODE_MAJOR! LSS 22 (
 echo.
 echo  =======================================================
 echo    Bateria de testes - Node.js !NODE_VER!
-echo    Pasta: %CD%
+echo    Pasta: !CD!
 echo  =======================================================
 echo.
 

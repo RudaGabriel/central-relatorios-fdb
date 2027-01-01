@@ -3,11 +3,14 @@
 # Instancia unica via mutex global.
 # Abrir Relatorio: se ja tem aba aberta (SSE), foca ela. Se nao, abre browser.
 #
-# @version 1.9.3
+# @version 1.10.1
 # @author Ruda Gabriel
 # @changelog
 #   (Historico completo das versoes: CHANGELOG.md no repositorio.)
-#   1.9.3 - 2026-12-10 - Mensagens do log em linguagem formal ("novamente" no lugar de "de novo").
+#   1.10.1 - 2027-01-01 - Funciona em pasta com colchetes no nome: antes, a bandeja nao encontrava os arquivos do
+#                         sistema e esperava 30 minutos por eles; aberta por um atalho .bat, nao abria o navegador
+#                         nem outro programa. O "&" do nome do sistema aparece no menu, e um nome longo nao deixa
+#                         mais o icone sem texto.
 
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -40,6 +43,10 @@ $ErrorActionPreference = 'SilentlyContinue'
 # ---------------------------------------------------------------------------
 $DIR      = Split-Path -Parent $MyInvocation.MyCommand.Path
 $LOG_PATH = Join-Path $DIR "relatorio.log"
+# v1.10.1: o Start-Process do PowerShell 5.1 le a pasta atual como curinga. Aberta por um atalho .bat em
+# "Relatorios [loja]", a bandeja nao abria o navegador, o log nem nenhum outro programa. Os caminhos usados
+# neste arquivo sao sempre completos.
+Set-Location -LiteralPath $env:SystemRoot
 function Write-TrayLog {
     param([string]$Msg, [string]$Nivel = "INFO")
     try {
@@ -48,7 +55,7 @@ function Write-TrayLog {
         # dias diferentes na virada da meia-noite).
         $agora = Get-Date
         $linha = "[{0:dd-MM-yyyy}] [{0:HH:mm:ss}] [TRAY] {1}{2}" -f $agora, $prefixo, $Msg
-        Add-Content -Path $LOG_PATH -Value $linha -Encoding UTF8 -ErrorAction SilentlyContinue
+        Add-Content -LiteralPath $LOG_PATH -Value $linha -Encoding UTF8 -ErrorAction SilentlyContinue
     } catch {}
 }
 
@@ -76,6 +83,26 @@ Write-TrayLog "Mutex adquirido - nenhuma outra instancia ativa."
 # ---------------------------------------------------------------------------
 $cfgPath = Join-Path $DIR "config.json"
 
+# v1.10.0: config.json ausente, vazio, com erro ou em uso por outro programa:
+# tenta novamente por instantes e depois usa a copia config.json.bak, como o
+# servidor faz. Sem isso a bandeja ficava com a porta padrao, nao encontrava o
+# servidor na porta configurada e o reiniciava sem parar.
+# Devolve $null se nenhum dos dois servir (valem os padroes, como no servidor).
+function Read-Config {
+    param([int]$Tentativas = 4)
+    foreach ($arq in @($cfgPath, "$cfgPath.bak")) {
+        for ($t = 1; $t -le $Tentativas; $t++) {
+            if (-not (Test-Path -LiteralPath $arq)) { break }
+            try {
+                $o = [System.IO.File]::ReadAllText($arq, [System.Text.Encoding]::UTF8).TrimStart([char]0xFEFF) | ConvertFrom-Json
+                if ($o -is [System.Management.Automation.PSCustomObject]) { return $o }
+            } catch {}
+            if ($t -lt $Tentativas) { Start-Sleep -Milliseconds 150 }
+        }
+    }
+    return $null
+}
+
 $APP_NAME  = "Relatorios"
 $PORT      = 7734
 $MAQUINA_IP = $null
@@ -84,9 +111,8 @@ $FB_USER = "SYSDBA"
 $FB_PASS = "masterkey"
 
 try {
-    if (Test-Path $cfgPath) {
-        $raw = [System.IO.File]::ReadAllText($cfgPath, [System.Text.Encoding]::UTF8).TrimStart([char]0xFEFF)
-        $cfg = $raw | ConvertFrom-Json
+    $cfg = Read-Config
+    if ($cfg) {
         if ($cfg.appName -and $cfg.appName -ne "") { $APP_NAME = $cfg.appName }
         if ($cfg.porta   -and $cfg.porta    -gt 0)  { $PORT     = [int]$cfg.porta }
         # SEGURANCA FIX: fbUser/fbPass agora podem vir do config.json em vez de
@@ -115,6 +141,9 @@ Write-TrayLog "Tray iniciando | App: $APP_NAME | Porta: $PORT"
 # $ADDR_LOCAL -> usado em Invoke-WebRequest (sempre IPv4 127.0.0.1, nunca falha por ::1)
 $ADDR       = "http://localhost:$PORT"
 $ADDR_LOCAL = "http://127.0.0.1:$PORT"
+# v1.10.0: identifica a bandeja. O servidor recusa comandos (encerrar, reiniciar, navegar)
+# que poderiam ter partido de outro site aberto no navegador; um site nao consegue enviar isto.
+$CABECALHO  = @{ 'X-Cliente' = 'Bandeja' }
 
 # ---------------------------------------------------------------------------
 # Funcao: Abre relatorio - foca aba existente se possivel
@@ -130,7 +159,7 @@ function Open-Relatorio {
 
     if ($clients -gt 0) {
         if ($UrlPath -eq "/") {
-            try { Invoke-WebRequest "$ADDR_LOCAL/api/navigate/hoje" -UseBasicParsing -TimeoutSec 2 | Out-Null } catch {}
+            try { Invoke-WebRequest "$ADDR_LOCAL/api/navigate/hoje" -Headers $CABECALHO -UseBasicParsing -TimeoutSec 2 | Out-Null } catch {}
         } else {
             try { Start-Process ($ADDR + $UrlPath) } catch {}
         }
@@ -197,19 +226,19 @@ $serverScript = Join-Path $DIR "servidor-relatorio.js"
 # para unidade de rede ainda mapeando no boot) - sem nenhum log, essa
 # espera parecia um travamento sem explicacao nenhuma. Agora registra o
 # inicio da espera e, se de fato demorar, um aviso a cada minuto.
-if (-not (Test-Path $serverScript)) {
+if (-not (Test-Path -LiteralPath $serverScript)) {
     Write-TrayLog "servidor-relatorio.js nao encontrado em '$serverScript' - aguardando ate 30min (rede pode estar mapeando no boot)." "AVISO"
 }
 $maxTentativas = 120
 $tentativa     = 0
-while (-not (Test-Path $serverScript) -and $tentativa -lt $maxTentativas) {
+while (-not (Test-Path -LiteralPath $serverScript) -and $tentativa -lt $maxTentativas) {
     $tentativa++
     if ($tentativa % 4 -eq 0) {
         Write-TrayLog "Ainda aguardando servidor-relatorio.js aparecer (${tentativa}/${maxTentativas} tentativas, ~$([math]::Round($tentativa*15/60,1))min)." "AVISO"
     }
     Start-Sleep -Seconds 15
 }
-if (-not (Test-Path $serverScript)) {
+if (-not (Test-Path -LiteralPath $serverScript)) {
     Write-TrayLog "servidor-relatorio.js CONTINUA ausente apos 30min de espera - desistindo. Verifique se o arquivo existe em '$DIR'." "ERRO"
     [System.Windows.Forms.MessageBox]::Show(
         (([regex]::Unescape("N\u00e3o foi poss\u00edvel encontrar o servidor-relatorio.js em:`n")) + $DIR + ([regex]::Unescape("`n`nReinstale o sistema ou verifique se a pasta est\u00e1 completa."))),
@@ -287,7 +316,7 @@ function Stop-ServidorOrdenado {
     $param = if ($Reiniciar) { "reiniciar=1&origem=bandeja" } else { "origem=bandeja" }
     $pediu = $false
     try {
-        Invoke-WebRequest "$ADDR_LOCAL/api/encerrar?$param" -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop | Out-Null
+        Invoke-WebRequest "$ADDR_LOCAL/api/encerrar?$param" -Headers $CABECALHO -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop | Out-Null
         $pediu = $true
     } catch {}
 
@@ -375,13 +404,8 @@ if ($_portaAbriu) {
 # O servidor SEMPRE sobrescreve maquinaIP com o IP real da maquina na inicializacao,
 # entao aqui sempre obteremos o valor correto e atualizado.
 try {
-    if (Test-Path $cfgPath) {
-        $raw2 = [System.IO.File]::ReadAllText($cfgPath, [System.Text.Encoding]::UTF8).TrimStart([char]0xFEFF)
-        $cfg2 = $raw2 | ConvertFrom-Json
-        if ($cfg2.maquinaIP -and $cfg2.maquinaIP -ne "") {
-            $MAQUINA_IP = $cfg2.maquinaIP.Trim()
-        }
-    }
+    $cfg2 = Read-Config
+    if ($cfg2 -and $cfg2.maquinaIP) { $MAQUINA_IP = ([string]$cfg2.maquinaIP).Trim() }
 } catch {}
 
 # ---------------------------------------------------------------------------
@@ -1000,7 +1024,7 @@ function Invoke-Api {
     param([string]$Rota, [string]$Metodo = "GET", $Corpo = $null, [int]$Timeout = 4)
     $script:ultimoErroApi = ""
     try {
-        $p = @{ Uri = "$ADDR_LOCAL$Rota"; Method = $Metodo; UseBasicParsing = $true; TimeoutSec = $Timeout; ErrorAction = 'Stop'; Headers = @{ 'X-Cliente' = 'Bandeja' } }
+        $p = @{ Uri = "$ADDR_LOCAL$Rota"; Method = $Metodo; UseBasicParsing = $true; TimeoutSec = $Timeout; ErrorAction = 'Stop'; Headers = $CABECALHO }
         if ($null -ne $Corpo) {
             $p.Body = [System.Text.Encoding]::UTF8.GetBytes(($Corpo | ConvertTo-Json -Compress))
             $p.ContentType = 'application/json; charset=utf-8'
@@ -1040,10 +1064,8 @@ function Show-Mensagem([string]$Texto, [string]$Titulo, [string]$Icone = "Inform
 }
 function Get-MaquinaIP {
     try {
-        if (Test-Path $cfgPath) {
-            $c = [System.IO.File]::ReadAllText($cfgPath, [System.Text.Encoding]::UTF8).TrimStart([char]0xFEFF) | ConvertFrom-Json
-            if ($c.maquinaIP) { return ([string]$c.maquinaIP).Trim() }
-        }
+        $c = Read-Config -Tentativas 1
+        if ($c -and $c.maquinaIP) { return ([string]$c.maquinaIP).Trim() }
     } catch {}
     if ($MAQUINA_IP) { return $MAQUINA_IP }
     return "127.0.0.1"
@@ -1200,11 +1222,12 @@ function Show-Dispositivos {
 # Icone da bandeja
 # ---------------------------------------------------------------------------
 $tray         = New-Object System.Windows.Forms.NotifyIcon
-$tray.Text    = $APP_NAME
+# O Windows recusa mais de 63 letras aqui, e o texto ficaria vazio.
+$tray.Text    = $APP_NAME.Substring(0, [Math]::Min(63, $APP_NAME.Length))
 $tray.Visible = $true
 
 $faviconPath = Join-Path $DIR "favicon.png"
-if (Test-Path $faviconPath) {
+if (Test-Path -LiteralPath $faviconPath) {
     # v1.8.0: icone montado com transparencia de verdade ([RelTray.Icones]::DeArquivo);
     # o caminho antigo (GetHicon) deixava as bordas pretas. Fica so de reserva.
     $iconeOk = $false
@@ -1258,7 +1281,8 @@ $menu.ShowImageMargin = $true
 
 # --- Cabecalho: nome + status (atualizado toda vez que o menu abre) ---
 $cabTitulo = New-Object System.Windows.Forms.ToolStripLabel
-$cabTitulo.Text = $APP_NAME
+# No menu, um "&" isolado vira sublinhado da letra seguinte e some do texto; dois mostram um "&".
+$cabTitulo.Text = $APP_NAME.Replace('&', '&&')
 $cabTitulo.Font = New-Object System.Drawing.Font($menu.Font.FontFamily, ($menu.Font.Size + 0.5), [System.Drawing.FontStyle]::Bold)
 $cabTitulo.ForeColor = [System.Drawing.Color]::FromArgb(17, 24, 39)
 $cabTitulo.Padding = New-Object System.Windows.Forms.Padding(2, 6, 2, 0)
@@ -1312,8 +1336,8 @@ $menu.Items.Add((New-ItemMenu "Atualizar dados de hoje" "atualizar" "#16A34A" {
     $clients = Get-SseClients
     if ($clients -gt 0) {
         # Aba aberta: navega para / (reload) e forca foco
-        try { Invoke-WebRequest "$ADDR_LOCAL/api/navigate/hoje" -UseBasicParsing -TimeoutSec 2 | Out-Null } catch {}
-        try { Invoke-WebRequest "$ADDR_LOCAL/api/navigate/foco" -UseBasicParsing -TimeoutSec 1 | Out-Null } catch {}
+        try { Invoke-WebRequest "$ADDR_LOCAL/api/navigate/hoje" -Headers $CABECALHO -UseBasicParsing -TimeoutSec 2 | Out-Null } catch {}
+        try { Invoke-WebRequest "$ADDR_LOCAL/api/navigate/foco" -Headers $CABECALHO -UseBasicParsing -TimeoutSec 1 | Out-Null } catch {}
     } else {
         # Sem aba aberta: abre /atualizar no browser (redireciona para / apos limpar cache)
         try { Start-Process "$ADDR/atualizar" } catch {}
@@ -1324,9 +1348,9 @@ $menu.Items.Add((New-ItemMenu "Gerar por per\u00edodo..." "periodo" "#7C3AED" {
     if ($clients -gt 0) {
         # Aba aberta: abre modal de periodo via SSE (nao abre nova aba)
         try {
-            Invoke-WebRequest "$ADDR_LOCAL/api/navigate/hash/periodo" -UseBasicParsing -TimeoutSec 2 | Out-Null
+            Invoke-WebRequest "$ADDR_LOCAL/api/navigate/hash/periodo" -Headers $CABECALHO -UseBasicParsing -TimeoutSec 2 | Out-Null
         } catch {}
-        try { Invoke-WebRequest "$ADDR_LOCAL/api/navigate/foco" -UseBasicParsing -TimeoutSec 1 | Out-Null } catch {}
+        try { Invoke-WebRequest "$ADDR_LOCAL/api/navigate/foco" -Headers $CABECALHO -UseBasicParsing -TimeoutSec 1 | Out-Null } catch {}
     } else {
         # Sem aba aberta: abre /periodo no browser
         try { Start-Process "$ADDR/periodo" } catch {}
@@ -1394,7 +1418,7 @@ $subCfg.DropDownItems.Add((New-ItemMenu "Editar configura\u00e7\u00f5es..." "con
     $rn = Invoke-Api "/api/navigate/config" -Timeout 2
     if ($rn -and $rn.clients) { $enviado = [int]$rn.clients }
     if ($enviado -gt 0) {
-        try { Invoke-WebRequest "$ADDR_LOCAL/api/navigate/foco" -UseBasicParsing -TimeoutSec 1 | Out-Null } catch {}
+        try { Invoke-WebRequest "$ADDR_LOCAL/api/navigate/foco" -Headers $CABECALHO -UseBasicParsing -TimeoutSec 1 | Out-Null } catch {}
     } else {
         try {
             Start-Process "$ADDR/config"
@@ -1441,7 +1465,7 @@ $subCfg.DropDownItems.Add((New-ItemMenu "Selecionar banco (FDB)..." "banco" "#47
     $clients = Get-SseClients
     if ($clients -gt 0) {
         try {
-            Invoke-WebRequest "$ADDR_LOCAL/api/navigate/selecionar-fdb" -UseBasicParsing -TimeoutSec 2 | Out-Null
+            Invoke-WebRequest "$ADDR_LOCAL/api/navigate/selecionar-fdb" -Headers $CABECALHO -UseBasicParsing -TimeoutSec 2 | Out-Null
         } catch {
             # Fallback: abre nova aba
             try { Start-Process "$ADDR/selecionar-fdb" } catch {}
@@ -1492,7 +1516,7 @@ $subFer.DropDownItems.Add((New-ItemMenu "Copiar endere\u00e7o de acesso" "link" 
 $subFer.DropDownItems.Add((New-Separador)) | Out-Null
 $subFer.DropDownItems.Add((New-ItemMenu "Abrir pasta do sistema" "pasta" "#EA580C" { try { Start-Process explorer.exe -ArgumentList "`"$DIR`"" } catch {} })) | Out-Null
 $subFer.DropDownItems.Add((New-ItemMenu "Abrir o log (relatorio.log)" "log" "#EA580C" {
-    if (-not (Test-Path $LOG_PATH)) { Show-Mensagem (L "O relatorio.log ainda n\u00e3o existe.") "$APP_NAME"; return }
+    if (-not (Test-Path -LiteralPath $LOG_PATH)) { Show-Mensagem (L "O relatorio.log ainda n\u00e3o existe.") "$APP_NAME"; return }
     try { Start-Process notepad.exe -ArgumentList "`"$LOG_PATH`"" } catch {}
 })) | Out-Null
 $subFer.DropDownItems.Add((New-ItemMenu "Acompanhar o log ao vivo" "aovivo" "#EA580C" {
@@ -1501,7 +1525,7 @@ $subFer.DropDownItems.Add((New-ItemMenu "Acompanhar o log ao vivo" "aovivo" "#EA
 })) | Out-Null
 $subFer.DropDownItems.Add((New-ItemMenu "Cliente da API (api.ps1)" "terminal" "#EA580C" {
     $api = Join-Path $DIR "api.ps1"
-    if (-not (Test-Path $api)) { Show-Mensagem (L "api.ps1 n\u00e3o encontrado na pasta do sistema.") "$APP_NAME" "Warning"; return }
+    if (-not (Test-Path -LiteralPath $api)) { Show-Mensagem (L "api.ps1 n\u00e3o encontrado na pasta do sistema.") "$APP_NAME" "Warning"; return }
     try { Start-Process powershell.exe -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-NoExit", "-File", "`"$api`"", "-MaquinaIP", "127.0.0.1") } catch {}
 })) | Out-Null
 $subProg = New-ItemMenu "Programas" "programas" "#EA580C"
@@ -1515,9 +1539,9 @@ $subProg.Add_DropDownOpening({
         $alvo.DropDownItems.Add($vazio) | Out-Null; return
     }
     foreach ($pg in @($p.programas)) {
-        $it = New-Object System.Windows.Forms.ToolStripMenuItem([string]$pg.nome)
+        $it = New-Object System.Windows.Forms.ToolStripMenuItem(([string]$pg.nome).Replace('&', '&&'))
         $it.Tag = [string]$pg.nome
-        if (-not $pg.existe) { $it.Enabled = $false; $it.Text = [string]$pg.nome + (L "  (arquivo n\u00e3o encontrado)") }
+        if (-not $pg.existe) { $it.Enabled = $false; $it.Text += (L "  (arquivo n\u00e3o encontrado)") }
         $it.Add_Click({
             param($s, $e)
             $r = Invoke-Api "/api/programas/abrir" -Metodo POST -Corpo @{ nome = [string]$s.Tag } -Timeout 5
@@ -1776,7 +1800,8 @@ function Write-DiagnosticoInicio {
         # com a inicializacao deste sistema funcionando.
         $abreAqui = {
             param($tt)
-            $ac = (@($tt.Actions | ForEach-Object { ("" + $_.Execute + " " + $_.Arguments).Trim() }) -join " | ")
+            # Na espera pela pasta de rede, o apostrofo do caminho vem dobrado.
+            $ac = (@($tt.Actions | ForEach-Object { ("" + $_.Execute + " " + $_.Arguments).Trim() }) -join " | ").Replace("''", "'")
             foreach ($a in $alvos) { if ($ac.IndexOf($a, [StringComparison]::OrdinalIgnoreCase) -ge 0) { return $true } }
             return $false
         }
@@ -1810,9 +1835,12 @@ function Write-DiagnosticoInicio {
             if ($usu -and $usu -notmatch '^S-1-' -and $nomeUsu -ne $env:USERNAME) {
                 Write-TrayLog ("Inicializacao automatica: a tarefa '" + $t.TaskName + "' e' do usuario " + $usu + ", mas quem esta usando o computador e' " + $eu + " - ela nao dispara no logon deste usuario. Execute instalar-na-inicializacao.bat novamente (versao 1.16.0 ou mais nova).") "AVISO"
             }
-            $m = [regex]::Match($acao, "[`"']([^`"']*launcher\.vbs)[`"']", [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
-            if ($m.Success -and -not (Test-Path -LiteralPath $m.Groups[1].Value)) {
-                Write-TrayLog ("Inicializacao automatica: a tarefa '" + $t.TaskName + "' abre um launcher.vbs que nao existe mais (" + $m.Groups[1].Value + ") - o sistema nao inicia com o Windows. Execute instalar-na-inicializacao.bat nesta pasta ($DIR).") "AVISO"
+            # Caminho entre aspas ou, na espera pela pasta de rede, entre apostrofos. v1.10.1: o apostrofo
+            # do nome da pasta encerrava o caminho antes da hora, e saia um aviso falso.
+            $m = [regex]::Match($acao, '"([^"]*launcher\.vbs)"|''((?:[^'']|'''')*launcher\.vbs)''', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+            $abre = if ($m.Groups[1].Success) { $m.Groups[1].Value } else { $m.Groups[2].Value.Replace("''", "'") }
+            if ($m.Success -and -not (Test-Path -LiteralPath $abre)) {
+                Write-TrayLog ("Inicializacao automatica: a tarefa '" + $t.TaskName + "' abre um launcher.vbs que nao existe mais (" + $abre + ") - o sistema nao inicia com o Windows. Execute instalar-na-inicializacao.bat nesta pasta ($DIR).") "AVISO"
             } elseif (-not $estaPasta) {
                 Write-TrayLog ("Inicializacao automatica: a tarefa '" + $t.TaskName + "' abre o sistema de outra pasta, nao desta ($DIR). Se esta e' a pasta em uso, execute instalar-na-inicializacao.bat nela.") "AVISO"
             }

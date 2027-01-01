@@ -7,24 +7,25 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.46.0 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.47.1 |
 | [`escolher-banco.js`](#escolher-bancojs) | 1.0.0 |
-| [`atualizador.js`](#atualizadorjs) | 1.0.0 |
-| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.51.0 |
-| [`api.ps1`](#apips1) | 1.8.2 |
-| [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.9.3 |
-| [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.16.2 |
-| [`_criar-tarefa.ps1`](#_criar-tarefaps1) | 1.3.0 |
+| [`atualizador.js`](#atualizadorjs) | 1.0.1 |
+| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.51.1 |
+| [`api.ps1`](#apips1) | 1.8.3 |
+| [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.10.1 |
+| [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.18.1 |
+| [`_config-instalador.js`](#_config-instaladorjs) | 1.1.0 |
+| [`_criar-tarefa.ps1`](#_criar-tarefaps1) | 1.3.1 |
 | [`bootstrap.vbs`](#bootstrapvbs) | removido |
 | [`launcher.vbs`](#launchervbs) | 1.0.2 |
-| [`remover-inicializacao.bat`](#remover-inicializacaobat) | 1.0.1 |
-| [`_remover-inicializacao.ps1`](#_remover-inicializacaops1) | 1.2.1 |
-| [`_instalar-node.ps1`](#_instalar-nodeps1) | 1.3.0 |
-| [`node-firebird.bat`](#node-firebirdbat) | 1.2.0 |
-| [`gerar_relatorio_do_dia.bat`](#gerar_relatorio_do_diabat) | 1.4.3 |
-| [`gerar_relatorio_por_data.bat`](#gerar_relatorio_por_databat) | 1.5.1 |
-| [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.1 |
-| [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.0 |
+| [`remover-inicializacao.bat`](#remover-inicializacaobat) | 1.0.3 |
+| [`_remover-inicializacao.ps1`](#_remover-inicializacaops1) | 1.3.1 |
+| [`_instalar-node.ps1`](#_instalar-nodeps1) | 1.3.1 |
+| [`node-firebird.bat`](#node-firebirdbat) | 1.2.1 |
+| [`gerar_relatorio_do_dia.bat`](#gerar_relatorio_do_diabat) | 1.4.4 |
+| [`gerar_relatorio_por_data.bat`](#gerar_relatorio_por_databat) | 1.5.2 |
+| [`gerar_relatorio_intervalo.bat`](#gerar_relatorio_intervalobat) | 1.5.2 |
+| [`test/executar-testes.bat`](#testexecutar-testesbat) | 1.1.1 |
 | [`relatorio/estilo.css`](#relatorio-pasta-do-relatório-clássico) | 1.13.1 |
 | [`relatorio/pagina.html`](#relatorio-pasta-do-relatório-clássico) | 1.1.2 |
 | [`relatorio/script/NN-nome.js`](#relatorio-pasta-do-relatório-clássico) (24 arquivos; `20-descontos-analise.js` em 1.4.4, `55-renderizacao.js` em 1.3.1, `23-pin.js` em 1.1.0, `60-paineis-e-hud.js` em 1.2.0, `90-qr-code.js` em 1.1.0, `45-busca-filtros.js` em 1.2.0, `70-ajuda-e-importacao.js` em 1.1.1, `92-configuracoes.js` em 1.5.0, `94-recarga-e-celular.js` em 1.3.1, `10-opcoes-da-tela.js` em 1.0.2, `50-copia.js` em 1.0.1, `80-atualizar-sem-recarregar.js` em 1.0.2, `85-atalhos.js` em 1.0.2, `30-duplicatas.js` em 1.0.1, `40-preferencias.js` em 1.1.0, `65-recarregar-mudancas.js` em 1.0.1, `75-botoes-e-interface.js` em 1.0.3, `00-base.js` em 1.1.0, os demais em 1.0.0) | 1.0.0 |
@@ -45,6 +46,33 @@ Versões em uso hoje:
 ---
 
 ## `servidor-relatorio.js`
+
+### 2.47.1 — 2027-01-01
+
+- **Uma falha passageira não desconecta os administradores.** Se o `pin-sessoes.json` existia e não podia ser lido no instante em que o servidor ligava (antivírus, cópia de segurança, pasta de rede), ele era substituído por uma lista nova, e todos os administradores precisavam digitar o PIN novamente. Agora o arquivo nunca é regravado nessa situação:
+  - até a leitura funcionar, os códigos já entregues ficam suspensos, porque algum deles pode ter sido cancelado; a leitura é repetida a cada pedido de um administrador, no máximo uma vez por segundo, e então todos voltam a valer, sem digitar nada;
+  - quem digita o PIN nesse intervalo entra normalmente e continua conectado; **Sair** e a troca do PIN feitos nele são acrescentados ao arquivo quando ele volta;
+  - um arquivo com erro ou que desapareceu continua exigindo o PIN de todos, como antes.
+- **Exceção do túnel restrita a este computador.** Com o PIN de acesso ligado, um domínio fora de `enderecosPermitidos` só é aceito quando o túnel ou proxy está instalado no próprio computador do servidor. Antes, bastava a um aparelho da rede enviar o cabeçalho `X-Forwarded-For` para escapar da conferência do endereço. Túnel em outro computador: inclua o domínio em `enderecosPermitidos`.
+- **Acentos no caminho do banco.** Ao escolher, pelo botão *Procurar*, um banco em uma pasta como `Automação`, aparecia "Arquivo não encontrado", porque o caminho chegava ao servidor com os acentos trocados.
+
+### 2.47.0 — 2027-01-01
+
+**Configurações protegidas contra perda e acesso mais seguro pela rede.**
+
+- **`config.json` nunca mais é regravado sem os dados.** Uma falha de leitura, um arquivo vazio ou um JSON com erro era tratado como instalação nova: ao ligar, o servidor regravava o arquivo só com o IP da máquina, o nome da loja, o PIN e o banco se perdiam e o acesso pela rede ficava sem PIN. Agora:
+  - só a falta do arquivo e da cópia vale como instalação nova, e toda gravação parte de um conteúdo válido;
+  - a gravação é confirmada no disco e conferida antes de o arquivo ser trocado, e a cópia `config.json.bak` é refeita ao ligar e a cada gravação;
+  - com o arquivo vazio, com erro ou apagado, as configurações voltam da cópia, e o arquivo com erro fica guardado em `config.json.corrompido`;
+  - sem cópia válida, nada é gravado e o acesso pela rede fica suspenso (resposta 503), porque o PIN não pode ser conferido. O computador do servidor continua funcionando, o motivo vai para o log, e o acesso volta em até 15 segundos depois de o arquivo ser corrigido;
+  - um arquivo salvo em UTF-16 pelo Bloco de Notas é aceito e convertido para UTF-8.
+- **Limite de tentativas do PIN sem contorno.** O limite por aparelho e o somado de todos os aparelhos valem também para envios simultâneos, no PIN de usuário e no de administrador. O endereço para onde a página volta depois do PIN nunca é uma rota da API, e a chave dos aparelhos (`pin-segredo.key`) que não pôde ser lida não é mais substituída.
+- **Endereço conferido (religação de DNS).** O servidor só atende pelo IP, pelo nome do computador, por nomes sem ponto ou de rede interna (`.local` e semelhantes), pelo Tailscale e pelos domínios da nova chave `enderecosPermitidos` do `config.json` (aceita `*.exemplo.com`). Por túnel ou proxy com o PIN de acesso ligado, qualquer domínio continua aceito.
+- **Comandos não acionáveis por outro site.** `/api/encerrar`, `/api/restart`, `/api/abrir-picker-fdb` e `/api/navigate/...` exigem a prova de que partiram do sistema: o cabeçalho `X-Cliente`, uma página deste servidor ou um programa que não é navegador. Em http pela rede, o navegador não informa a origem, e outro site conseguia acioná-los. A bandeja de uma versão anterior, que continua aberta durante a atualização automática, segue aceita. Digitados no navegador pelo IP, os comandos são recusados; por `localhost`, continuam aceitos.
+- **Sessão de administrador por aparelho.** Cada um recebe um código próprio, válido por um ano. **Sair do modo administrador** cancela o código daquele aparelho, mesmo que tenha sido copiado, sem afetar os outros; trocar o PIN cancela todos. Quem já tinha entrado continua conectado e recebe a sessão nova ao abrir uma página (o código antigo é aceito por 60 dias). Os códigos cancelados ficam em `pin-sessoes.json`.
+- **Limites por aparelho.** No máximo 40 telas em tempo real por endereço (200 no total) e 10 erros de tela por minuto no log (30 no total), para um aparelho com defeito não prejudicar os outros.
+- `/api/info` só informa o nome do computador, o processo, a pasta e o banco a quem pode gerir o servidor.
+- Se o banco escolhido não puder ser gravado no `config.json`, o log avisa que será preciso escolhê-lo novamente.
 
 ### 2.46.0 — 2026-12-30
 
@@ -608,6 +636,10 @@ Escolha do banco pela atividade mais recente. Sem dependências; só leitura (SE
 
 Atualização automática: procura no GitHub, baixa o pacote, confere e troca os arquivos da pasta de uso. Sem dependências; também roda em linha de comando (`node atualizador.js [--procurar]`).
 
+### 1.0.1 — 2027-01-01
+
+- `config.json.bak`, `config.json.corrompido` e `pin-sessoes.json`, criados pelo sistema, entram na lista de arquivos que nunca são substituídos.
+
 ### 1.0.0 — 2026-12-17
 
 **Primeira versão.** Consulta só `api.github.com` e `codeload.github.com` (HTTPS; redirecionamentos só para o GitHub), com limites de tempo e de tamanho. Leitor de zip próprio (deflate e armazenado, soma de verificação de cada arquivo, proteção contra caminhos fora da pasta, limites de quantidade e de tamanho). Troca somente os arquivos do sistema (programas da raiz, `relatorio/` e `paineis/`) e nunca toca em `config.json`, `relatorio.log`, caches, ícones, fotos, chave do PIN nem no estado da própria atualização. Antes de instalar, confere os arquivos essenciais, a sintaxe (`node --check`) e se as bibliotecas do `package.json` não mudaram; guarda uma cópia em `atualizacao/copia-AAAAMMDD-HHMMSS` (as três últimas), repete a troca de arquivos em uso (Windows) e desfaz tudo se algo falhar. Remove os arquivos de `relatorio/` e `paineis/` que não existem mais no pacote. Commit só de documentação ou de testes marca a versão como vista sem reiniciar o servidor. Estado em `atualizacao-estado.json`.
@@ -617,6 +649,12 @@ Atualização automática: procura no GitHub, baixa o pacote, confere e troca os
 ## `gerar-relatorio-html.js`
 
 Gerador do relatório.
+
+### 3.51.1 — 2027-01-01
+
+- **Itens proibidos continuam ocultos quando o `config.json` tem um problema.** Com o arquivo vazio, com erro ou em uso por outro programa, o relatório era gerado com os valores padrão: os termos de `proibidos` voltavam a aparecer e o nome da loja, os limites de desconto e as teclas de atalho se perdiam naquela geração. Agora a leitura é repetida por instantes e, se não der certo, vale a cópia `config.json.bak`, a mesma que o servidor usa.
+- O arquivo é entendido como no servidor: UTF-16 (Bloco de Notas) e número com zero à esquerda também são aceitos.
+- O aviso no `relatorio.log` informa o motivo e nunca cita o conteúdo do arquivo, que guarda o PIN e a senha do banco.
 
 ### 3.51.0 — 2026-12-23
 
@@ -1275,6 +1313,13 @@ gerenciais do filtro [proibidos] são convertidas manualmente por fora do fluxo 
 
 Cliente de linha de comando.
 
+### 1.8.3 — 2027-01-01
+
+- **Porta do `config.json` respeitada.** Aberto pelo menu da bandeja (*Ferramentas → Cliente da API*) ou por um script com `powershell -File`, o cliente procurava o `config.json` na raiz do disco, não o encontrava e usava sempre a porta padrão 7734: em uma loja com outra porta, todos os comandos falhavam. A causa é uma limitação do Windows PowerShell 5.1, que só informa a pasta do script depois de ler os parâmetros.
+- **PIN de acesso ligado:** no computador do servidor, todos os comandos eram recusados (HTTP 401), porque o cliente chegava pelo endereço da rede gravado no `config.json`. Agora ele usa o endereço local, onde o PIN não é pedido, como a bandeja, e abre o navegador em `localhost`, como os atalhos. Em outro computador, a mensagem explica que o comando deve ser executado no computador do servidor.
+- **Motivo das recusas:** no Windows PowerShell 5.1, aparecia só o código HTTP, sem o texto enviado pelo servidor. A mensagem do `restart` recusado, que descrevia regras de versões antigas, deu lugar a esse texto.
+- Funciona também em pasta com colchetes no nome, inclusive ao abrir o navegador.
+
 ### 1.8.2 — 2026-12-10
 
 - Mensagens em linguagem formal ("novamente" no lugar de "de novo").
@@ -1342,6 +1387,18 @@ Cliente de linha de comando.
 ## `iniciar-tray.ps1`
 
 Ícone da bandeja.
+
+### 1.10.1 — 2027-01-01
+
+- **Pasta com colchetes no nome:** em uma pasta como `Relatorios [loja]`, a bandeja não encontrava o `servidor-relatorio.js`, esperava 30 minutos por ele, não gravava nada no `relatorio.log` e terminava com erro. O PowerShell lia os colchetes como curinga. Aberta por um atalho `.bat` nessa pasta, ela também não abria o navegador, o log nem nenhum outro programa, sem avisar.
+- **"&" no nome do sistema ou de um programa da lista:** o menu mostra "Loja & Cia"; antes, o sinal desaparecia.
+- **Nome do sistema com mais de 63 letras:** o texto que aparece com o mouse sobre o ícone ficava vazio; agora mostra o começo do nome.
+- **Pasta com apóstrofo no nome**, como `Loja d'Oeste`: a conferência da inicialização automática não avisa mais, por engano, que a tarefa abre um `launcher.vbs` que não existe.
+
+### 1.10.0 — 2027-01-01
+
+- **Cópia das configurações:** com o `config.json` ausente, vazio, com erro ou em uso por outro programa, a bandeja tenta novamente por instantes e depois usa a cópia `config.json.bak`, como o servidor. Antes, ela ficava com a porta padrão: em uma loja com outra porta, não encontrava o servidor e o reiniciava sem parar.
+- Os comandos enviados ao servidor levam o cabeçalho `X-Cliente: Bandeja`, que os distingue dos pedidos de outros sites.
 
 ### 1.9.3 — 2026-12-10
 
@@ -1503,6 +1560,34 @@ a linha de comando de qualquer processo e' visivel a todos os usuarios da maquin
 
 Instalador da inicialização automática.
 
+### 1.18.1 — 2027-01-01
+
+Correções encontradas ao executar o instalador em um Windows de verdade, pelo GitHub Actions.
+
+- **Pasta com parênteses no nome:** em uma pasta como `central-relatorios (1)`, nome comum quando o arquivo é baixado duas vezes, a janela fechava sem instalar nada.
+- **Permissão de Administrador em pasta com "&" ou colchetes no nome, ou com parênteses em um caminho sem nenhum espaço**, como `C:\relatorios(1)`: depois de aceito o pedido de permissão, a janela nova fechava em seguida, sem instalar nada. O Windows descarta as aspas do caminho ao abrir um `.bat` com essa permissão; agora, quem a recebe é o Prompt de Comando, que abre o instalador com o caminho completo.
+- **Pasta de rede:** cada execução deixava no Windows mais uma unidade temporária (`Z:`, `Y:` etc.) apontando para a pasta do sistema. Ela é devolvida em seguida.
+- **Nome do sistema com barra, dois pontos, aspas ou outro sinal que o Windows recusa em nome de arquivo** (`\ / : * ? " < > |`): em uma "Loja 24/7", a tarefa agendada não era criada, e a instalação parava antes de liberar a porta e de ligar o servidor. Na tarefa, no atalho e no firewall, cada sinal vira um traço ("Loja 24-7"); na tela, o nome não muda.
+- **Nome do sistema com colchetes**, como "Loja [Centro]": a tarefa agendada completa é mantida (`_criar-tarefa.ps1` 1.3.1), e a básica, usada quando a completa não pode ser criada, recebe os ajustes de bateria e de limite de tempo.
+- **Pasta com apóstrofo no nome**, como `Loja d'Oeste`: quando a tarefa completa não podia ser criada, a básica era criada sem erro, mas não abria o sistema, porque o `schtasks` do Windows lê o apóstrofo como aspas. Nesse caso, o instalador usa o atalho na pasta Inicializar.
+- **Respostas enviadas por outro programa** chegam às perguntas: o comando que ajusta a acentuação da janela as descartava.
+- As mensagens sobre a instalação do Node.js citam o arquivo de registro que existe (`%TEMP%\node-install-log.txt`). Com a permissão recusada, a orientação é executar o instalador novamente e responder *Sim*.
+
+### 1.18.0 — 2027-01-01
+
+- **Acesso pelo Tailscale garantido.** Desde a 1.17.0, a porta fica liberada só em redes privadas e de domínio. O Windows pode marcar a rede do Tailscale como pública, e quem acessa por ele ficaria de fora. O instalador passa a criar uma segunda regra, para a mesma porta, só para os endereços do Tailscale (`100.64.0.0/10`) e em qualquer tipo de rede; a rede de um hotel ou café continua sem acesso. A regra é refeita a cada instalação, mesmo que o nome do sistema ou a porta tenha mudado, e sai com o `remover-inicializacao.bat`.
+- O aviso de rede marcada como pública não considera mais a rede do próprio Tailscale e informa que o acesso por ele continua.
+- **Falha do auxiliar com mensagem própria.** Quando o `_config-instalador.js` não conseguia ser executado (antivírus, Node.js com defeito, disco cheio), a mensagem culpava o `config.json`, que podia estar íntegro, e sugeria renomeá-lo. Agora ela informa o código da falha e o que conferir. Nos dois casos, nada é alterado.
+
+### 1.17.0 — 2027-01-01
+
+**Configurações preservadas e firewall fechado em redes públicas.**
+
+- **`config.json` com problema:** com o arquivo vazio ou com erro, o nome era pedido novamente e o arquivo era regravado só com nome e porta, sem o PIN, o banco e a senha do Firebird. A leitura e a gravação passam para o auxiliar `_config-instalador.js`, com as regras do servidor: vale a cópia `config.json.bak` e, sem ela, o instalador para, explica o que fazer e não altera nada.
+- **Nome da instalação nova:** o nome era gravado por um script temporário montado dentro de um bloco entre parênteses, com parênteses sem escape. O `cmd` os interpreta como o fim do bloco, o que pode interromper a instalação logo depois de o nome ser digitado. Esse trecho deixou de existir.
+- **Firewall só em redes privadas e de domínio:** antes, a porta ficava liberada em qualquer rede, inclusive na de um hotel ou café. A regra antiga é substituída, assim como as que este instalador criou para a mesma porta com outro nome do sistema. **Efeito:** em uma rede marcada como pública no Windows (o mais comum em redes novas), os outros aparelhos não abrem o relatório até ela ser marcada como privada; o instalador avisa e mostra o caminho. Quem já instalou só passa para a regra nova ao executar o instalador novamente.
+- Ao final, recomenda definir um PIN de acesso, que continua desligado por padrão.
+
 ### 1.16.2 — 2026-12-10
 
 - Comentário em linguagem formal ("novamente" no lugar de "de novo"); nenhuma mudança de comportamento.
@@ -1600,9 +1685,28 @@ o "!APP_NAME: =!" que so' deveria TESTAR se o nome estava vazio sobrescrevia a p
 
 ---
 
+## `_config-instalador.js`
+
+Auxiliar do instalador (leitura e gravação do `config.json`).
+
+### 1.1.0 — 2027-01-01
+
+- Nova ação `nome-arquivo`: devolve o nome do sistema sem os sinais que o Windows recusa em nome de arquivo e de tarefa agendada. O instalador a usa para a tarefa, o atalho e as regras do firewall.
+- As ações `nome` e `porta` passam a servir também aos atalhos `gerar_relatorio_*.bat`.
+
+### 1.0.0 — 2027-01-01
+
+**Primeira versão.** Informa ao instalador o nome do sistema e a porta e grava o nome digitado, com as mesmas regras do servidor: uma configuração que não pode ser usada nunca é regravada só com nome e porta. Vale a cópia `config.json.bak`; sem ela, nada é alterado e o instalador para. A gravação é feita em um arquivo temporário, confirmada no disco e só então trocada. As mensagens nunca citam o conteúdo do arquivo.
+
+---
+
 ## `_criar-tarefa.ps1`
 
 Auxiliar do instalador (tarefa agendada).
+
+### 1.3.1 — 2027-01-01
+
+- **Nome do sistema com colchetes**, como "Loja [Centro]": a tarefa completa era criada, mas a conferência não a encontrava, porque o PowerShell lia os colchetes como curinga, e o instalador a trocava pela tarefa básica, que só dispara no logon.
 
 ### 1.3.0 — 2026-11-16
 
@@ -1686,6 +1790,16 @@ Removidos todos os caracteres nao-ASCII (travessao e seta, que estavam apenas em
 
 Removedor da inicialização automática.
 
+### 1.0.3 — 2027-01-01
+
+- **Pasta com parênteses no nome:** em uma pasta como `central-relatorios (1)`, a janela fechava sem remover nada.
+- **Sem resposta, termina:** aberto por outro programa, sem ninguém para responder, o removedor repetia a pergunta sem parar. Agora, depois de 5 tentativas sem S nem N, ele termina sem remover nada e informa isso (código de saída 1).
+- A resposta enviada por outro programa chega à pergunta: o comando que ajusta a acentuação da janela a descartava.
+
+### 1.0.2 — 2027-01-01
+
+- Texto atualizado: a regra de firewall do Tailscale também é removida; a da rede local continua.
+
 ### 1.0.1 — 2026-11-12
 
 **Texto atualizado.** A lista do que é removido dizia "bootstrap local" como se ainda existisse. Agora diz "pasta antiga `%LOCALAPPDATA%\RelatoriosBootstrap`, se existir" (só existe em instalações anteriores à 1.15.0 do instalador). Nenhuma mudança de comportamento.
@@ -1702,6 +1816,22 @@ Mantem CRLF e somente ASCII - edite com editor que preserve CRLF.
 ## `_remover-inicializacao.ps1`
 
 Auxiliar do removedor.
+
+### 1.3.1 — 2027-01-01
+
+- Reconhece a tarefa agendada e a regra de firewall de um sistema com sinais que o Windows recusa em nome de arquivo, como "Loja 24/7", criadas pelo instalador com um traço no lugar de cada um.
+- Remove a tarefa agendada de um sistema com colchetes no nome, como "Loja [Centro]": antes, ela não era encontrada.
+- Em pasta com colchetes no nome, as linhas `[REMOVER]` voltam a ser gravadas no `relatorio.log` da própria pasta, e o pedido de permissão de Administrador funciona.
+- Com alguma pendência, a mensagem final orienta a executar novamente e aceitar o pedido de permissão do Windows.
+
+### 1.3.0 — 2027-01-01
+
+- **Remove a regra de firewall do Tailscale**, criada pelo instalador a partir da versão 1.18.0. Ela é reconhecida pelo nome, com a porta ou o nome do sistema da própria pasta, para não afetar outra instalação no mesmo computador. A regra da rede local continua, como antes.
+
+### 1.2.2 — 2027-01-01
+
+- O pedido de encerramento leva o cabeçalho `X-Cliente`, que o distingue dos pedidos de outros sites.
+- Com o `config.json` vazio ou com erro, o nome e a porta vêm da cópia `config.json.bak`.
 
 ### 1.2.1 — 2026-12-10
 
@@ -1736,6 +1866,10 @@ Tarefas, atalhos e o PowerShell que aguarda a rede com o marcador `#RelatoriosAg
 
 Instalador do Node.js.
 
+### 1.3.1 — 2027-01-01
+
+- **Pasta com colchetes no nome:** em uma pasta como `Relatorios [loja]`, o pedido de permissão de Administrador e a instalação falhavam, porque o PowerShell lê a pasta atual como curinga ao abrir um programa. O nome do sistema volta a aparecer no título da janela.
+
 ### 1.3.0 — 2026-10-05 16:24
 
 **Revisao completa.**
@@ -1757,6 +1891,11 @@ Instalador do Node.js.
 
 Instalador do node-firebird.
 
+### 1.2.1 — 2027-01-01
+
+- O título da janela mostra o nome do sistema também em pasta com apóstrofo no nome.
+- **Pasta de rede aberta pelo endereço** (`\\servidor\pasta`, sem uma letra de unidade): o módulo era instalado na pasta do Windows, ou a instalação falhava por falta de permissão. Agora ele vai para a pasta do sistema.
+
 ### 1.2.0 — 2026-12-04
 
 O `node-firebird` passa a ser instalado na versão fixa **2.21.0**, a mesma declarada no `package.json` e no `package-lock.json`, com `--no-save` para não alterar arquivos da pasta. Antes, cada instalação recebia a versão mais nova disponível no momento. Quando o módulo já existe, a instalação continua sendo pulada; as máquinas que já funcionam não são atualizadas à força.
@@ -1772,6 +1911,13 @@ Estes arquivos estavam com LF puro; funcionavam porque so' usam "goto", mas "cal
 ## `gerar_relatorio_do_dia.bat`
 
 Atalho: relatório do dia.
+
+### 1.4.4 — 2027-01-01
+
+- **Pasta com parênteses no nome:** em uma pasta como `central-relatorios (1)` e com o servidor desligado, a janela fechava sem abrir o relatório.
+- **Pasta com apóstrofo no nome:** a porta e o nome do `config.json` não eram lidos, e o atalho procurava o servidor na porta padrão 7734.
+- A porta e o nome passam a ser lidos pelo auxiliar `_config-instalador.js`, com as regras do servidor: com o `config.json` vazio, com erro ou em uso, vale a cópia `config.json.bak`.
+- **Pasta de rede aberta pelo endereço** (`\\servidor\pasta`, sem uma letra de unidade): o atalho parava em "node-firebird instalado mas não reconhecido", porque o Prompt de Comando não usa um endereço desses como pasta atual.
 
 ### 1.4.3 — 2026-12-04
 
@@ -1795,6 +1941,16 @@ Estes arquivos estavam com LF puro; funcionavam porque so' usam "goto", mas "cal
 
 Atalho: relatório por data.
 
+### 1.5.2 — 2027-01-01
+
+- **Pasta com parênteses no nome:** em uma pasta como `central-relatorios (1)` e com o servidor desligado, a janela fechava sem abrir o relatório.
+- **Pasta com apóstrofo no nome:** a porta e o nome do `config.json` não eram lidos, e o atalho procurava o servidor na porta padrão 7734.
+- A porta e o nome passam a ser lidos pelo auxiliar `_config-instalador.js`, com as regras do servidor: com o `config.json` vazio, com erro ou em uso, vale a cópia `config.json.bak`.
+- **Usuário do Windows com apóstrofo no nome**, como `D'Ávila`: o servidor ligava, mas o relatório não abria. O endereço passava por um arquivo na pasta temporária, que fica dentro da pasta do usuário; agora o navegador o recebe diretamente.
+- Com o `launcher.vbs` ausente, o atalho termina depois do aviso, em vez de abrir uma página que não responde.
+- **Pasta de rede aberta pelo endereço** (`\\servidor\pasta`, sem uma letra de unidade): o atalho parava em "node-firebird instalado mas não reconhecido", porque o Prompt de Comando não usa um endereço desses como pasta atual.
+- A data enviada por outro programa chega à pergunta: o comando que ajusta a acentuação da janela a descartava.
+
 ### 1.5.1 — 2026-12-04
 
 O `node-firebird` passa a ser instalado na versão fixa **2.21.0**, a mesma do `package.json` e do `node-firebird.bat`, com `--no-save` para não alterar arquivos da pasta. Antes, quando o módulo faltava, era instalada a versão mais nova do momento. Quando o módulo já existe, a instalação continua sendo pulada.
@@ -1817,6 +1973,16 @@ Estes arquivos estavam com LF puro; funcionavam porque so' usam "goto", mas "cal
 
 Atalho: relatório por intervalo.
 
+### 1.5.2 — 2027-01-01
+
+- **Pasta com parênteses no nome:** em uma pasta como `central-relatorios (1)` e com o servidor desligado, a janela fechava sem abrir o relatório.
+- **Pasta com apóstrofo no nome:** a porta e o nome do `config.json` não eram lidos, e o atalho procurava o servidor na porta padrão 7734.
+- A porta e o nome passam a ser lidos pelo auxiliar `_config-instalador.js`, com as regras do servidor: com o `config.json` vazio, com erro ou em uso, vale a cópia `config.json.bak`.
+- **Usuário do Windows com apóstrofo no nome**, como `D'Ávila`: o servidor ligava, mas o relatório não abria. O endereço passava por um arquivo na pasta temporária, que fica dentro da pasta do usuário; agora o navegador o recebe diretamente.
+- Com o `launcher.vbs` ausente, o atalho termina depois do aviso, em vez de abrir uma página que não responde.
+- **Pasta de rede aberta pelo endereço** (`\\servidor\pasta`, sem uma letra de unidade): o atalho parava em "node-firebird instalado mas não reconhecido", porque o Prompt de Comando não usa um endereço desses como pasta atual.
+- As datas enviadas por outro programa chegam às perguntas: o comando que ajusta a acentuação da janela as descartava.
+
 ### 1.5.1 — 2026-12-04
 
 O `node-firebird` passa a ser instalado na versão fixa **2.21.0**, a mesma do `package.json` e do `node-firebird.bat`, com `--no-save` para não alterar arquivos da pasta. Antes, quando o módulo faltava, era instalada a versão mais nova do momento. Quando o módulo já existe, a instalação continua sendo pulada.
@@ -1838,6 +2004,10 @@ Estes arquivos estavam com LF puro; funcionavam porque so' usam "goto", mas "cal
 ## `test/executar-testes.bat`
 
 Atalho do Windows para rodar os testes automáticos (`npm test`) com o Firebird simulado.
+
+### 1.1.1 — 2027-01-01
+
+- Funciona em pasta com parênteses no nome, como `central-relatorios (1)`.
 
 ### 1.1.0 — 2026-12-04
 

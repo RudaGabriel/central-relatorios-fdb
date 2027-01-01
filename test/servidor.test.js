@@ -509,11 +509,18 @@ test("servidor: sem suporte à consulta completa, o fast-poll segue no modo bás
     } finally { srv.parar(); }
 });
 
-test("servidor: gerador pré-aquecido fica pronto e não sobra processo ao encerrar", { timeout: 60000, skip: process.platform === "win32" ? "usa ps (Linux/macOS)" : false }, async () => {
+test("servidor: gerador pré-aquecido fica pronto e não sobra processo ao encerrar", { timeout: 60000 }, async () => {
     const dir = montarPasta({}, { nfce: [{ numero: "101", hora: horaHaMin(0.1) }] });
     const srv = await iniciarServidor(dir);
-    const reservas = () => spawnSync("ps", ["-eo", "pid,args"], { encoding: "utf8" }).stdout
-        .split("\n").filter(l => l.includes("node-firebird") && l.includes(dir));
+    // Linhas de comando em execução: "ps" no Linux e no macOS; no Windows, a lista de processos do próprio sistema.
+    const listar = process.platform === "win32"
+        ? ["powershell", ["-NoProfile", "-Command", "Get-CimInstance Win32_Process | ForEach-Object { $_.CommandLine }"]]
+        : ["ps", ["-eo", "pid,args"]];
+    const reservas = () => {
+        const r = spawnSync(listar[0], listar[1], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+        assert.ok(r.status === 0 && r.stdout.includes("node"), "não foi possível listar os processos: " + (r.error || r.stderr));   // o próprio teste está na lista
+        return r.stdout.split("\n").filter(l => l.includes("node-firebird") && l.includes(dir));
+    };
     try {
         await esperar(4000);
         assert.ok(reservas().length >= 1, "deveria haver um gerador pré-aquecido esperando a ordem");

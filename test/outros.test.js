@@ -11,12 +11,12 @@ const { spawnSync } = require("node:child_process");
 const { RAIZ_PROJETO, montarPasta, gerar, iniciarServidor } = require("./apoio");
 
 test("padrão de fábrica: arquivos criados pelo sistema fora do repositório e gerador funcionando sem config.json", t => {
-    // config.json, relatorio.log, caches, preferências, ícones, fotos e a chave do PIN são
-    // criados pelo próprio sistema na pasta de instalação: guardam dados da loja (nome, banco,
+    // config.json (e as cópias dele), relatorio.log, caches, preferências, ícones, fotos, a chave do PIN e as
+    // sessões de administrador são criados pelo próprio sistema na pasta de instalação: guardam dados da loja (nome, banco,
     // IP, senha do Firebird) e nunca vêm no repositório. Assim, copiar uma versão nova por cima
     // da pasta não apaga as configurações da loja.
-    const criados = ["config.json", "relatorio.log", "hora-fixada-cache.json", "preferencias-aparelhos.json",
-        "favicon.png", "logo-painel.png", "pin-segredo.key", "fotos-vendedores/", "autoteste-estado.json", "grupos-descoberta.json",
+    const criados = ["config.json", "config.json.bak", "config.json.corrompido", "relatorio.log", "hora-fixada-cache.json", "preferencias-aparelhos.json",
+        "favicon.png", "logo-painel.png", "pin-segredo.key", "pin-sessoes.json", "fotos-vendedores/", "autoteste-estado.json", "grupos-descoberta.json",
         "atualizacao-estado.json", "atualizacao/"];
     const ignorados = fs.readFileSync(path.join(RAIZ_PROJETO, ".gitignore"), "utf8").split(/\r?\n/).map(l => l.trim());
     for (const f of criados) assert.ok(ignorados.includes(f), f + " deveria estar no .gitignore");
@@ -72,7 +72,7 @@ test("somente leitura: servidor e gerador bloqueiam qualquer comando de escrita 
 
 test("windows: inicialização automática registrada para o usuário da sessão (não para a conta usada no UAC)", () => {
     const ler = f => fs.readFileSync(path.join(RAIZ_PROJETO, f), "utf8");
-    for (const f of ["iniciar-tray.ps1", "_criar-tarefa.ps1", "instalar-na-inicializacao.bat", "launcher.vbs", "api.ps1"]) {
+    for (const f of ["iniciar-tray.ps1", "_criar-tarefa.ps1", "_remover-inicializacao.ps1", "instalar-na-inicializacao.bat", "launcher.vbs", "api.ps1"]) {
         assert.ok(!/[^\x00-\x7F]/.test(ler(f)), f + " deve ser 100% ASCII");
     }
     const bat = ler("instalar-na-inicializacao.bat"), tarefa = ler("_criar-tarefa.ps1"), tray = ler("iniciar-tray.ps1");

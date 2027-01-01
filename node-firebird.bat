@@ -1,10 +1,11 @@
 @echo off
 setlocal enabledelayedexpansion
-cd /d "%~dp0"
-chcp 65001 >nul 2>&1
+set "PASTA=%~dp0"
+cd /d "%~dp0" 2>nul
+chcp 65001 <nul >nul 2>&1
 
 :: =========================================================
-::  node-firebird.bat                                  v1.2.0
+::  node-firebird.bat                                  v1.2.1
 ::  Autor: Ruda Gabriel
 ::  - Verifica / instala Node.js automaticamente
 ::  - Instala o modulo node-firebird via npm
@@ -12,13 +13,16 @@ chcp 65001 >nul 2>&1
 ::  - Tratamento robusto de erros e atualizacao de PATH
 ::
 ::  (Historico completo das versoes: CHANGELOG.md no repositorio.)
-::  CHANGELOG 1.2.0 - 2026-12-04 - node-firebird fixado na versao 2.21.0
-::   (a mesma do package.json), instalado com --no-save para nao alterar
-::   arquivos da pasta. A instalacao continua sendo pulada quando o modulo
-::   ja existe. Se for editar, use um editor que preserve CRLF.
+::  CHANGELOG 1.2.1 - 2027-01-01 - O titulo da janela mostra o nome do
+::   sistema tambem em pasta com apostrofo no nome. Aberto pelo endereco de
+::   uma pasta de rede (\\servidor\pasta), instala nela, e nao na do Windows.
+::   Se for editar, use um editor que preserve CRLF.
 
+:: O caminho vai por variavel de ambiente: dentro do comando, um apostrofo
+:: no nome da pasta encerraria o texto antes da hora.
 set "APP_TITULO=Relatorios"
-for /f "usebackq delims=" %%N in (`powershell -NoProfile -Command "try{$n=(Get-Content '%~dp0config.json' -Raw -Encoding UTF8 | ConvertFrom-Json).appName; if($n){$n}else{'Relatorios'}}catch{'Relatorios'}" 2^>nul`) do set "APP_TITULO=%%N"
+set "CFG_ARQ=%~dp0config.json"
+for /f "usebackq delims=" %%N in (`powershell -NoProfile -Command "try{$n=(Get-Content -LiteralPath $env:CFG_ARQ -Raw -Encoding UTF8 | ConvertFrom-Json).appName; if($n){$n}else{'Relatorios'}}catch{'Relatorios'}" 2^>nul`) do set "APP_TITULO=%%N"
 title !APP_TITULO! - Instalador Node-Firebird
 
 echo.
@@ -45,7 +49,7 @@ echo.
 :: =========================================================
 :: VERIFICA SE JA ESTA INSTALADO
 :: =========================================================
-node -e "require('node-firebird')" >nul 2>&1
+node -e "require(require.resolve('node-firebird',{paths:[process.env.PASTA]}))" >nul 2>&1
 if %errorlevel% equ 0 (
     echo  [OK] Modulo node-firebird ja esta instalado.
     echo.
@@ -58,6 +62,8 @@ if %errorlevel% equ 0 (
 :: =========================================================
 echo  [INFO] Instalando modulo node-firebird...
 echo.
+:: pushd aceita o endereco de uma pasta de rede (\\servidor\pasta), cd /d nao.
+pushd "%~dp0"
 
 :: Tenta com cache local primeiro (mais rapido, sem internet)
 call npm install node-firebird@2.21.0 --no-save --prefer-offline >nul 2>&1
@@ -79,12 +85,14 @@ if %errorlevel% neq 0 (
     echo   2. Execute manualmente: npm install node-firebird@2.21.0 --no-save
     echo   3. Configure o proxy: npm config set proxy http://seu-proxy:porta
     echo.
+    popd
     pause
     exit /b 1
 )
 
 :validar_modulo
-node -e "require('node-firebird')" >nul 2>&1
+popd
+node -e "require(require.resolve('node-firebird',{paths:[process.env.PASTA]}))" >nul 2>&1
 if %errorlevel% neq 0 (
     echo.
     echo  [ERRO] node-firebird instalado mas nao reconhecido nesta sessao.

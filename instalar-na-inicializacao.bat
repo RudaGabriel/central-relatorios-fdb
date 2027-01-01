@@ -1,21 +1,31 @@
 @echo off
 setlocal enabledelayedexpansion
-chcp 65001 >nul 2>&1
+:: "<nul" (v1.18.1): o chcp le e descarta a entrada padrao. Sem isto, as respostas
+:: enviadas por outro programa se perdiam antes da primeira pergunta.
+chcp 65001 <nul >nul 2>&1
 
 :: ---------------------------------------------------------------------------
 :: PASTA DO SCRIPT (v1.9.0)
 :: "cd /d" nao aceita UNC (\\servidor\pasta) como diretorio atual. "pushd"
 :: aceita: cria uma unidade temporaria automaticamente. Em caminho local se
-:: comporta como cd.
+:: comporta como cd. Aqui, ele so' confere o acesso a pasta: o popd devolve a
+:: unidade, que o cmd nao apaga ao fechar (v1.18.1: cada instalacao em pasta de
+:: rede deixava mais uma). Dai em diante, todos os caminhos sao completos.
+:: PASTA (v1.18.1): as mensagens usam "!PASTA!", nunca %~dp0 fora de aspas. O
+:: cmd le o texto de %~dp0 como parte do comando, e um ")" no nome da pasta,
+:: como em "Relatorios (1)", fechava o bloco abaixo antes da hora: o instalador
+:: terminava sem fazer nada.
 :: ---------------------------------------------------------------------------
+set "PASTA=%~dp0"
 pushd "%~dp0" 2>nul
 if errorlevel 1 (
     echo.
-    echo ERRO: nao foi possivel acessar a pasta do script: %~dp0
+    echo ERRO: nao foi possivel acessar a pasta do script: !PASTA!
     echo.
     pause
     exit /b 1
 )
+popd
 
 :: ---------------------------------------------------------------------------
 :: LOG (v1.9.0) - mesmo relatorio.log do servidor e do tray, e agora no MESMO
@@ -40,7 +50,7 @@ set "_LD=!_LD:/=-!"
 set "_LT=%TIME: =0%"
 set "_LT=!_LT:~0,8!"
 set "LOGP=[!_LD!] [!_LT!] [INSTALL]"
->>"%LOGF%" echo !LOGP! === iniciado - usuario=%USERNAME% maquina=%COMPUTERNAME% pasta=%~dp0 ===
+>>"%LOGF%" echo !LOGP! === iniciado - usuario=%USERNAME% maquina=%COMPUTERNAME% pasta=!PASTA! ===
 
 :: ---------------------------------------------------------------------------
 :: AUTO-ELEVACAO (ajuste solicitado): varios passos deste script exigem
@@ -63,17 +73,20 @@ set "LOGP=[!_LD!] [!_LT!] [INSTALL]"
 :: exatamente o que a v1.4.0 causou ao colocar comentarios "::" dentro do
 :: bloco de auto-elevacao. Dentro de blocos, use "rem" (nunca "::").
 ::
-:: Sobre o escape abaixo: %~f0/%~dp0 vao para dentro de aspas simples do
-:: PowerShell. Se o caminho tiver apostrofo (ex: "C:\Users\O'Brien\..."),
-:: quebra a sintaxe gerada - por isso sao escapados dobrando as aspas,
-:: mesma tecnica usada mais abaixo com NOVO_NOME/LAUNCHER_PATH.
+:: Nova janela (v1.18.1): quem abre o .bat e' o cmd.exe, com o caminho entre
+:: aspas dobradas. Quando a permissao e' pedida para o proprio .bat, o Windows o
+:: abre com cmd /C "caminho"; com & no nome da pasta, ou com ( ) em um caminho
+:: sem nenhum espaco, o cmd descarta essas aspas, e a janela nova fechava em
+:: seguida, sem instalar nada. O caminho vai ao PowerShell por variavel de
+:: ambiente, sem nada a escapar. A pasta de trabalho e' a do Windows, porque o
+:: Start-Process le colchetes como curinga.
 net session >nul 2>&1
 if %errorlevel% equ 0 goto :ja_elevado
 
 echo Solicitando privilegios de Administrador...
 set "_LT=%TIME: =0%"
 set "_LT=!_LT:~0,8!"
->>"%LOGF%" echo [!_LD!] [!_LT!] [INSTALL] Nao elevado - solicitando UAC a partir de %~f0
+>>"%LOGF%" echo [!_LD!] [!_LT!] [INSTALL] Nao elevado - solicitando UAC a partir de !PASTA!%~nx0
 
 :: CAUSA RAIZ do "eleva e fecha no ato" nas maquinas de rede: a pasta esta
 :: numa unidade MAPEADA (ex: H:\outros\Relatorios). Mapeamentos sao por
@@ -89,7 +102,6 @@ set "_LT=!_LT:~0,8!"
 :: resolvida para UNC" nunca aparecia, mesmo com a pasta em H:.
 :: Agora esta fora de qualquer bloco, onde a expansao e' imediata.
 set "SELF_PATH=%~f0"
-set "SELF_DIR=%~dp0"
 set "UNCBASE="
 :: BUG FIX (v1.10.2): a versao anterior usava -Filter com aspas DUPLAS
 :: escapadas (\") dentro dos crases do for /f. Esse escape e' interpretado
@@ -110,16 +122,13 @@ for /f "usebackq tokens=2,3" %%A in (`net use 2^>nul`) do if /i "%%A"=="%~d0" se
 
 if not defined UNCBASE goto :sem_unc
 set "SELF_PATH=!UNCBASE!%~pnx0"
-set "SELF_DIR=!UNCBASE!%~p0"
 set "_LT=%TIME: =0%"
 set "_LT=!_LT:~0,8!"
 >>"%LOGF%" echo [!_LD!] [!_LT!] [INSTALL] Unidade mapeada %~d0 resolvida para UNC: !UNCBASE!
 echo   Pasta em unidade de rede - elevando via UNC: !UNCBASE!
 :sem_unc
 
-set "SELF_PATH_PS=!SELF_PATH:'=''!"
-set "SELF_DIR_PS=!SELF_DIR:'=''!"
-powershell -NoProfile -Command "Start-Process -FilePath '!SELF_PATH_PS!' -WorkingDirectory '!SELF_DIR_PS!' -Verb RunAs" 2>nul
+powershell -NoProfile -Command "$aspas=[string][char]34*2;Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\cmd.exe') -ArgumentList ('/d /s /c '+$aspas+$env:SELF_PATH+$aspas) -WorkingDirectory $env:SystemRoot -Verb RunAs" 2>nul
 if errorlevel 1 goto :sem_elevacao
 echo Uma nova janela elevada foi aberta - pode fechar esta.
 set "_LT=%TIME: =0%"
@@ -131,8 +140,8 @@ exit /b 0
 echo.
 echo AVISO: nao foi possivel elevar automaticamente ^(UAC cancelado ou
 echo bloqueado por politica^). Continuando SEM Administrador - firewall
-echo e/ou tarefa agendada podem falhar. Para evitar, clique com o botao
-echo direito neste arquivo e escolha "Executar como administrador".
+echo e/ou tarefa agendada podem falhar. Para evitar, execute este arquivo
+echo novamente e responda Sim ao pedido de permissao do Windows.
 echo.
 set "_LT=%TIME: =0%"
 set "_LT=!_LT:~0,8!"
@@ -142,12 +151,19 @@ timeout /t 5 >nul
 :ja_elevado
 
 :: =========================================================
-:: instalar-na-inicializacao.bat                       v1.16.2
+:: instalar-na-inicializacao.bat                       v1.18.1
 ::  Autor: Ruda Gabriel
 :: Configura o servidor para iniciar automaticamente no logon.
 ::
 :: (Historico completo das versoes: CHANGELOG.md no repositorio.)
-:: CHANGELOG 1.16.2 - 2026-12-10 - Comentario em linguagem formal ("novamente" no lugar de "de novo").
+:: CHANGELOG 1.18.1 - 2027-01-01 - Funciona em pasta com parenteses no nome, como o
+::   "(1)" que o navegador acrescenta a um arquivo baixado duas vezes: antes, o
+::   instalador terminava sem fazer nada. Tambem com & ou colchetes, a janela
+::   aberta com a permissao de Administrador continua a instalacao. Aceita nome do
+::   sistema com barra, dois pontos ou aspas ("Loja 24/7"), que o Agendador de
+::   Tarefas recusava, e respostas enviadas por outro programa. Em pasta com
+::   apostrofo no nome, a tarefa basica, que nao abria o sistema, da lugar a um
+::   atalho. Em pasta de rede, nao deixa mais uma unidade temporaria no Windows.
 ::
 :: =========================================================
 
@@ -169,7 +185,7 @@ node --version >nul 2>&1
 if %errorlevel% equ 0 goto :node_ok
 
 echo Node.js nao encontrado. Instalando silenciosamente...
-echo (acompanhe em %TEMP%\relatorio_node_install.log)
+echo (acompanhe em %TEMP%\node-install-log.txt)
 echo.
 
 powershell -NoProfile -ExecutionPolicy Bypass -NonInteractive ^
@@ -204,7 +220,7 @@ goto :node_path
 
 echo.
 echo ERRO: Node.js nao foi instalado corretamente.
-echo Verifique: %TEMP%\relatorio_node_install.log
+echo Verifique: %TEMP%\node-install-log.txt
 echo Ou instale em: https://nodejs.org
 echo.
 pause
@@ -217,7 +233,7 @@ echo.
 :: ---------------------------------------------------------------------------
 :: 2. Verifica / instala modulo node-firebird
 :: ---------------------------------------------------------------------------
-node -e "require('node-firebird')" >nul 2>&1
+node -e "require(require.resolve('node-firebird',{paths:[process.env.PASTA]}))" >nul 2>&1
 if %errorlevel% equ 0 goto :modulos_ok
 
 echo Modulo node-firebird nao encontrado. Instalando...
@@ -241,7 +257,7 @@ if %errorlevel% neq 0 (
 )
 popd
 
-node -e "require('node-firebird')" >nul 2>&1
+node -e "require(require.resolve('node-firebird',{paths:[process.env.PASTA]}))" >nul 2>&1
 if %errorlevel% neq 0 (
     echo.
     echo ERRO: node-firebird instalado mas nao reconhecido nesta sessao.
@@ -257,14 +273,31 @@ echo.
 
 :: ---------------------------------------------------------------------------
 :: 3. Le appName do config.json
+::    v1.17.0: a leitura e a gravacao ficam no auxiliar _config-instalador.js (o
+::    Node.js ja foi conferido acima), com as mesmas regras do servidor. O
+::    config.json guarda tambem o PIN, o banco e a senha do Firebird: antes, com
+::    o arquivo vazio ou com erro, o nome era pedido novamente e o arquivo era
+::    regravado so' com nome e porta. Agora vale a copia config.json.bak e, sem
+::    ela, nada e' alterado.
+::    CFG_ESTADO: 0 = lido; 2 = instalacao nova; 3 = ha uma configuracao, mas nao
+::    pode ser usada; outro = o auxiliar ou o Node.js falhou (v1.18.0), e nada se
+::    sabe do config.json: antes, a mensagem culpava o arquivo, que podia estar
+::    integro, e sugeria renomea-lo.
 :: ---------------------------------------------------------------------------
-set "CFG=%~dp0config.json"
+set "CFG_AUX=%~dp0_config-instalador.js"
 set "_TMP=%TEMP%\_relcfg_%RANDOM%.txt"
 set "APP_NAME="
 
-powershell -NoProfile -Command ^
-    "try{(Get-Content '%CFG%' -Raw -Encoding UTF8 | ConvertFrom-Json).appName}catch{''}" ^
-    > "!_TMP!" 2>nul
+if not exist "!CFG_AUX!" (
+    echo.
+    echo ERRO: falta o arquivo _config-instalador.js na pasta do sistema.
+    echo Copie a pasta do sistema inteira e execute este instalador novamente.
+    echo.
+    pause
+    exit /b 1
+)
+node "!CFG_AUX!" nome > "!_TMP!"
+set "CFG_ESTADO=!errorlevel!"
 if exist "!_TMP!" ( set /p APP_NAME= < "!_TMP!" & del "!_TMP!" >nul 2>&1 )
 rem Nome sem espacos: usado so' para testar se o nome esta vazio e para
 rem limpar tarefa/atalho/regra de firewall criados por versoes anteriores.
@@ -273,8 +306,48 @@ rem devolve o texto literal da expressao em vez de vazio.
 set "APP_NAME_LEGADO="
 if defined APP_NAME set "APP_NAME_LEGADO=!APP_NAME: =!"
 
-if not defined APP_NAME_LEGADO goto :pedir_nome
-goto :nome_ok
+if "!CFG_ESTADO!"=="0" goto :config_lido
+if "!CFG_ESTADO!"=="2" goto :pedir_nome
+if not "!CFG_ESTADO!"=="3" goto :auxiliar_falhou
+
+echo.
+echo ERRO: o config.json nao pode ser usado, e nao ha uma copia valida
+echo ^(config.json.bak^). Nada foi alterado, para nao perder o PIN, o banco e
+echo as demais configuracoes. O que fazer:
+echo.
+echo   1. Execute este instalador novamente: outro programa podia estar usando
+echo      o arquivo naquele instante.
+echo   2. Se o erro continuar, corrija o config.json no Bloco de Notas.
+echo   3. Para comecar do zero, renomeie o config.json e o config.json.bak, se
+echo      existirem, e execute este instalador novamente.
+echo.
+set "_LT=%TIME: =0%"
+set "_LT=!_LT:~0,8!"
+>>"%LOGF%" echo [!_LD!] [!_LT!] [INSTALL] ERRO: config.json nao pode ser usado e nao ha copia valida - instalacao interrompida, nada foi alterado.
+pause
+exit /b 1
+
+:auxiliar_falhou
+echo.
+echo ERRO: nao foi possivel conferir as configuracoes ^(codigo !CFG_ESTADO!^).
+echo A falha foi ao executar o auxiliar _config-instalador.js pelo Node.js, e
+echo nao no config.json. Nada foi alterado. O que fazer:
+echo.
+echo   1. Execute este instalador novamente: o antivirus pode ter interrompido o
+echo      Node.js naquele instante.
+echo   2. Se o erro continuar, copie novamente os arquivos do sistema para esta
+echo      pasta. O config.json nao vem com eles e nao e' substituido.
+echo   3. Confira se ha espaco livre no disco e se o Node.js funciona: no Prompt
+echo      de Comando, node --version deve mostrar a versao 18 ou superior.
+echo.
+set "_LT=%TIME: =0%"
+set "_LT=!_LT:~0,8!"
+>>"%LOGF%" echo [!_LD!] [!_LT!] [INSTALL] ERRO: o auxiliar _config-instalador.js falhou ^(codigo !CFG_ESTADO!^) - instalacao interrompida, nada foi alterado.
+pause
+exit /b 1
+
+:config_lido
+if defined APP_NAME_LEGADO goto :nome_ok
 
 :pedir_nome
 echo Voce ainda nao configurou o nome do sistema.
@@ -284,38 +357,17 @@ set "NOVO_NOME="
 set /p NOVO_NOME=Nome do sistema: 
 if "!NOVO_NOME!"=="" set "NOVO_NOME=Relatorios"
 
-:: NOVO_NOME e CFG vao ao PowerShell por VARIAVEL DE AMBIENTE (v1.13.1), e nao
-:: embutidos no texto do .ps1 temporario. Assim: (1) apostrofo no nome ("Bob's
-:: Pet Shop") ou no caminho (C:\Users\O'Brien) nao quebra a string PowerShell -
-:: nao ha string a escapar; (2) acento nao vira lixo: o .ps1 e' gravado em
-:: UTF-8 (chcp 65001) e o PowerShell 5.1 o le como ANSI, mas o ambiente e'
-:: Unicode. Antes, o valor ia escapado ('' ) dentro do texto do script.
+:: O nome vai ao auxiliar por VARIAVEL DE AMBIENTE (v1.13.1): apostrofo e
+:: acento chegam inteiros, sem nada a escapar.
 set "REL_NOVO_NOME=!NOVO_NOME!"
-set "REL_CFG=!CFG!"
-
-:: Salva appName no config.json via PowerShell (lida com BOM e JSON corrompido)
-set "_TMPPS=%TEMP%\_relcfgwrite_%RANDOM%.ps1"
-(
-    echo $n = $env:REL_NOVO_NOME
-    echo $p = $env:REL_CFG
-    echo $o = @{}
-    echo try{
-    echo   $raw = [System.IO.File]::ReadAllText($p,[System.Text.Encoding]::UTF8).TrimStart([char]0xFEFF)
-    echo   $o = $raw ^| ConvertFrom-Json ^| ForEach-Object{$h=@{};$_.PSObject.Properties^|ForEach-Object{$h[$_.Name]=$_.Value};$h}
-    echo }catch{}
-    echo $o['appName'] = $n
-    echo if(-not $o.ContainsKey('porta')){$o['porta']=7734}
-    echo [System.IO.File]::WriteAllText($p,($o^|ConvertTo-Json -Depth 10 -Compress),(New-Object System.Text.UTF8Encoding($false)))
-) > "!_TMPPS!"
-powershell -NoProfile -ExecutionPolicy Bypass -File "!_TMPPS!" 2>nul
-if %errorlevel% neq 0 (
+node "!CFG_AUX!" gravar-nome
+if errorlevel 1 (
     echo.
     echo AVISO: nao foi possivel salvar o nome no config.json automaticamente.
     echo O sistema vai continuar com o nome "!NOVO_NOME!" apenas nesta sessao -
-    echo edite config.json manualmente (campo "appName"^) se quiser persistir.
+    echo informe-o depois em Configuracoes, no computador do servidor.
     echo.
 )
-del "!_TMPPS!" >nul 2>&1
 set "APP_NAME=!NOVO_NOME!"
 echo.
 
@@ -323,6 +375,15 @@ echo.
 title !APP_NAME! - Configurar Inicializacao Automatica
 echo Sistema: !APP_NAME!
 echo.
+
+:: v1.18.1: APP_ARQ e' o nome usado na tarefa agendada, no atalho e no firewall.
+:: O Windows recusa \ / : * ? " < > | em nome de tarefa e de arquivo: em uma
+:: "Loja 24/7", a instalacao parava antes de liberar a porta e de ligar o
+:: servidor. O auxiliar troca cada um por um traco; na tela, o nome nao muda.
+set "APP_ARQ=!APP_NAME!"
+set "REL_NOVO_NOME=!APP_NAME!"
+node "!CFG_AUX!" nome-arquivo > "!_TMP!" 2>nul
+if exist "!_TMP!" ( set /p APP_ARQ= < "!_TMP!" & del "!_TMP!" >nul 2>&1 )
 
 :: ---------------------------------------------------------------------------
 :: 4. Caminho do launcher na rede
@@ -348,7 +409,7 @@ if not exist "!LAUNCHER_PATH!" (
     echo.
     timeout /t 8 >nul
 )
-set "TASK_NAME=!APP_NAME! - Relatorios"
+set "TASK_NAME=!APP_ARQ! - Relatorios"
 
 :: ---------------------------------------------------------------------------
 :: LIMPEZA DO BOOTSTRAP ANTIGO (v1.15.0)
@@ -416,6 +477,10 @@ set "_LT=!_LT:~0,8!"
 goto :tarefa_criada
 
 :tarefa_schtasks
+:: v1.18.1: o schtasks le o apostrofo do comando como aspas. Em uma pasta como
+:: "Loja d'Oeste", a tarefa era criada sem erro, mas nunca achava o launcher.vbs.
+:: Nesse caso vale o atalho da pasta Inicializar, que aceita qualquer caminho.
+if not "!LAUNCHER_PATH:'=!"=="!LAUNCHER_PATH!" goto :tarefa_falhou
 echo   Criando tarefa basica pelo schtasks ^(somente no logon^)...
 :: Tarefa basica abre o launcher direto (o schtasks limita o comando a 261
 :: caracteres, curto demais para a espera). Se a pasta de rede ainda nao
@@ -460,14 +525,14 @@ goto :iniciar_agora
 :: gerado, outro padrao que antivirus costuma bloquear). O atalho abre o
 :: launcher.vbs pelo wscript (v1.15.0: sem bootstrap). Caminhos por variavel
 :: de ambiente: Unicode e sem escape.
-echo  schtasks falhou. Usando pasta de Inicializacao como fallback...
+echo   Tarefa agendada nao criada. Usando um atalho na pasta Inicializar...
 set "STARTUP=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup"
-set "SHORTCUT=!STARTUP!\!APP_NAME! Relatorios.lnk"
+set "SHORTCUT=!STARTUP!\!APP_ARQ! Relatorios.lnk"
 
 rem LIMPEZA: remove atalhos anteriores (.lnk e o .vbs antigo) antes de recriar,
 rem para a checagem "if exist" abaixo nunca confirmar olhando o arquivo errado.
 if exist "!SHORTCUT!" del /f /q "!SHORTCUT!" >nul 2>&1
-if exist "!STARTUP!\!APP_NAME! Relatorios.vbs" del /f /q "!STARTUP!\!APP_NAME! Relatorios.vbs" >nul 2>&1
+if exist "!STARTUP!\!APP_ARQ! Relatorios.vbs" del /f /q "!STARTUP!\!APP_ARQ! Relatorios.vbs" >nul 2>&1
 if defined APP_NAME_LEGADO if not "!APP_NAME_LEGADO!"=="!APP_NAME!" del /f /q "!STARTUP!\!APP_NAME_LEGADO! Relatorios.vbs" "!STARTUP!\!APP_NAME_LEGADO! Relatorios.lnk" >nul 2>&1
 
 powershell -NoProfile -Command "try{$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:SHORTCUT);$s.TargetPath=(Join-Path $env:SystemRoot 'System32\wscript.exe');$s.Arguments=[char]34+$env:LAUNCHER_PATH+[char]34;$s.WorkingDirectory=(Split-Path -Parent $env:LAUNCHER_PATH);$s.Save();exit 0}catch{exit 1}" >nul 2>&1
@@ -492,32 +557,75 @@ if exist "!SHORTCUT!" (
 :: ---------------------------------------------------------------------------
 :: 6. Libera a porta do servidor no Firewall do Windows
 ::    Sem isso, outros computadores da rede local nao conseguem abrir o
-::    relatorio nem falar com a API (api.ps1) apos qualquer atualizacao do
-::    Windows que reative o firewall ou reclassifique a rede como "Publica"
-::    (perfil mais restritivo por padrao) - regra recriada em TODOS os
-::    perfis de rede (privada, dominio, publica) de proposito, para nunca
-::    depender de qual perfil o Windows decidiu usar desta vez.
+::    relatorio nem falar com a API (api.ps1).
+::    v1.17.0: so' em redes privadas e de dominio. Antes a regra valia em
+::    todos os perfis: um notebook ligado a uma rede publica (hotel,
+::    aeroporto, cafe) deixava o relatorio aberto para quem estivesse nela.
+::    A regra antiga, de mesmo nome, e' apagada e recriada aqui.
+::    Efeito: o Windows costuma marcar redes novas como publicas. Enquanto a
+::    rede da loja estiver assim, os outros aparelhos nao abrem o relatorio;
+::    por isso o aviso logo abaixo, com o caminho para marca-la como privada.
+::    v1.18.0: segunda regra, para a mesma porta, so' para os enderecos do
+::    Tailscale (100.64.0.0/10) e em qualquer tipo de rede. O Windows pode marcar
+::    a rede do Tailscale como publica, e a primeira regra deixaria de fora quem
+::    acessa por ele. A rede do hotel ou do cafe continua sem acesso. Esta regra
+::    sai com o remover-inicializacao.bat.
 :: ---------------------------------------------------------------------------
 set "PORTA=7734"
-for /f "usebackq delims=" %%P in (`powershell -NoProfile -Command "try{$p=(Get-Content '%~dp0config.json' -Raw -Encoding UTF8 | ConvertFrom-Json).porta; if($p -gt 0){[int]$p}else{7734}}catch{7734}" 2^>nul`) do set "PORTA=%%P"
+for /f "usebackq delims=" %%P in (`node "%~dp0_config-instalador.js" porta 2^>nul`) do set "PORTA=%%P"
 
 echo Liberando porta !PORTA! no Firewall do Windows...
-set "FW_NOME=!APP_NAME! - Relatorios (porta !PORTA!)"
+set "FW_NOME=!APP_ARQ! - Relatorios (porta !PORTA!)"
+set "FW_TAIL=!APP_ARQ! - Relatorios pelo Tailscale (porta !PORTA!)"
 netsh advfirewall firewall delete rule name="!FW_NOME!" >nul 2>&1
+netsh advfirewall firewall delete rule name="!FW_TAIL!" >nul 2>&1
 if defined APP_NAME_LEGADO if not "!APP_NAME_LEGADO!"=="!APP_NAME!" netsh advfirewall firewall delete rule name="!APP_NAME_LEGADO! - Relatorios (porta !PORTA!)" >nul 2>&1
-netsh advfirewall firewall add rule name="!FW_NOME!" dir=in action=allow protocol=TCP localport=!PORTA! profile=any >nul 2>&1
+:: Regras desta porta criadas por este instalador com outro nome do sistema (o
+:: nome mudou depois) continuariam valendo em qualquer rede: tambem saem. A do
+:: Tailscale sai ainda quando foi a porta que mudou. Escape: colchetes no nome do
+:: sistema seriam lidos como curinga.
+powershell -NoProfile -Command "Get-NetFirewallRule -DisplayName '* - Relatorios (porta !PORTA!)','* - Relatorios pelo Tailscale (porta !PORTA!)',([WildcardPattern]::Escape($env:APP_ARQ) + ' - Relatorios pelo Tailscale (porta *)') -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue" >nul 2>&1
+netsh advfirewall firewall add rule name="!FW_NOME!" dir=in action=allow protocol=TCP localport=!PORTA! profile=private,domain >nul 2>&1
 if %errorlevel% equ 0 (
-    echo   [OK] Porta !PORTA! liberada em todos os perfis de rede.
+    echo   [OK] Porta !PORTA! liberada em redes privadas e de dominio.
     set "_LT=%TIME: =0%"
     set "_LT=!_LT:~0,8!"
-    >>"%LOGF%" echo [!_LD!] [!_LT!] [INSTALL] Firewall: porta !PORTA! liberada em todos os perfis.
+    >>"%LOGF%" echo [!_LD!] [!_LT!] [INSTALL] Firewall: porta !PORTA! liberada em redes privadas e de dominio.
 ) else (
     echo   [AVISO] Nao foi possivel configurar o firewall automaticamente
     echo   ^(normalmente exige execucao como Administrador^). Outros
     echo   computadores da rede podem nao conseguir acessar o relatorio ate
     echo   isso ser resolvido. Para liberar manualmente, execute como
     echo   Administrador:
-    echo     netsh advfirewall firewall add rule name="!FW_NOME!" dir=in action=allow protocol=TCP localport=!PORTA! profile=any
+    echo     netsh advfirewall firewall add rule name="!FW_NOME!" dir=in action=allow protocol=TCP localport=!PORTA! profile=private,domain
+)
+netsh advfirewall firewall add rule name="!FW_TAIL!" dir=in action=allow protocol=TCP localport=!PORTA! remoteip=100.64.0.0/10 profile=any >nul 2>&1
+if %errorlevel% equ 0 (
+    echo   [OK] Porta !PORTA! liberada para o Tailscale em qualquer tipo de rede.
+    set "_LT=%TIME: =0%"
+    set "_LT=!_LT:~0,8!"
+    >>"%LOGF%" echo [!_LD!] [!_LT!] [INSTALL] Firewall: porta !PORTA! liberada para o Tailscale ^(100.64.0.0/10^) em qualquer tipo de rede.
+) else (
+    echo   [AVISO] A regra do firewall para o Tailscale nao foi criada. Se o
+    echo   relatorio nao abrir por ele, execute como Administrador:
+    echo     netsh advfirewall firewall add rule name="!FW_TAIL!" dir=in action=allow protocol=TCP localport=!PORTA! remoteip=100.64.0.0/10 profile=any
+)
+:: Confere se alguma rede em uso esta marcada como publica (codigo 5 = sim), sem
+:: contar a do Tailscale, que tem a propria regra. Se o Windows nao souber
+:: responder, fica so' a orientacao geral.
+powershell -NoProfile -Command "try{if(@(Get-NetConnectionProfile -ErrorAction Stop | Where-Object { $_.NetworkCategory -eq 'Public' -and $_.InterfaceAlias -notlike '*Tailscale*' }).Count -gt 0){exit 5}else{exit 0}}catch{exit 1}" >nul 2>&1
+if "!errorlevel!"=="5" (
+    echo.
+    echo   [ATENCAO] Este computador esta em uma rede marcada como PUBLICA, como
+    echo   o Windows costuma fazer em redes novas. Nela, os outros computadores e
+    echo   celulares NAO abrem o relatorio, a nao ser pelo Tailscale. Se e' a rede
+    echo   da loja, abra as Configuracoes do Windows, Rede e Internet, Propriedades
+    echo   da rede e, em Tipo de perfil de rede, escolha Rede privada.
+    set "_LT=%TIME: =0%"
+    set "_LT=!_LT:~0,8!"
+    >>"%LOGF%" echo [!_LD!] [!_LT!] [INSTALL] AVISO: ha uma rede marcada como publica; nela os outros aparelhos so' acessam pelo Tailscale, ate marca-la como privada.
+) else (
+    echo   Em redes marcadas como publicas no Windows, so' o Tailscale tem acesso.
 )
 echo.
 
@@ -547,6 +655,10 @@ if not defined _INICIOU (
 echo.
 echo Pronto^^! O icone aparecera na bandeja em instantes.
 echo.
+echo   Recomendado: defina um PIN de acesso em Configuracoes, na secao PIN de
+echo   acesso. Ele vem desligado e, sem ele, qualquer aparelho ligado a rede da
+echo   loja abre o relatorio.
+echo.
 pause
 exit /b 0
 
@@ -561,8 +673,7 @@ exit /b 0
 :: imediatos, e comentarios "::" sao seguros.
 :: ---------------------------------------------------------------------------
 :ajustar_tarefa
-set "TASK_NAME_PS=!TASK_NAME:'=''!"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "try{$t=Get-ScheduledTask -TaskName '!TASK_NAME_PS!' -ErrorAction Stop; $t.Settings.DisallowStartIfOnBatteries=$false; $t.Settings.StopIfGoingOnBatteries=$false; $t.Settings.ExecutionTimeLimit='PT0S'; Set-ScheduledTask -InputObject $t -ErrorAction Stop | Out-Null; exit 0}catch{exit 1}" >nul 2>&1
+powershell -NoProfile -ExecutionPolicy Bypass -Command "try{$t=@(Get-ScheduledTask -TaskPath '\' -ErrorAction Stop | Where-Object { $_.TaskName -eq $env:TASK_NAME })[0]; if(-not $t){exit 1}; $t.Settings.DisallowStartIfOnBatteries=$false; $t.Settings.StopIfGoingOnBatteries=$false; $t.Settings.ExecutionTimeLimit='PT0S'; Set-ScheduledTask -InputObject $t -ErrorAction Stop | Out-Null; exit 0}catch{exit 1}" >nul 2>&1
 set "_LT=%TIME: =0%"
 set "_LT=!_LT:~0,8!"
 if errorlevel 1 goto :ajustar_tarefa_falhou

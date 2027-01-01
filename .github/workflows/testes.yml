@@ -1,10 +1,14 @@
-# Testes e lint a cada envio e pull request (Node 22, o mesmo que o instalador instala).
+# Testes e lint a cada envio e pull request, no Linux e no Windows (Node 22, o mesmo que o instalador instala).
 # Os testes usam o Firebird simulado de test/mock-firebird: não precisam de banco nem de npm install.
 name: Testes
 
 on:
   push:
   pull_request:
+
+# Só leitura do código: nenhum passo grava no repositório.
+permissions:
+  contents: read
 
 jobs:
   testes:
@@ -18,3 +22,44 @@ jobs:
         run: npm run lint
       - name: Testes
         run: npm test
+
+  # O sistema funciona no Windows das lojas: a mesma verificação em um Windows de verdade (máquina descartável do GitHub).
+  # Cada passo é executado mesmo que o anterior falhe, para mostrar todos os problemas de uma vez.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    # Como nas lojas: o PowerShell 7, padrão do GitHub, mudaria o ambiente do Windows PowerShell 5.1 aberto pelos scripts.
+    defaults:
+      run:
+        shell: cmd
+    steps:
+      # As lojas recebem os arquivos como estão no repositório (.bat com CRLF, .ps1 com LF); o git do Windows os converteria.
+      - name: Fim de linha como no repositório
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sintaxe dos .ps1 (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          if ($PSVersionTable.PSVersion.Major -ne 5) { throw "Esperado o Windows PowerShell 5.1, e nao $($PSVersionTable.PSVersion)." }
+          $falhas = 0
+          $arquivos = @(git ls-files '*.ps1')
+          foreach ($arq in $arquivos) {
+              $itens = $null; $erros = $null
+              [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path -LiteralPath $arq).ProviderPath, [ref]$itens, [ref]$erros)
+              foreach ($e in $erros) { $falhas++; Write-Host "ERRO ${arq}:$($e.Extent.StartLineNumber): $($e.Message)" }
+              if (-not $erros) { Write-Host "ok  $arq" }
+          }
+          Write-Host "$($arquivos.Count) arquivos no PowerShell $($PSVersionTable.PSVersion), $falhas erro(s) de sintaxe"
+          if ($falhas -or -not $arquivos.Count) { exit 1 }
+      - name: Lint
+        if: ${{ !cancelled() }}
+        run: npm run lint
+      - name: Testes
+        if: ${{ !cancelled() }}
+        run: npm test
+      - name: Instalador, bandeja, api.ps1 e removedor
+        if: ${{ !cancelled() }}
+        run: npm run test:windows

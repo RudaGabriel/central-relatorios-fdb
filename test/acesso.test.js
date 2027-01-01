@@ -11,7 +11,7 @@ const http = require("node:http");
 const zlib = require("node:zlib");
 const fs = require("node:fs");
 const path = require("node:path");
-const { montarPasta, iniciarServidor } = require("./apoio");
+const { montarPasta, iniciarServidor, esperar } = require("./apoio");
 
 const ipRede = (Object.values(os.networkInterfaces()).flat().find(a => a && a.family === "IPv4" && !a.internal) || {}).address || "";
 const portaDe = base => Number(String(base).split(":").pop());
@@ -331,7 +331,9 @@ test("servidor: o fluxo de eventos (/api/events) chega com os cabeçalhos corret
 test("relatório clássico: a consulta periódica de /api/status não empilha pedidos em andamento", async () => {
     const srv = await iniciarServidor(montarPasta());
     try {
-        const r = await pedir("127.0.0.1", portaDe(srv.base), "/");
+        // Enquanto o primeiro relatório não fica pronto, "/" mostra a página de espera, que não faz essa consulta.
+        let r = null;
+        for (let i = 0; i < 150; i++) { r = await pedir("127.0.0.1", portaDe(srv.base), "/"); if (r.txt.includes("auto-reload ativo")) break; await esperar(200); }
         assert.strictEqual(r.st, 200);
         assert.ok(r.txt.includes("var _pollVoo=0;var _poll=function(){"), "trava do pedido em andamento ausente");
         assert.ok(r.txt.includes("_pollVoo=0;});};"), "a trava precisa ser liberada ao fim de cada consulta");

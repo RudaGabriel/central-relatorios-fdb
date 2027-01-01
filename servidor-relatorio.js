@@ -5,14 +5,14 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 
 /**
  * servidor-relatorio.js
- * @version 2.47.0
+ * @version 2.47.1
  * @author Ruda Gabriel
  * @description Servidor HTTP + Firebird de relatórios com SSE, fast-poll e
  *              geração em subprocesso. SOMENTE LEITURA no banco.
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   2.47.0 - 2027-01-01 - config.json protegido contra perda (cópia config.json.bak), limite do PIN sem contorno, endereços e comandos
- *                         conferidos contra outros sites, "Sair" encerra a sessão de administrador e limites por aparelho.
+ *   2.47.1 - 2027-01-01 - pin-sessoes.json que não pôde ser lido por instantes não é regravado (os administradores continuam conectados), e
+ *                         um domínio desconhecido só é aceito com o PIN ligado quando o túnel está instalado neste computador.
  */
 
 
@@ -20,7 +20,7 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
 // Registrada na linha de início do log para que se saiba, ao investigar
 // qualquer ocorrência, qual versão do servidor estava no ar naquele momento
 // (o gerar-relatorio-html.js já faz o mesmo via SCRIPT_VERSION).
-const SERVER_VERSION = "2.47.0";
+const SERVER_VERSION = "2.47.1";
 
 // ===== Logger Global seguro — flush debounced 300ms =====
 const _fs = require('fs');
@@ -686,7 +686,7 @@ var _lerJson = function(arquivo, tentativas) {
         try {
             var buf = fs.readFileSync(arquivo), utf16 = buf[0] === 0xFF && buf[1] === 0xFE;   // o Bloco de Notas pode salvar em UTF-16
             r = _interpretarJson(buf.toString(utf16 ? "utf16le" : "utf8"));
-            r.regravar = r.reparado || utf16;   // o gerador só entende JSON válido em UTF-8
+            r.regravar = r.reparado || utf16;   // no disco, fica JSON válido em UTF-8, que a bandeja e o api.ps1 também entendem
             return r;
         }
         catch (e) {
@@ -4792,6 +4792,8 @@ var _ipDaRequisicao = function(req) {
     if (_IP_TESTE) return _IP_TESTE.replace(/^::ffff:/, "");
     return String((req.socket && req.socket.remoteAddress) || "local").replace(/^::ffff:/, "");
 };
+// Conexão aberta nesta máquina. Não identifica quem pediu: um túnel ou proxy instalado aqui também chega assim (ver _viaProxy).
+var _porLoopback = function(req) { var ip = _ipDaRequisicao(req); return /^127\./.test(ip) || ip === "::1"; };
 // Rede local (ou a própria máquina). Endereços de fora da rede local não
 // podem reiniciar nem encerrar o servidor.
 var _requisicaoDaRedeLocal = function(req) {
@@ -5887,47 +5889,95 @@ var _pinDaConfig = function() {
 // cancela todos. Antes o código era igual em todos os aparelhos e valia até a troca do PIN, com ou sem "Sair".
 // pin-sessoes.json guarda os códigos cancelados (até vencerem), a geração (muda a cada troca do PIN: voltar ao PIN antigo não
 // ressuscita sessões) e até quando o código antigo é aceito, para a atualização não desconectar quem já tinha entrado.
+// v2.47.1: um arquivo que existe e não pôde ser lido (antivírus, cópia de segurança) nunca é regravado. Até a leitura funcionar, vale uma
+// lista provisória, só na memória: um código já entregue não é aceito, porque pode ter sido cancelado, mas volta a valer com o arquivo.
+// Quem digita o PIN nesse intervalo recebe um código da geração provisória, aceito até o servidor reiniciar e trocado por um
+// definitivo na página seguinte. Antes, a lista era substituída por outra, e todos os administradores digitavam o PIN novamente.
 var _ADM_SESSAO_MS = 365 * 24 * 3600 * 1000, _ADM_LEGADO_MS = 60 * 24 * 3600 * 1000;
 var _SESSOES_ARQ = path.join(__dirname, "pin-sessoes.json");
-var _admSessoes = null;
+var _ADM_COOKIE = /(?:^|;\s*)fdb_adm=([a-f0-9]{32})\.(\d{10,16})\.([a-f0-9]{64})(?:;|$)/;
+var _admSessoes = null, _admGeracaoProvisoria = 0, _admLidaEm = 0;
 var _admGravarSessoes = function(sessoes) {
-    if (_gravarArquivoAtomico(_SESSOES_ARQ, JSON.stringify(sessoes, null, 2), true)) return;
+    if (sessoes.provisoria || _gravarArquivoAtomico(_SESSOES_ARQ, JSON.stringify(sessoes, null, 2), true)) return;
     logTs("AVISO: não foi possível gravar pin-sessoes.json; as sessões de administrador encerradas agora podem voltar a valer quando o servidor reiniciar.", "SEGURANCA");
 };
-var _admLerSessoes = function() {
-    var lido = _lerJson(_SESSOES_ARQ, 5), dados = lido.obj;
+// Lista a partir do que foi lido do arquivo; null = ele existe e não pôde ser lido agora. "ligado": o servidor já estava em uso, e um
+// arquivo que sumiu não vale como o primeiro início.
+var _admListaDe = function(lido, ligado) {
+    var dados = lido.obj;
+    if (lido.estado === "ilegivel") return null;
     if (dados && dados.revogadas && typeof dados.revogadas === "object") return { geracao: Number(dados.geracao) || 0, legadoAte: Number(dados.legadoAte) || 0, revogadas: dados.revogadas };
     var nova = { geracao: 0, legadoAte: Date.now() + _ADM_LEGADO_MS, revogadas: {} };
-    if (lido.estado !== "ausente") {   // lista perdida: sem saber quais sessões foram encerradas, todos digitam o PIN novamente
+    if (lido.estado !== "ausente" || ligado) {   // lista perdida: sem saber quais sessões foram encerradas, todos digitam o PIN novamente
         nova.geracao = Date.now(); nova.legadoAte = 0;
         logTs("AVISO: pin-sessoes.json não pôde ser usado; os administradores precisarão digitar o PIN novamente.", "SEGURANCA");
     }
     _admGravarSessoes(nova);
     return nova;
 };
+var _admLerSessoes = function() {
+    var lido = _lerJson(_SESSOES_ARQ, 5), lista = _admListaDe(lido, false);
+    if (lista) return lista;
+    _admLidaEm = Date.now();
+    logTs("AVISO: pin-sessoes.json não pôde ser lido (" + lido.erro + ") e não foi alterado. As sessões de administrador voltam a valer assim que a leitura funcionar.", "SEGURANCA");
+    return { provisoria: true, geracao: _admLidaEm, legadoAte: 0, revogadas: {} };
+};
+// Lista em uso. Se for a provisória, tenta antes ler o arquivo (no máximo uma vez por segundo) e leva para ele o que mudou no
+// intervalo: as sessões encerradas e a troca do PIN.
+var _admLista = function() {
+    var prov = _admSessoes, agora = Date.now();
+    if (!prov || !prov.provisoria || Math.abs(agora - _admLidaEm) < 1000) return prov;
+    _admLidaEm = agora;
+    var lido = _lerJson(_SESSOES_ARQ, 1);
+    if (lido.estado === "invalido") lido = _lerJson(_SESSOES_ARQ, 5);   // pode estar no meio de uma gravação
+    var lista = _admListaDe(lido, true);
+    if (!lista) return prov;
+    if (lido.obj && lido.obj.revogadas === lista.revogadas) logTs("pin-sessoes.json lido com sucesso: as sessões de administrador voltaram a valer.", "SEGURANCA");
+    _admSessoes = lista; _admGeracaoProvisoria = prov.geracao;
+    if (prov.trocouPin) { lista.geracao++; lista.legadoAte = 0; }
+    Object.assign(lista.revogadas, prov.revogadas);
+    if (prov.trocouPin || Object.keys(prov.revogadas).length) _admGravarSessoes(lista);
+    return lista;
+};
 var _admAssinar = function(texto) { return require("crypto").createHmac("sha256", _pinSegredo).update(texto).digest("hex"); };
-var _admAssinaturaDe = function(id, ate) { return _admAssinar("sessao:" + _admSessoes.geracao + ":" + id + ":" + ate + ":" + _admBruto); };
+var _admAssinaturaDe = function(id, ate, geracao) { return _admAssinar("sessao:" + geracao + ":" + id + ":" + ate + ":" + _admBruto); };
 var _admNovaSessao = function() {
     var id = require("crypto").randomBytes(16).toString("hex"), ate = Date.now() + _ADM_SESSAO_MS;
-    return id + "." + ate + "." + _admAssinaturaDe(id, ate);
+    return id + "." + ate + "." + _admAssinaturaDe(id, ate, _admLista().geracao);
 };
-// Sessão válida deste pedido: { id, ate }, { legado: true } (código antigo, ainda aceito) ou null.
+// Sessão válida deste pedido ou null: { id, ate } e, no código antigo ou provisório, ainda aceito, "renovar" (recebe um definitivo).
 var _admSessaoDe = function(req) {
-    if (!_admValido || !_admSessoes) return null;
     var c = String((req.headers && req.headers.cookie) || "");
-    var m = c.match(/(?:^|;\s*)fdb_adm=([a-f0-9]{32})\.(\d{10,16})\.([a-f0-9]{64})(?:;|$)/);
-    if (m) return +m[2] > Date.now() && !_admSessoes.revogadas[m[1]] && _iguaisSeguro(m[3], _admAssinaturaDe(m[1], m[2])) ? { id: m[1], ate: +m[2] } : null;
+    if (!_admValido || !_admSessoes || c.indexOf("fdb_adm=") < 0) return null;
+    var lista = _admLista(), m = c.match(_ADM_COOKIE);
+    if (m) {
+        if (!(+m[2] > Date.now()) || lista.revogadas[m[1]]) return null;
+        if (_iguaisSeguro(m[3], _admAssinaturaDe(m[1], m[2], lista.geracao))) return { id: m[1], ate: +m[2] };
+        return _admGeracaoProvisoria && _iguaisSeguro(m[3], _admAssinaturaDe(m[1], m[2], _admGeracaoProvisoria)) ? { id: m[1], ate: +m[2], renovar: true } : null;
+    }
     m = c.match(/(?:^|;\s*)fdb_adm=([a-f0-9]{64})(?:;|$)/);
-    return m && Date.now() < _admSessoes.legadoAte && _iguaisSeguro(m[1], _admAssinar("admin:" + _admBruto)) ? { legado: true } : null;
+    return m && Date.now() < lista.legadoAte && _iguaisSeguro(m[1], _admAssinar("admin:" + _admBruto)) ? { renovar: true } : null;
 };
 var _admEncerrarSessao = function(req) {
-    var s = _admSessaoDe(req);
+    var s = _admSessaoDe(req), lista = _admSessoes, agora = Date.now();
+    // Com a lista provisória, um código anterior não pode ser conferido: o encerramento fica anotado e passa a valer com o arquivo.
+    if (!s && lista && lista.provisoria && Object.keys(lista.revogadas).length < 50) {
+        var m = String((req.headers && req.headers.cookie) || "").match(_ADM_COOKIE);
+        if (m) s = { id: m[1], ate: Math.min(+m[2], agora + _ADM_SESSAO_MS) };
+    }
     if (!s || !s.id) return;
-    var agora = Date.now();
-    Object.keys(_admSessoes.revogadas).forEach(function(k) { if (!(_admSessoes.revogadas[k] > agora)) delete _admSessoes.revogadas[k]; });   // já venceram: não precisam ficar na lista
-    _admSessoes.revogadas[s.id] = s.ate;
-    _admGravarSessoes(_admSessoes);
+    Object.keys(lista.revogadas).forEach(function(k) { if (!(lista.revogadas[k] > agora)) delete lista.revogadas[k]; });   // já venceram: não precisam ficar na lista
+    lista.revogadas[s.id] = s.ate;
+    _admGravarSessoes(lista);
     logTs("Sessão de administrador encerrada em " + _textoSeguroLog(_ipDaRequisicao(req), 60) + ".", "SEGURANCA");
+};
+// Troca ou remoção do PIN de administrador: nenhuma sessão anterior volta a valer, mesmo que o PIN antigo seja definido novamente.
+var _admCancelarTodas = function() {
+    var lista = _admLista();
+    if (!lista) return;
+    lista.geracao++; lista.legadoAte = 0; _admGeracaoProvisoria = 0;
+    if (lista.provisoria) lista.trocouPin = true;
+    _admGravarSessoes(lista);
 };
 // Acrescenta um cookie à resposta sem apagar os outros (o de mesmo nome é trocado).
 var _porCookie = function(res, nome, cookie) {
@@ -6118,11 +6168,12 @@ var _hostPermitido = function(host) {
         return e.indexOf("*.") === 0 ? e.length > 2 && host.slice(1 - e.length) === e.slice(1) : e !== "" && host === e;
     });
 };
-// true = respondida aqui, com a recusa. Pelo túnel ou proxy com o PIN de acesso ligado, o próprio PIN já protege: o navegador só
-// envia o cookie do PIN ao endereço em que ele foi digitado, nunca ao de outro site.
+// true = respondida aqui, com a recusa. Por um túnel ou proxy instalado nesta máquina, com o PIN de acesso ligado, o próprio PIN já
+// protege: o navegador só envia o cookie do PIN ao endereço em que ele foi digitado, nunca ao de outro site. v2.47.1: a exceção só
+// vale para a conexão aberta nesta máquina; antes, bastava a um aparelho da rede enviar X-Forwarded-For para escapar da conferência.
 var _hostRecusar = function(req, res, rota) {
     var host = _hostDoPedido(req);
-    if (_hostPermitido(host) || (_pinAtivo && _viaProxy(req))) return false;
+    if (_hostPermitido(host) || (_pinAtivo && _viaProxy(req) && _porLoopback(req))) return false;
     host = _textoSeguroLog(host, 80);
     _logRecusa("host:" + host, "Acesso recusado: endereço não reconhecido (" + host + "), pedido por " + _textoSeguroLog(_ipDaRequisicao(req), 60) + ". Se o endereço é seu, inclua-o em \"enderecosPermitidos\" no config.json e reinicie o servidor.");
     _responderRecusa(res, rota, 403, "Endereço não reconhecido", "Este servidor não atende por \"" + host + "\". Use o endereço IP, o nome do computador ou o endereço do Tailscale. " +
@@ -6310,8 +6361,8 @@ var server=http.createServer(function(req,res){
         if (!_apNovo) _apNovo = require("crypto").randomBytes(16).toString("hex");
         try { _porCookie(res, _COOKIE_AP, _COOKIE_AP + "=" + _apNovo + "; Path=/; Max-Age=315360000; SameSite=Lax"); } catch (_ck) {}
     }
-    // Aparelho que entrou como administrador antes da v2.47.0: ao abrir uma página, recebe a sessão própria no lugar do código antigo.
-    if (rota.indexOf("/api/") !== 0 && (_admSessaoDe(req) || {}).legado) _porCookie(res, "fdb_adm", _cookiePin("fdb_adm", _admNovaSessao()));
+    // Aparelho que entrou como administrador antes da v2.47.0, ou com pin-sessoes.json ilegível: ao abrir uma página, recebe a sessão definitiva.
+    if (rota.indexOf("/api/") !== 0 && (_admSessaoDe(req) || {}).renovar) _porCookie(res, "fdb_adm", _cookiePin("fdb_adm", _admNovaSessao()));
     _dispRegistrar(req, res, rota, parsed);
     if (req._apCookie) { var _dAp = _dispositivos[_ipDaRequisicao(req)]; if (_dAp) _dAp.ap = req._apCookie; }
 
@@ -6762,7 +6813,7 @@ var server=http.createServer(function(req,res){
             var quem = _ehComputadorServidor(req) ? "pelo computador do servidor" : "pelo administrador (" + _textoSeguroLog(_ipDaRequisicao(req), 60) + ")";
             var eraAdmRemoto = !_ehComputadorServidor(req);
             _pinBruto = novo; _pinEscopo = escopo; _admBruto = novoAdm; _pinAplicar();
-            if (mudouAdm && _admSessoes) { _admSessoes.geracao++; _admSessoes.legadoAte = 0; _admGravarSessoes(_admSessoes); }
+            if (mudouAdm) _admCancelarTodas();
             if (mudou || mudouAdm) { _pinFalhas.clear(); _pinFalhasGlobais.length = 0; }
             // O administrador que troca o próprio PIN pela rede continua conectado; os outros aparelhos digitam o novo.
             if (mudouAdm && eraAdmRemoto) _porCookie(res, "fdb_adm", _cookiePin("fdb_adm", _admValido ? _admNovaSessao() : ""));

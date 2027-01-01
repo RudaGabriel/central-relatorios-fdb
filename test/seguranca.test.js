@@ -400,6 +400,26 @@ test("endereço: domínio próprio por túnel continua funcionando com o PIN lig
     } finally { srv.parar(); }
 });
 
+test("endereço: com o PIN ligado, um aparelho da rede não escapa da conferência enviando X-Forwarded-For", async () => {
+    for (const origem of ["192.168.77.5", "100.64.0.9", "203.0.113.9"]) {   // rede local, Tailscale e internet
+        const srv = await iniciarServidor(montarPasta({ pinAcesso: "4321" }), { RELATORIO_TESTE_IP: origem });
+        try {
+            for (const marca of ["X-Forwarded-For", "Forwarded", "X-Real-IP", "X-Forwarded-Host", "CF-Connecting-IP"]) {
+                for (const caminho of ["/api/db-status", "/entrar"]) {
+                    const r = await pedir(srv, caminho, { cab: { Host: "site-externo.exemplo", [marca]: "127.0.0.1" } });
+                    assert.strictEqual(r.st, 403, origem + " com " + marca + " em " + caminho);
+                }
+            }
+            assert.match((await pedir(srv, "/api/db-status", { cab: Object.assign({ Host: "site-externo.exemplo" }, FORA) })).txt, /Endereço não reconhecido/);
+            // Pelo endereço do servidor, o mesmo aparelho continua entrando com o PIN.
+            const host = { Host: "192.168.77.1:7734" };
+            assert.strictEqual((await pedir(srv, "/api/db-status", { cab: Object.assign({}, host, FORA) })).st, 401, "pede o PIN");
+            const entrou = await pedir(srv, "/entrar", { metodo: "POST", corpo: "pin=4321", cab: Object.assign({}, host, FORA, FORMULARIO) });
+            assert.strictEqual((await pedir(srv, "/api/db-status", { cab: Object.assign({ Cookie: cookieDe(entrou) }, host, FORA) })).st, 200);
+        } finally { srv.parar(); }
+    }
+});
+
 // ── Comandos acionados por outro site ───────────────────────────────────────
 
 test("comandos: outro site não os aciona em http pela rede (sem Sec-Fetch-Site); bandeja, api.ps1 e telas continuam funcionando", async () => {
@@ -598,6 +618,94 @@ test("administrador: quem entrou antes da atualização continua conectado e rec
         assert.strictEqual((await rota(antigo)).st, 401);
         assert.match(await lerLog(dir), /pin-sessoes\.json não pôde ser usado/);
     } finally { srv.parar(); }
+});
+
+// Servidor com uma lista de sessões real em pin-sessoes.json; depois, o arquivo é trocado por uma pasta (leitura impossível).
+async function comSessoesIlegiveis() {
+    const dir = montarPasta({ pinAcesso: "4321", pinAdmin: "987654" }), arq = path.join(dir, "pin-sessoes.json");
+    const t = { dir, arq, srv: await iniciarServidor(dir) };
+    t.rota = (ck, caminho, metodo) => pedir(t.srv, caminho || "/api/pin", { metodo: metodo || "GET", cab: Object.assign({ Cookie: ck }, FORA) });
+    t.entrar = async pin => cookieDe(await pedir(t.srv, "/entrar", { metodo: "POST", corpo: "pin=" + (pin || "987654"), cab: Object.assign({}, FORA, FORMULARIO) }));
+    t.sair = async (ck, pin) => assert.strictEqual((await t.rota([pin, ck].filter(Boolean).join("; "), "/sair-admin", "POST")).st, 200);
+    t.ids = () => Object.keys(JSON.parse(ler(dir, "pin-sessoes.json")).revogadas).sort();
+    t.id = ck => ck.split("=")[1].split(".")[0];
+    try {
+        t.a = await t.entrar(); t.b = await t.entrar(); t.cancelada = await t.entrar();
+        await t.sair(t.cancelada);
+    } finally { t.srv.parar(); }
+    await esperar(300);
+    t.texto = ler(dir, "pin-sessoes.json");
+    assert.deepStrictEqual(t.ids(), [t.id(t.cancelada)]);
+    fs.unlinkSync(arq); fs.mkdirSync(arq);
+    t.srv = await iniciarServidor(dir);
+    // O arquivo volta a poder ser lido; o servidor tenta no máximo uma vez por segundo.
+    t.voltar = async conteudo => { fs.rmdirSync(arq); if (conteudo !== null) fs.writeFileSync(arq, conteudo === undefined ? t.texto : conteudo); await esperar(1100); };
+    return t;
+}
+
+test("administrador: pin-sessoes.json que não pôde ser lido ao ligar não é regravado, e ninguém precisa digitar o PIN novamente", async () => {
+    const t = await comSessoesIlegiveis();
+    let provisoria, definitiva;
+    try {
+        for (const ck of [t.a, t.b, t.cancelada]) assert.strictEqual((await t.rota(ck)).st, 401, "sem a lista, nenhum código antigo é aceito: pode ter sido cancelado");
+        assert.ok(fs.statSync(t.arq).isDirectory(), "o arquivo não é substituído");
+        const log = await lerLog(t.dir);
+        assert.match(log, /pin-sessoes\.json não pôde ser lido \(falha de leitura: \w+\) e não foi alterado/);
+        assert.doesNotMatch(log, /precisarão digitar o PIN novamente/);
+        // Enquanto isso, o PIN continua funcionando, e "Sair" também.
+        provisoria = await t.entrar();
+        assert.strictEqual((await t.rota(provisoria)).st, 200, "quem digita o PIN entra");
+        const outra = await t.entrar();
+        await t.sair(outra);
+        assert.strictEqual((await t.rota(outra)).st, 401);
+        await t.sair(t.b, await t.entrar("4321"));   // o código ainda não pode ser conferido, mas o encerramento fica anotado
+        assert.ok(fs.statSync(t.arq).isDirectory() && !fs.readdirSync(t.arq).length, "nada é gravado enquanto isso");
+
+        await t.voltar();
+        assert.strictEqual((await t.rota(t.a)).st, 200, "volta a ser aceito, sem digitar o PIN");
+        assert.strictEqual((await t.rota(t.cancelada)).st, 401, "o que já tinha sido cancelado continua cancelado");
+        assert.strictEqual((await t.rota(t.b)).st, 401, "o encerrado no intervalo também");
+        assert.strictEqual((await t.rota(outra)).st, 401);
+        assert.deepStrictEqual(t.ids(), [t.cancelada, t.b, outra].map(t.id).sort());
+        assert.strictEqual(JSON.parse(ler(t.dir, "pin-sessoes.json")).geracao, JSON.parse(t.texto).geracao, "a geração é a mesma");
+        assert.match(await lerLog(t.dir), /pin-sessoes\.json lido com sucesso/);
+        // Quem entrou no intervalo continua conectado e recebe a sessão definitiva ao abrir uma página.
+        const novo = ((await t.rota(provisoria, "/config")).h["set-cookie"] || []).find(c => c.startsWith("fdb_adm="));
+        assert.ok(novo, "sessão definitiva no lugar da provisória");
+        definitiva = novo.split(";")[0];
+        assert.ok(!((await t.rota(definitiva, "/config")).h["set-cookie"] || []).some(c => c.startsWith("fdb_adm=")), "trocada uma vez só");
+    } finally { t.srv.parar(); }
+    await esperar(300);
+    t.srv = await iniciarServidor(t.dir);
+    try {
+        for (const [ck, st] of [[t.a, 200], [definitiva, 200], [t.b, 401], [t.cancelada, 401]]) assert.strictEqual((await t.rota(ck)).st, st, "depois de reiniciar");
+    } finally { t.srv.parar(); }
+});
+
+test("administrador: com pin-sessoes.json ilegível, a troca do PIN cancela as sessões anteriores, e um arquivo perdido não é aceito como novo", async () => {
+    let t = await comSessoesIlegiveis();
+    try {
+        const local = pin => json(t.srv, "/api/pin", { pinAdmin: pin });
+        assert.strictEqual((await local("112233")).st, 200);
+        assert.strictEqual((await local("987654")).st, 200, "volta ao PIN antigo");
+        const nova = await t.entrar();
+        await t.voltar();
+        assert.strictEqual((await t.rota(t.a)).st, 401, "a sessão anterior à troca não volta com o PIN antigo");
+        assert.strictEqual((await t.rota(nova)).st, 200, "a de depois da troca continua");
+        const lista = JSON.parse(ler(t.dir, "pin-sessoes.json"));
+        assert.deepStrictEqual([lista.geracao, lista.legadoAte, lista.provisoria], [JSON.parse(t.texto).geracao + 1, 0, undefined]);
+    } finally { t.srv.parar(); }
+    for (const conteudo of ["{\"gera", null]) {   // voltou com erro ou sumiu: não há como saber quais foram encerradas
+        t = await comSessoesIlegiveis();
+        try {
+            const nova = await t.entrar();
+            await t.voltar(conteudo);
+            assert.strictEqual((await t.rota(t.a)).st, 401);
+            assert.strictEqual((await t.rota(nova)).st, 200, "quem acabou de digitar o PIN continua conectado");
+            assert.strictEqual(JSON.parse(ler(t.dir, "pin-sessoes.json")).legadoAte, 0, "nem o código antigo é aceito");
+            assert.match(await lerLog(t.dir), /pin-sessoes\.json não pôde ser usado; os administradores precisarão digitar o PIN novamente/);
+        } finally { t.srv.parar(); }
+    }
 });
 
 // ── Instalador, arquivos do Windows e listas ────────────────────────────────

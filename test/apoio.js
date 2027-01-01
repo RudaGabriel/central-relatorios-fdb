@@ -67,11 +67,13 @@ const gravarEstado = (dir, st) => {
 const ambiente = dir => Object.assign({}, process.env, { MOCK_SENHA: SENHA, RELATORIO_FB_PASS: SENHA, MOCK_FB_DIR: dir, FDB_ATU_AGENDADOR: "0" });
 const lerSqlLog = dir => { try { return fs.readFileSync(path.join(dir, "sql.log"), "utf8"); } catch (_) { return ""; } };
 
-function gerar(dir) {
+// "r" (opcional) recebe em r.avisos o que o gerador escreveu na saída de erros (no uso normal, vai para o relatorio.log).
+function gerar(dir, r0) {
     const saida = path.join(dir, "saida.html");
     const r = spawnSync(process.execPath, ["gerar-relatorio-html.js", "--fdb", "127.0.0.1:/tmp/teste.fdb", "--data", hojeISO(), "--saida", saida],
         { cwd: dir, env: ambiente(dir), encoding: "utf8", timeout: 60000 });
     assert.strictEqual(r.status, 0, "gerador saiu com erro:\n" + r.stdout + r.stderr);
+    if (r0) r0.avisos = r.stderr;
     return fs.readFileSync(saida, "utf8");
 }
 

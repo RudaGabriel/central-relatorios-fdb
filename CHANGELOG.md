@@ -7,10 +7,10 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.47.0 |
+| [`servidor-relatorio.js`](#servidor-relatoriojs) | 2.47.1 |
 | [`escolher-banco.js`](#escolher-bancojs) | 1.0.0 |
 | [`atualizador.js`](#atualizadorjs) | 1.0.1 |
-| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.51.0 |
+| [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.51.1 |
 | [`api.ps1`](#apips1) | 1.8.2 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.10.0 |
 | [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.17.0 |
@@ -46,6 +46,14 @@ Versões em uso hoje:
 ---
 
 ## `servidor-relatorio.js`
+
+### 2.47.1 — 2027-01-01
+
+- **Uma falha passageira não desconecta os administradores.** Se o `pin-sessoes.json` existia e não podia ser lido no instante em que o servidor ligava (antivírus, cópia de segurança, pasta de rede), ele era substituído por uma lista nova, e todos os administradores precisavam digitar o PIN novamente. Agora o arquivo nunca é regravado nessa situação:
+  - até a leitura funcionar, os códigos já entregues ficam suspensos, porque algum deles pode ter sido cancelado; a leitura é repetida a cada pedido de um administrador, no máximo uma vez por segundo, e então todos voltam a valer, sem digitar nada;
+  - quem digita o PIN nesse intervalo entra normalmente e continua conectado; **Sair** e a troca do PIN feitos nele são acrescentados ao arquivo quando ele volta;
+  - um arquivo com erro ou que desapareceu continua exigindo o PIN de todos, como antes.
+- **Exceção do túnel restrita a este computador.** Com o PIN de acesso ligado, um domínio fora de `enderecosPermitidos` só é aceito quando o túnel ou proxy está instalado no próprio computador do servidor. Antes, bastava a um aparelho da rede enviar o cabeçalho `X-Forwarded-For` para escapar da conferência do endereço. Túnel em outro computador: inclua o domínio em `enderecosPermitidos`.
 
 ### 2.47.0 — 2027-01-01
 
@@ -640,6 +648,12 @@ Atualização automática: procura no GitHub, baixa o pacote, confere e troca os
 ## `gerar-relatorio-html.js`
 
 Gerador do relatório.
+
+### 3.51.1 — 2027-01-01
+
+- **Itens proibidos continuam ocultos quando o `config.json` tem um problema.** Com o arquivo vazio, com erro ou em uso por outro programa, o relatório era gerado com os valores padrão: os termos de `proibidos` voltavam a aparecer e o nome da loja, os limites de desconto e as teclas de atalho se perdiam naquela geração. Agora a leitura é repetida por instantes e, se não der certo, vale a cópia `config.json.bak`, a mesma que o servidor usa.
+- O arquivo é entendido como no servidor: UTF-16 (Bloco de Notas) e número com zero à esquerda também são aceitos.
+- O aviso no `relatorio.log` informa o motivo e nunca cita o conteúdo do arquivo, que guarda o PIN e a senha do banco.
 
 ### 3.51.0 — 2026-12-23
 

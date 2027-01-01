@@ -1,11 +1,12 @@
 /**
  * gerar-relatorio-html.js
- * @version 3.51.0
+ * @version 3.51.1
  * @author Ruda Gabriel
  * @description Gerador de relatório HTML (subprocesso spawnado pelo servidor). SOMENTE LEITURA.
  * @changelog (único, exclusivo desta versão — sem acumular histórico de versões anteriores)
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   3.51.0 - 2026-12-23 - Venda convertida no mesmo dia mantém a hora da gerencial.
+ *   3.51.1 - 2027-01-01 - Com o config.json vazio, com erro ou em uso por outro programa, vale a cópia config.json.bak: os itens
+ *                         proibidos continuam ocultos.
  */
 
 (function() {
@@ -13,7 +14,7 @@
     // Embutida no HTML gerado (comentário + atributo data-*) para rastreabilidade:
     // suporte técnico consegue identificar qual versão do script gerou um relatório
     // específico sem precisar abrir o gerar-relatorio-html.js.
-    const SCRIPT_VERSION = "3.51.0";
+    const SCRIPT_VERSION = "3.51.1";
     // Lista-mestra dos temas. id = valor de data-theme no HTML e de "fdb_theme" salvo no navegador;
     // ordem = ordem no menu e no "próximo tema". O CSS de cada id é o bloco [data-theme="id"] do relatorio/estilo.css
     // (variáveis) mais, nos temas de estilo, as regras html[data-theme="id"] (forma: cantos, bordas,
@@ -222,7 +223,35 @@
     }
 
     // === LÊ CONFIG (proibidos + appName) ===
+    // v3.51.1: as regras são as do servidor (_interpretarJson) e do _config-instalador.js. Com o config.json vazio, com erro ou em uso por
+    // outro programa, vale a cópia config.json.bak; antes, o relatório saía com os valores padrão e mostrava os itens proibidos.
+    // O aviso vai para o relatorio.log e nunca cita o conteúdo do arquivo, que guarda o PIN e a senha do banco.
     const pathConfig = require("node:path").join(__dirname, "config.json");
+    const interpretarConfig = buf => {
+        const texto = buf.toString(buf[0] === 0xFF && buf[1] === 0xFE ? "utf16le" : "utf8").replace(/^\uFEFF/, "").trim();
+        let obj;
+        try { obj = JSON.parse(texto); }
+        catch (_) { obj = JSON.parse(texto.replace(/"(?:[^"\\]|\\.)*"|(:\s*)0+(\d)/g, (m, sep, dig) => sep === undefined ? m : sep + dig)); }
+        if (!obj || typeof obj !== "object" || Array.isArray(obj)) throw new Error("o conteúdo não é um objeto JSON");
+        return obj;
+    };
+    const lerConfig = () => {
+        const motivos = [];
+        for (const arquivo of [pathConfig, pathConfig + ".bak"]) {
+            let motivo = "";
+            for (let i = 0; i < 3 && motivo !== "não encontrado"; i++) {
+                if (i) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 80);   // antivírus e outros programas soltam o arquivo em instantes
+                try {
+                    const obj = interpretarConfig(fs.readFileSync(arquivo));
+                    if (motivos.length) console.warn("[AVISO] config.json com problema (" + motivos[0] + ") — em uso a cópia config.json.bak.");
+                    return obj;
+                } catch (e) { motivo = e.code === "ENOENT" ? "não encontrado" : e.code ? "falha de leitura: " + e.code : "vazio ou com erro de formato"; }
+            }
+            motivos.push(motivo);
+        }
+        console.warn("[AVISO] config.json não pôde ser usado (" + motivos[0] + "; cópia config.json.bak: " + motivos[1] + ") — usando valores padrão.");
+        return {};
+    };
     let cfgProibidos             = [];
     let cfgAppName               = "Relatorios"; // default igual ao servidor — evita título "Relatório  YYYY-MM-DD" (espaço duplo) quando config.json não tem appName
     let cfgToastDuracao          = 5000;
@@ -234,8 +263,7 @@
     // O servidor já grava o formato validado; aqui só se descarta o que estiver fora do formato.
     let cfgLimitesDesconto       = { padraoPct: null, grupos: [] };
     try {
-        const rawCfg = fs.readFileSync(pathConfig, "utf8").replace(/^\uFEFF/, "");
-        const c = JSON.parse(rawCfg);
+        const c = lerConfig();
         if (Array.isArray(c.proibidos))            cfgProibidos    = c.proibidos;
         if (c.appName && String(c.appName).trim()) cfgAppName      = String(c.appName).trim();
         const _td = parseInt(c.toastDuration, 10); if (_td >= 500) cfgToastDuracao = _td;
@@ -255,7 +283,7 @@
             };
         }
     } catch(e) {
-        console.warn("[AVISO] config.json não pôde ser lido (" + (e.message || e) + ") — usando valores padrão.");
+        console.warn("[AVISO] config.json com valores inesperados (" + (e.message || e) + ") — usando valores padrão.");
     }
 
     // === LÓGICA DE IDENTIFICAÇÃO DE REDE DO FIREBIRD ===

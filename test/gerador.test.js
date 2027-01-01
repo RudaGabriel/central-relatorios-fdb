@@ -16,6 +16,41 @@ test("gerador: teclas de atalho com </script> saem escapadas (sem XSS)", () => {
     assert.ok(html.includes("\\u003c/script>"), "escape \\u003c não encontrado");
 });
 
+test("gerador: com o config.json vazio, com erro, em uso ou apagado, vale a cópia config.json.bak e os itens proibidos continuam ocultos", () => {
+    const base = { appName: "LOJA TESTE", proibidos: ["TERMO OCULTO"], toastDuration: 7000, limitesDesconto: { padraoPct: 5, grupos: [] }, pinAcesso: "4321", fbPass: "senha-secreta" };
+    const casos = [["vazio", ""], ["zerado", "\0".repeat(80)], ["cortado", "{\"appName\": \"OUTRA\", \"fbPass\": \"senha-se"], ["null", "null"], ["lista", "[1]"], ["em uso", "pasta"], ["apagado", null]];
+    const dir = montarPasta(base), arq = path.join(dir, "config.json"), bom = fs.readFileSync(arq);
+    const por = (alvo, conteudo) => { fs.rmSync(alvo, { recursive: true, force: true }); if (conteudo === "pasta") fs.mkdirSync(alvo); else if (conteudo !== null) fs.writeFileSync(alvo, conteudo); };
+    const conferir = (html, caso) => {
+        assert.ok(html.includes("\"proibidosServidor\":[\"TERMO OCULTO\"]"), caso + ": a lista de proibidos é a da loja");
+        assert.ok(html.includes("LOJA TESTE"), caso + ": o nome também");
+    };
+    conferir(gerar(dir), "íntegro");
+    fs.writeFileSync(arq + ".bak", bom);
+    for (const [caso, conteudo] of casos) {
+        por(arq, conteudo);
+        const r = { avisos: "" };
+        conferir(gerar(dir, r), caso);
+        assert.match(r.avisos, /config\.json com problema \([^)]+\) — em uso a cópia config\.json\.bak/, caso);
+        assert.ok(!/senha-|4321/.test(r.avisos), caso + ": o aviso não cita o conteúdo do arquivo");
+        if (conteudo === "pasta") assert.ok(fs.statSync(arq).isDirectory()); else assert.strictEqual(fs.existsSync(arq) ? fs.readFileSync(arq, "utf8") : null, conteudo, caso + ": o gerador só lê");
+    }
+    // Entende o arquivo como o servidor: UTF-16 do Bloco de Notas e número com zero à esquerda.
+    fs.rmSync(arq + ".bak");
+    for (const texto of [Buffer.concat([Buffer.from([0xFF, 0xFE]), Buffer.from(bom.toString("utf8"), "utf16le")]), Buffer.from("\uFEFF" + bom.toString("utf8").replace(/"porta": 7734/, "\"porta\": 07734"))]) {
+        por(arq, texto);
+        const r = { avisos: "" };
+        conferir(gerar(dir, r), "formato do Windows");
+        assert.doesNotMatch(r.avisos, /config\.json/);
+    }
+    // Sem nenhum dos dois, o relatório sai com os valores padrão, e o motivo fica registrado, sem trechos do arquivo.
+    por(arq, casos[2][1]);
+    const r = { avisos: "" };
+    assert.ok(gerar(dir, r).includes("\"proibidosServidor\":[]"));
+    assert.match(r.avisos, /config\.json não pôde ser usado \(vazio ou com erro de formato; cópia config\.json\.bak: não encontrado\)/);
+    assert.ok(!/senha-/.test(r.avisos));
+});
+
 test("gerador: hora-fixada-cache.json preserva entradas gravadas por outro processo", () => {
     const dir = montarPasta({}, { nfce: [{ numero: "200", hora: horaHaMin(10) }, { numero: "201", hora: horaHaMin(1) }] });
     const chaveServidor = hojeISO() + "|999";

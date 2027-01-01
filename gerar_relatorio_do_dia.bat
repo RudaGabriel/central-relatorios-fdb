@@ -1,7 +1,7 @@
 @echo off
 setlocal enabledelayedexpansion
 set "PASTA=%~dp0"
-cd /d "%~dp0"
+cd /d "%~dp0" 2>nul
 :: ENCODING FIX: sem chcp 65001 os "echo" com acentuacao (a, e, c, etc.)
 :: podem sair como caracteres corrompidos no console, dependendo da code
 :: page padrao do Windows (comum em instalacoes em portugues do Brasil).
@@ -20,7 +20,9 @@ chcp 65001 <nul >nul 2>&1
 ::  CHANGELOG 1.4.4 - 2027-01-01 - Funciona em pasta com parenteses ou
 ::   apostrofo no nome. Com "(1)" e o servidor desligado, a janela fechava sem
 ::   abrir o relatorio; com apostrofo, a porta configurada nao era lida. A porta
-::   e o nome passam a ser lidos pelo auxiliar _config-instalador.js.
+::   e o nome passam a ser lidos pelo auxiliar _config-instalador.js. Aberto pelo
+::   endereco de uma pasta de rede (\\servidor\pasta), nao para mais em
+::   "node-firebird instalado mas nao reconhecido".
 
 call :verificar_node
 if %errorlevel% neq 0 exit /b 1
@@ -97,7 +99,7 @@ exit /b 0
 :: Se nao estiver, executa npm install diretamente.
 :: -------------------------------------------------------
 :verificar_modulos
-node -e "require('node-firebird')" >nul 2>&1
+node -e "require(require.resolve('node-firebird',{paths:[process.env.PASTA]}))" >nul 2>&1
 if %errorlevel% equ 0 exit /b 0
 
 echo.
@@ -126,7 +128,7 @@ if %errorlevel% neq 0 (
 
 :_mod_validar
 popd
-node -e "require('node-firebird')" >nul 2>&1
+node -e "require(require.resolve('node-firebird',{paths:[process.env.PASTA]}))" >nul 2>&1
 if %errorlevel% neq 0 (
     echo.
     echo  ERRO: node-firebird instalado mas nao reconhecido nesta sessao.

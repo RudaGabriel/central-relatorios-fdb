@@ -11,7 +11,7 @@ const fs = require("node:fs");
 const http = require("node:http");
 const os = require("node:os");
 const path = require("node:path");
-const { spawn } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 const { montarPasta, iniciarServidor, ambiente, portaLivre, esperar, RAIZ_PROJETO } = require("./apoio");
 
 const FORA = { "X-Forwarded-For": "203.0.113.5" };   // chega por um túnel: vale como rede, nunca como o computador do servidor
@@ -883,7 +883,7 @@ test("windows: instalador com firewall só em redes privadas e de domínio e, em
     assert.ok(remover.includes("StartsWith(\"$APP_ARQ$meio\")"));
 });
 
-test("windows: o removedor desiste de perguntar depois de 5 tentativas, sem remover nada; os .ps1 encontram a própria pasta e abrem programas com colchetes no nome dela", () => {
+test("windows: o removedor desiste de perguntar depois de 5 tentativas, sem remover nada; os .ps1 e os .bat encontram a própria pasta com colchetes no nome ou na rede", () => {
     const bat = ler(RAIZ_PROJETO, "remover-inicializacao.bat");
     let pos = 0;
     for (const trecho of ["set \"_TENT=0\"\r\n:perguntar\r\nset /a \"_TENT+=1\"\r\nif !_TENT! gtr 5 goto :sem_resposta\r\nset \"RESP=\"\r\n", "goto :perguntar\r\n\r\n:sem_resposta\r\n", "nada foi removido", "exit /b 1\r\n\r\n:resp_sim", "_remover-inicializacao.ps1\""]) {
@@ -901,6 +901,16 @@ test("windows: o removedor desiste de perguntar depois de 5 tentativas, sem remo
         if (/Start-Process/.test(codigo)) assert.ok(/^Set-Location -LiteralPath \$env:SystemRoot$/m.test(codigo) || !/Start-Process (?!@AbrirEm )/.test(codigo), f + ": pasta atual do Start-Process");
     }
     assert.ok(ler(RAIZ_PROJETO, "api.ps1").includes("if ([string]::IsNullOrWhiteSpace($ConfigPath)) { $ConfigPath = Join-Path $PSScriptRoot \"config.json\" }"));
+    // Aberto pelo endereço de uma pasta de rede (\\servidor\pasta), o cmd fica na pasta do Windows: o módulo é procurado na do sistema, e a unidade temporária do pushd é devolvida.
+    const procura = "require(require.resolve('node-firebird',{paths:[process.env.PASTA]}))", comModulo = montarPasta(), semModulo = fs.mkdtempSync(path.join(os.tmpdir(), "sem-modulo-"));
+    const arquivos = ["gerar_relatorio_do_dia.bat", "gerar_relatorio_intervalo.bat", "gerar_relatorio_por_data.bat", "instalar-na-inicializacao.bat", "node-firebird.bat"];
+    for (const f of arquivos) {
+        const linhas = ler(RAIZ_PROJETO, f).split(/\r?\n/).filter(l => !/^\s*::/.test(l)), quantas = r => linhas.filter(l => r.test(l)).length;
+        assert.deepStrictEqual(linhas.filter(l => l.includes("'node-firebird'")), Array(2).fill("node -e \"" + procura + "\" >nul 2>&1"), f);
+        assert.ok(linhas.includes("set \"PASTA=%~dp0\""), f);
+        assert.ok(quantas(/^pushd /) > 0 && quantas(/^ *popd$/) > quantas(/^pushd /), f + ": popd em cada saída");
+    }
+    for (const [pasta, codigo] of [[comModulo, 0], [semModulo, 1]]) assert.strictEqual(spawnSync(process.execPath, ["-e", procura], { cwd: os.tmpdir(), env: Object.assign({}, process.env, { PASTA: pasta + path.sep }) }).status, codigo);
 });
 
 test("windows: nomes com colchetes, apóstrofo, \"&\" e acentos na tarefa agendada, nos atalhos, no menu da bandeja e no seletor de banco", () => {

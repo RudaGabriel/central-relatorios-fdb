@@ -1565,7 +1565,8 @@ Instalador da inicialização automática.
 Correções encontradas ao executar o instalador em um Windows de verdade, pelo GitHub Actions.
 
 - **Pasta com parênteses no nome:** em uma pasta como `central-relatorios (1)`, nome comum quando o arquivo é baixado duas vezes, a janela fechava sem instalar nada.
-- **Permissão de Administrador em pasta com parênteses, "&" ou colchetes no nome:** depois de aceito o pedido de permissão, a janela nova fechava em seguida, sem instalar nada. O Windows descarta as aspas do caminho ao abrir um `.bat` com essa permissão; agora, quem a recebe é o Prompt de Comando, que abre o instalador com o caminho completo.
+- **Permissão de Administrador em pasta com "&" ou colchetes no nome, ou com parênteses em um caminho sem nenhum espaço**, como `C:\relatorios(1)`: depois de aceito o pedido de permissão, a janela nova fechava em seguida, sem instalar nada. O Windows descarta as aspas do caminho ao abrir um `.bat` com essa permissão; agora, quem a recebe é o Prompt de Comando, que abre o instalador com o caminho completo.
+- **Pasta de rede:** cada execução deixava no Windows mais uma unidade temporária (`Z:`, `Y:` etc.) apontando para a pasta do sistema. Ela é devolvida em seguida.
 - **Nome do sistema com barra, dois pontos, aspas ou outro sinal que o Windows recusa em nome de arquivo** (`\ / : * ? " < > |`): em uma "Loja 24/7", a tarefa agendada não era criada, e a instalação parava antes de liberar a porta e de ligar o servidor. Na tarefa, no atalho e no firewall, cada sinal vira um traço ("Loja 24-7"); na tela, o nome não muda.
 - **Nome do sistema com colchetes**, como "Loja [Centro]": a tarefa agendada completa é mantida (`_criar-tarefa.ps1` 1.3.1), e a básica, usada quando a completa não pode ser criada, recebe os ajustes de bateria e de limite de tempo.
 - **Pasta com apóstrofo no nome**, como `Loja d'Oeste`: quando a tarefa completa não podia ser criada, a básica era criada sem erro, mas não abria o sistema, porque o `schtasks` do Windows lê o apóstrofo como aspas. Nesse caso, o instalador usa o atalho na pasta Inicializar.
@@ -1893,6 +1894,7 @@ Instalador do node-firebird.
 ### 1.2.1 — 2027-01-01
 
 - O título da janela mostra o nome do sistema também em pasta com apóstrofo no nome.
+- **Pasta de rede aberta pelo endereço** (`\\servidor\pasta`, sem uma letra de unidade): o módulo era instalado na pasta do Windows, ou a instalação falhava por falta de permissão. Agora ele vai para a pasta do sistema.
 
 ### 1.2.0 — 2026-12-04
 
@@ -1915,6 +1917,7 @@ Atalho: relatório do dia.
 - **Pasta com parênteses no nome:** em uma pasta como `central-relatorios (1)` e com o servidor desligado, a janela fechava sem abrir o relatório.
 - **Pasta com apóstrofo no nome:** a porta e o nome do `config.json` não eram lidos, e o atalho procurava o servidor na porta padrão 7734.
 - A porta e o nome passam a ser lidos pelo auxiliar `_config-instalador.js`, com as regras do servidor: com o `config.json` vazio, com erro ou em uso, vale a cópia `config.json.bak`.
+- **Pasta de rede aberta pelo endereço** (`\\servidor\pasta`, sem uma letra de unidade): o atalho parava em "node-firebird instalado mas não reconhecido", porque o Prompt de Comando não usa um endereço desses como pasta atual.
 
 ### 1.4.3 — 2026-12-04
 
@@ -1945,6 +1948,7 @@ Atalho: relatório por data.
 - A porta e o nome passam a ser lidos pelo auxiliar `_config-instalador.js`, com as regras do servidor: com o `config.json` vazio, com erro ou em uso, vale a cópia `config.json.bak`.
 - **Usuário do Windows com apóstrofo no nome**, como `D'Ávila`: o servidor ligava, mas o relatório não abria. O endereço passava por um arquivo na pasta temporária, que fica dentro da pasta do usuário; agora o navegador o recebe diretamente.
 - Com o `launcher.vbs` ausente, o atalho termina depois do aviso, em vez de abrir uma página que não responde.
+- **Pasta de rede aberta pelo endereço** (`\\servidor\pasta`, sem uma letra de unidade): o atalho parava em "node-firebird instalado mas não reconhecido", porque o Prompt de Comando não usa um endereço desses como pasta atual.
 - A data enviada por outro programa chega à pergunta: o comando que ajusta a acentuação da janela a descartava.
 
 ### 1.5.1 — 2026-12-04
@@ -1976,6 +1980,7 @@ Atalho: relatório por intervalo.
 - A porta e o nome passam a ser lidos pelo auxiliar `_config-instalador.js`, com as regras do servidor: com o `config.json` vazio, com erro ou em uso, vale a cópia `config.json.bak`.
 - **Usuário do Windows com apóstrofo no nome**, como `D'Ávila`: o servidor ligava, mas o relatório não abria. O endereço passava por um arquivo na pasta temporária, que fica dentro da pasta do usuário; agora o navegador o recebe diretamente.
 - Com o `launcher.vbs` ausente, o atalho termina depois do aviso, em vez de abrir uma página que não responde.
+- **Pasta de rede aberta pelo endereço** (`\\servidor\pasta`, sem uma letra de unidade): o atalho parava em "node-firebird instalado mas não reconhecido", porque o Prompt de Comando não usa um endereço desses como pasta atual.
 - As datas enviadas por outro programa chegam às perguntas: o comando que ajusta a acentuação da janela as descartava.
 
 ### 1.5.1 — 2026-12-04

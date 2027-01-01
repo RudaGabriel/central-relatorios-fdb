@@ -8,7 +8,9 @@ chcp 65001 <nul >nul 2>&1
 :: PASTA DO SCRIPT (v1.9.0)
 :: "cd /d" nao aceita UNC (\\servidor\pasta) como diretorio atual. "pushd"
 :: aceita: cria uma unidade temporaria automaticamente. Em caminho local se
-:: comporta como cd.
+:: comporta como cd. Aqui, ele so' confere o acesso a pasta: o popd devolve a
+:: unidade, que o cmd nao apaga ao fechar (v1.18.1: cada instalacao em pasta de
+:: rede deixava mais uma). Dai em diante, todos os caminhos sao completos.
 :: PASTA (v1.18.1): as mensagens usam "!PASTA!", nunca %~dp0 fora de aspas. O
 :: cmd le o texto de %~dp0 como parte do comando, e um ")" no nome da pasta,
 :: como em "Relatorios (1)", fechava o bloco abaixo antes da hora: o instalador
@@ -23,6 +25,7 @@ if errorlevel 1 (
     pause
     exit /b 1
 )
+popd
 
 :: ---------------------------------------------------------------------------
 :: LOG (v1.9.0) - mesmo relatorio.log do servidor e do tray, e agora no MESMO
@@ -72,11 +75,11 @@ set "LOGP=[!_LD!] [!_LT!] [INSTALL]"
 ::
 :: Nova janela (v1.18.1): quem abre o .bat e' o cmd.exe, com o caminho entre
 :: aspas dobradas. Quando a permissao e' pedida para o proprio .bat, o Windows o
-:: abre com cmd /C "caminho"; em pasta com ( ) ou & no nome, o cmd descarta
-:: essas aspas, e a janela nova fechava em seguida, sem instalar nada. O caminho
-:: vai ao PowerShell por variavel de ambiente, sem nada a escapar. A pasta de
-:: trabalho e' a do Windows, porque o Start-Process le colchetes como curinga;
-:: este arquivo usa sempre caminhos completos.
+:: abre com cmd /C "caminho"; com & no nome da pasta, ou com ( ) em um caminho
+:: sem nenhum espaco, o cmd descarta essas aspas, e a janela nova fechava em
+:: seguida, sem instalar nada. O caminho vai ao PowerShell por variavel de
+:: ambiente, sem nada a escapar. A pasta de trabalho e' a do Windows, porque o
+:: Start-Process le colchetes como curinga.
 net session >nul 2>&1
 if %errorlevel% equ 0 goto :ja_elevado
 
@@ -160,7 +163,7 @@ timeout /t 5 >nul
 ::   sistema com barra, dois pontos ou aspas ("Loja 24/7"), que o Agendador de
 ::   Tarefas recusava, e respostas enviadas por outro programa. Em pasta com
 ::   apostrofo no nome, a tarefa basica, que nao abria o sistema, da lugar a um
-::   atalho.
+::   atalho. Em pasta de rede, nao deixa mais uma unidade temporaria no Windows.
 ::
 :: =========================================================
 
@@ -230,7 +233,7 @@ echo.
 :: ---------------------------------------------------------------------------
 :: 2. Verifica / instala modulo node-firebird
 :: ---------------------------------------------------------------------------
-node -e "require('node-firebird')" >nul 2>&1
+node -e "require(require.resolve('node-firebird',{paths:[process.env.PASTA]}))" >nul 2>&1
 if %errorlevel% equ 0 goto :modulos_ok
 
 echo Modulo node-firebird nao encontrado. Instalando...
@@ -254,7 +257,7 @@ if %errorlevel% neq 0 (
 )
 popd
 
-node -e "require('node-firebird')" >nul 2>&1
+node -e "require(require.resolve('node-firebird',{paths:[process.env.PASTA]}))" >nul 2>&1
 if %errorlevel% neq 0 (
     echo.
     echo ERRO: node-firebird instalado mas nao reconhecido nesta sessao.

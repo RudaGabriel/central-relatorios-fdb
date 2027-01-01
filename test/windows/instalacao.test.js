@@ -255,6 +255,7 @@ async function clicar(dir, ...caminho) {
 //   ver <título>: o processo, o título, as classes e o texto de cada parte da janela (no título, "*" no fim vale por qualquer final);
 //   apertar <título> <botão> <número do campo> <texto>: escreve o texto, se houver um, e aperta o botão (pelo nome ou pelo número);
 //   fechar <título>: recusa ou fecha a janela;
+//   todas: o título de cada janela aberta;
 //   console <processo> <teclas>: digita as teclas ("~" é Enter) e devolve o título e o texto do console dele.
 const JANELAS = path.join(BASE, "janelas.exe"), FONTE_JANELAS = String.raw`
 using System; using System.Collections.Generic; using System.ComponentModel; using System.IO; using System.Runtime.InteropServices; using System.Text;
@@ -289,6 +290,11 @@ static class Janelas {
             return achada == IntPtr.Zero;
         }, IntPtr.Zero);
         return achada;
+    }
+    static List<string> Todas() {
+        List<string> r = new List<string>();
+        EnumWindows(delegate(IntPtr j, IntPtr nada) { if (IsWindowVisible(j) && Titulo(j) != "") r.Add(Titulo(j)); return true; }, IntPtr.Zero);
+        return r;
     }
     static List<Parte> Partes(IntPtr janela) {
         List<Parte> r = new List<Parte>();
@@ -351,6 +357,7 @@ static class Janelas {
         try {
             List<string> r = new List<string>();
             if (a[0] == "console") LerConsole(uint.Parse(a[1]), a[2], r);
+            else if (a[0] == "todas") r = Todas();
             else {
                 IntPtr j = Achar(a[1]); uint processo;
                 if (j == IntPtr.Zero) return 2;
@@ -382,7 +389,7 @@ async function janela(titulo, texto) {
         return vista && texto.test(vista.texto);
     });
     console.log("janela: " + JSON.stringify(vista).slice(0, 900));
-    assert.ok(pronta, "a janela \"" + titulo + "\" não mostrou " + texto);
+    assert.ok(pronta, "a janela \"" + titulo + "\" não mostrou " + texto + ". Abertas: " + JSON.stringify(janelas("todas")));
     return vista;
 }
 // Clique que abre uma janela à espera de uma resposta: confere o texto dela, responde e devolve o resultado do clique.
@@ -563,7 +570,7 @@ test("bandeja: cada opção do menu funciona com o PIN ligado, em uma pasta com 
                 await clicar(dir, "Abrir em nova aba do navegador");
                 assert.ok(await ate(60, async () => await telas() === 2), "mais uma tela" + fimDoLog(dir));
                 await clicar(dir, "Abrir no celular (QR code)...");
-                assert.ok(await ate(60, () => janelas("ver", NOME + " — abrir no celular*")), "a página do QR code");
+                assert.ok(await ate(60, () => janelas("todas").some(j => j.startsWith(NOME + " — abrir no celular"))), "a página do QR code. Abertas: " + JSON.stringify(janelas("todas")));
             } finally { fecharNavegador(); }
             assert.ok(await ate(20, async () => await telas() === 0), "a tela fechada deixa de ser contada");
         });
@@ -770,7 +777,7 @@ test("instalador: sem o _criar-tarefa.ps1, usa a tarefa básica ou, com apóstro
 });
 
 // O sistema pode ficar em uma pasta de rede, aberta por uma letra (R:). Aqui, ela é uma pasta compartilhada desta mesma máquina.
-test("instalador: em uma pasta de rede, a janela nova usa o endereço da rede, a tarefa espera por ela, e o removedor encerra tudo", { timeout: 500000 }, async () => {
+test("instalador: em uma pasta de rede, a janela nova usa o endereço da rede, a tarefa espera por ela, os atalhos abrem por ele, e o removedor encerra tudo", { timeout: 600000 }, async () => {
     const raiz = path.join(BASE, "rede"), dir = copiarSistema(path.join(raiz, "Relatórios [rede] (1)"), true), nome = "Loja da Rede", porta = 7746;
     fs.writeFileSync(path.join(dir, "config.json"), JSON.stringify({ appName: nome, porta }));
     ps("New-SmbShare -Name 'relatorios-teste' -Path $env:RAIZ -FullAccess \"$env:USERDOMAIN\\$env:USERNAME\" | Out-Null", { RAIZ: raiz });
@@ -787,12 +794,19 @@ test("instalador: em uma pasta de rede, a janela nova usa o endereço da rede, a
         assert.strictEqual(t.length, 1, JSON.stringify(t));
         assert.ok(t[0].nome === nome + " - Relatorios" && t[0].acao.includes("#RelatoriosAguardaRede") && t[0].acao.includes(pelaRede), JSON.stringify(t));
         assert.deepStrictEqual(regras(), [regraDaRede(nome, porta), regraDoTailscale(nome, porta)]);
-        console.log("unidades de rede depois da instalação: " + JSON.stringify(unidades()));
+        // Aberto pelo endereço da rede, e não pela letra, o cmd fica na pasta do Windows.
+        for (const [atalho, respostas] of [["gerar_relatorio_do_dia.bat", []], ["gerar_relatorio_por_data.bat", ["15/1/2026"]], ["gerar_relatorio_intervalo.bat", ["1/1/2026", "2/1/2026"]], ["node-firebird.bat", []]]) {
+            const a = await bat(atalho, respostas, { dir: pelaRede });
+            assert.deepStrictEqual([a.codigo, COM_ERRO.test(a.txt), /Instalando/.test(a.txt)], [0, false, false], atalho);
+        }
+        const semModulo = copiarSistema(path.join(raiz, "Sem o módulo (2)")), m = await bat("node-firebird.bat", [], { dir: path.join(rede, path.basename(semModulo)) });
+        assert.ok(m.codigo === 0 && fs.existsSync(path.join(semModulo, "node_modules", "node-firebird", "package.json")), "o módulo é instalado na pasta do sistema");
+        assert.deepStrictEqual(unidades(), ["R: " + rede], "nenhuma unidade temporária fica no Windows");
         const s = await bat("remover-inicializacao.bat", ["S"], { dir: pelaLetra });
         assert.strictEqual(s.codigo, 0, fimDoLog(dir));
         assert.deepStrictEqual([tarefas(), processos()], [[], []]);
     } finally {
-        encerrarTudo(); desfazer();
+        encerrarTudo(); fecharNavegador(); desfazer();
         for (const u of unidades()) spawnSync("net", ["use", u.slice(0, 2), "/delete", "/y"]);
         ps("Get-SmbShare -Name 'relatorios-teste' -ErrorAction SilentlyContinue | Remove-SmbShare -Force");
     }

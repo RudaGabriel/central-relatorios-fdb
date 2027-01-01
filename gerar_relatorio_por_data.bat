@@ -1,7 +1,7 @@
 @echo off
 setlocal enabledelayedexpansion
 set "PASTA=%~dp0"
-cd /d "%~dp0"
+cd /d "%~dp0" 2>nul
 chcp 65001 <nul >nul 2>&1
 
 :: =========================================================
@@ -17,7 +17,9 @@ chcp 65001 <nul >nul 2>&1
 ::   apostrofo no nome. Com "(1)" e o servidor desligado, a janela fechava sem
 ::   abrir o relatorio; com apostrofo, a porta configurada nao era lida. A porta
 ::   e o nome passam a ser lidos pelo auxiliar _config-instalador.js. Com
-::   apostrofo no nome do usuario do Windows, o navegador volta a abrir.
+::   apostrofo no nome do usuario do Windows, o navegador volta a abrir. Aberto
+::   pelo endereco de uma pasta de rede (\\servidor\pasta), nao para mais em
+::   "node-firebird instalado mas nao reconhecido".
 
 call :verificar_node
 if %errorlevel% neq 0 exit /b 1
@@ -131,7 +133,7 @@ goto :_loop_ini
 :: Se nao estiver, instala via npm.
 :: -------------------------------------------------------
 :verificar_modulos
-node -e "require('node-firebird')" >nul 2>&1
+node -e "require(require.resolve('node-firebird',{paths:[process.env.PASTA]}))" >nul 2>&1
 if %errorlevel% equ 0 exit /b 0
 
 echo.
@@ -155,7 +157,7 @@ if %errorlevel% neq 0 (
 
 :_mod_validar
 popd
-node -e "require('node-firebird')" >nul 2>&1
+node -e "require(require.resolve('node-firebird',{paths:[process.env.PASTA]}))" >nul 2>&1
 if %errorlevel% neq 0 (
     echo.
     echo  ERRO: node-firebird instalado mas nao reconhecido nesta sessao.

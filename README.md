@@ -131,12 +131,12 @@ As capturas usam dados fictícios e são geradas pelo próprio projeto (`npm run
 Requisitos: Windows 10 ou 11 e acesso ao Firebird do PDV (no mesmo computador ou na rede, porta 3050). O Node.js e o módulo `node-firebird` são instalados automaticamente.
 
 1. **Copie a pasta do sistema** para o computador que vai servir os relatórios (pode ser uma pasta de rede).
-2. **Execute `instalar-na-inicializacao.bat`.** Ele pede permissão de administrador, instala o que faltar, pergunta o nome da loja, libera a porta 7734 no firewall (somente em redes privadas e de domínio), cria a inicialização automática e liga o servidor.
+2. **Execute `instalar-na-inicializacao.bat`.** Ele pede permissão de administrador, instala o que faltar, pergunta o nome da loja, libera a porta 7734 no firewall (em redes privadas e de domínio; em qualquer outra, só para o Tailscale), cria a inicialização automática e liga o servidor.
 3. **Abra o relatório:** duplo clique no ícone da bandeja ou `http://localhost:7734`.
 4. **Defina um PIN de acesso (recomendado):** no computador do servidor, em *Configurações → PIN de acesso*. Ele vem desligado e, sem ele, qualquer aparelho ligado à rede da loja abre o relatório.
 
 <a id="rede-publica"></a>
-> **Rede marcada como pública no Windows:** o Windows costuma marcar redes novas como públicas e, nesse caso, os outros computadores e celulares não abrem o relatório; o instalador avisa quando isso acontece. Se for a rede da loja, abra, no computador do servidor, *Configurações do Windows → Rede e Internet → Propriedades* da rede em uso e, em *Tipo de perfil de rede*, escolha **Rede privada**. Deixe como públicas as redes de hotéis, aeroportos e cafés: nelas, o relatório fica fechado para os outros aparelhos. Quem instalou uma versão anterior tem a porta liberada em qualquer rede até executar o instalador novamente. O acesso pelo [Tailscale](#fora) não depende desse ajuste.
+> **Rede marcada como pública no Windows:** o Windows costuma marcar redes novas como públicas e, nesse caso, os outros computadores e celulares não abrem o relatório; o instalador avisa quando isso acontece. Se for a rede da loja, abra, no computador do servidor, *Configurações do Windows → Rede e Internet → Propriedades* da rede em uso e, em *Tipo de perfil de rede*, escolha **Rede privada**. Deixe como públicas as redes de hotéis, aeroportos e cafés: nelas, o relatório fica fechado para os outros aparelhos. Quem instalou uma versão anterior tem a porta liberada em qualquer rede até executar o instalador novamente. O acesso pelo [Tailscale](#fora) não depende desse ajuste: o instalador cria para ele uma regra de firewall própria, que vale em qualquer tipo de rede e só para os endereços do Tailscale (`100.64.0.0/10`).
 
 Banco com senha própria? Defina `fbUser` e `fbPass` no `config.json` (veja [Configuração](#configuracao)). Para só experimentar, sem inicialização automática, execute `gerar_relatorio_do_dia.bat`.
 
@@ -150,9 +150,9 @@ A tarefa é do **usuário que está usando o computador** (mesmo quando a permis
 <details>
 <summary><b>Remover a inicialização automática</b></summary>
 
-Execute **`remover-inicializacao.bat`**. Ele remove a tarefa agendada (com qualquer nome, inclusive de versões antigas), o atalho na pasta Inicializar, as entradas `Run` do registro, a pasta antiga `%LOCALAPPDATA%\RelatoriosBootstrap` e a espera pela rede em andamento. Antes, pergunta se deve **encerrar os processos do relatório**: **S** encerra o servidor de forma ordenada (as telas abertas mostram "Servidor de relatórios encerrado"); **N** deixa o servidor ligado até você sair pela bandeja ou reiniciar o computador.
+Execute **`remover-inicializacao.bat`**. Ele remove a tarefa agendada (com qualquer nome, inclusive de versões antigas), o atalho na pasta Inicializar, as entradas `Run` do registro, a pasta antiga `%LOCALAPPDATA%\RelatoriosBootstrap`, a espera pela rede em andamento e a regra de firewall do Tailscale. Antes, pergunta se deve **encerrar os processos do relatório**: **S** encerra o servidor de forma ordenada (as telas abertas mostram "Servidor de relatórios encerrado"); **N** deixa o servidor ligado até você sair pela bandeja ou reiniciar o computador.
 
-Só são tocados processos `node`, `powershell`, `wscript` e `cscript` que citam arquivos do sistema; um editor com um desses arquivos aberto nunca é encerrado. O UAC só é pedido se algum item exigir. Não são apagados o `config.json`, os logs, o cache nem a regra de firewall. Para reativar, execute o instalador novamente.
+Só são tocados processos `node`, `powershell`, `wscript` e `cscript` que citam arquivos do sistema; um editor com um desses arquivos aberto nunca é encerrado. O UAC só é pedido se algum item exigir. Não são apagados o `config.json`, os logs, o cache nem a regra de firewall da rede local. Para reativar, execute o instalador novamente.
 
 </details>
 
@@ -437,7 +437,7 @@ Verificado num Firebird 3 em uso: milhares de transações observadas em `MON$TR
 - O **PIN de administrador** vale pela rede local, pelo Tailscale e por túnel; o limite de tentativas é o mesmo do PIN de usuário. Sem HTTPS, o PIN trafega sem criptografia em redes que não sejam o Tailscale.
 - Pedido que chega por **túnel ou proxy** (`X-Forwarded-For`, `CF-Connecting-IP` etc.) nunca é tratado como o computador do servidor nem como rede local.
 - Gravação **atômica** de `config.json`, cache de horas e relatórios. O `config.json` é também confirmado no disco, tem uma cópia de segurança (`config.json.bak`) e nunca é regravado a partir de um conteúdo vazio ou com erro.
-- **Porta liberada só em redes privadas e de domínio:** em redes públicas, o firewall do Windows continua fechado para os outros aparelhos (veja [Instalação](#rede-publica)).
+- **Porta liberada só em redes privadas e de domínio:** em redes públicas, o firewall do Windows continua fechado para os outros aparelhos, exceto para quem chega pelo Tailscale (veja [Instalação](#rede-publica)).
 - O instalador do Node.js confere o **SHA-256** oficial (ou a assinatura digital) antes de executar, e o `node-firebird` é instalado numa versão fixa.
 
 </details>
@@ -645,7 +645,8 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 | A página diz "Acesso pela rede suspenso" | O `config.json` está vazio ou com erro e não há cópia válida, por isso o PIN não pode ser conferido. Veja o motivo no `relatorio.log` e corrija o arquivo na pasta do sistema, no computador do servidor: o acesso volta em até 15 segundos, sem reiniciar |
 | Um comando digitado no navegador responde "origem externa ou não comprovada" | É a proteção contra comandos enviados por outros sites. Use a bandeja, o `api.ps1` ou, em programas próprios, o cabeçalho `X-Cliente` |
 | O instalador para e diz que o `config.json` não pode ser usado | O arquivo está vazio, com erro ou aberto em outro programa, e não há cópia válida. Nada foi alterado: siga as opções mostradas na janela (tentar novamente, corrigir o arquivo ou começar do zero) |
-| O celular não abre fora da loja | O app Tailscale está ligado e na mesma conta? No computador, o Tailscale está conectado (*Run unattended*)? Use o QR da aba *Fora da loja*; se o nome não abrir, tente o IP mostrado logo abaixo e confira se o MagicDNS está ligado no painel |
+| O instalador para e diz que não foi possível conferir as configurações | A falha foi no Node.js ou no arquivo `_config-instalador.js` (antivírus, arquivo ausente ou disco cheio), e não no `config.json`. Nada foi alterado: execute o instalador novamente e, se o erro continuar, copie novamente os arquivos do sistema para a pasta |
+| O celular não abre fora da loja | O app Tailscale está ligado e na mesma conta? No computador, o Tailscale está conectado (*Run unattended*)? Use o QR da aba *Fora da loja*; se o nome não abrir, tente o IP mostrado logo abaixo e confira se o MagicDNS está ligado no painel. Se o relatório abre no próprio computador, mas não pelo Tailscale, execute o instalador novamente: ele refaz a regra do firewall para o Tailscale |
 | O celular ou outro computador pede um PIN | O `pinAcesso` está preenchido no `config.json`: digite o PIN (pergunte a quem administra o sistema). Para tirar o PIN, deixe `"pinAcesso": ""` e reinicie o servidor pela bandeja |
 | Esqueci o PIN de administrador | No computador do servidor, abra Configurações → *PIN de acesso* e defina um novo (ou remova) |
 | Quero que todos os aparelhos digitem o PIN novamente | Apague o `pin-segredo.key` da pasta do sistema e reinicie o servidor (ou troque o PIN) |

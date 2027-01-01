@@ -1,9 +1,9 @@
 # =============================================================================
-# _remover-inicializacao.ps1                                          v1.2.2
+# _remover-inicializacao.ps1                                          v1.3.0
 # Autor: Ruda Gabriel
 # -----------------------------------------------------------------------------
 # Auxiliar do remover-inicializacao.bat (nao precisa ser executado direto).
-# Desfaz TUDO o que faz o sistema iniciar sozinho no logon:
+# Desfaz TUDO o que faz o sistema iniciar automaticamente no logon:
 #   - tarefas agendadas que chamam o bootstrap/launcher/tray/servidor
 #     (qualquer nome - inclusive de versoes antigas ou de outro appName);
 #   - atalhos/scripts nas pastas Inicializar (do usuario e de todos);
@@ -13,30 +13,31 @@
 #     launcher.path), apagando so' esses arquivos, por nome;
 #   - bootstrap.vbs/launcher.vbs ou a espera da tarefa (PowerShell com o
 #     marcador #RelatoriosAguardaRede) que estejam AGUARDANDO a rede para
-#     subir o servidor (sem isso ele subiria ate 30 min depois da remocao).
+#     subir o servidor (sem isso ele subiria ate 30 min depois da remocao);
+#   - a regra de firewall do Tailscale criada pelo instalador (v1.3.0).
 # Com -MatarProcessos tambem encerra o servidor (primeiro de forma ordenada,
 # pela /api/encerrar, para registrar no log e avisar as telas abertas), o
 # icone da bandeja e geracoes de relatorio em andamento.
 #
-# Nao mexe em config.json, relatorio.log, cache, nem na regra de firewall
-# (a regra nao inicia nada e e' necessaria para os outros computadores da
-# rede caso o servidor volte a ser iniciado manualmente).
+# Nao mexe em config.json, relatorio.log, cache, nem na regra de firewall da
+# rede local (a regra nao inicia nada e e' necessaria para os outros
+# computadores da rede caso o servidor volte a ser iniciado manualmente).
 #
 # Seguranca contra falso positivo: so' considera processos node/powershell/
 # pwsh/wscript/cscript cuja LINHA DE COMANDO cite arquivos do sistema - um
 # editor com servidor-relatorio.js aberto, por exemplo, nunca e' encerrado.
 #
 # Sem Administrador, o que exigir privilegio (tarefa criada pela instalacao
-# elevada, itens de todos os usuarios, processos de outra sessao) falha;
-# nesse caso pede elevacao (UAC) uma unica vez e refaz SO' essa parte, a
+# elevada, itens de todos os usuarios, processos de outra sessao, regra de
+# firewall) falha; nesse caso pede elevacao (UAC) uma unica vez e refaz SO' essa parte, a
 # partir de uma copia em %TEMP% (a pasta do sistema pode estar numa unidade
 # de rede mapeada, que a sessao elevada nao enxerga).
 #
 # Codigo de saida: 0 = tudo removido/encerrado, 1 = sobrou algo (listado).
 #
 # (Historico completo das versoes: CHANGELOG.md no repositorio.)
-# CHANGELOG 1.2.2 - 2027-01-01 - O pedido de encerramento identifica este script (cabecalho X-Cliente);
-#   com o config.json vazio ou com erro, usa a copia config.json.bak.
+# CHANGELOG 1.3.0 - 2027-01-01 - Remove a regra de firewall do Tailscale, criada pelo instalador a partir
+#   da versao 1.18.0.
 # =============================================================================
 
 param(
@@ -292,6 +293,35 @@ function Remove-TarefasAgendadas {
 }
 
 # ---------------------------------------------------------------------------
+# FIREWALL (v1.3.0): so' a regra do Tailscale
+# ---------------------------------------------------------------------------
+# Reconhecida pelo nome que o instalador usa, com a porta ou o nome do sistema
+# desta pasta: outra instalacao no mesmo computador nao e' afetada.
+function Remove-RegraTailscale {
+    Write-Host ''
+    Write-Host 'Regra de firewall do Tailscale...' -ForegroundColor Cyan
+    $meio = ' - Relatorios pelo Tailscale (porta '
+    $regras = @()
+    try {
+        $regras = @(Get-NetFirewallRule -DisplayName "*$meio*" -ErrorAction Stop | Where-Object {
+            $_.DisplayName.EndsWith("$meio$PORTA)") -or $_.DisplayName.StartsWith("$APP_NAME$meio") })
+    } catch {
+        Write-Host "  Nao foi possivel consultar o firewall: $($_.Exception.Message)"
+        Write-RemLog "Firewall nao consultado: $($_.Exception.Message)"
+        return
+    }
+    foreach ($r in $regras) {
+        try {
+            $r | Remove-NetFirewallRule -ErrorAction Stop
+            Add-Removido "regra de firewall '$($r.DisplayName)'"
+        } catch {
+            Add-Falha "regra de firewall '$($r.DisplayName)' - $($_.Exception.Message)"
+        }
+    }
+    if ($regras.Count -eq 0) { Write-Host '  Nenhuma regra do Tailscale criada pelo instalador.' }
+}
+
+# ---------------------------------------------------------------------------
 # PASTAS INICIALIZAR (Startup)
 # ---------------------------------------------------------------------------
 function Get-AlvoArquivo([System.IO.FileInfo]$Arq) {
@@ -407,6 +437,7 @@ if ($MatarProcessos -and -not $ehAdmin -and $Escopo -eq 'Usuario') {
 }
 
 Remove-TarefasAgendadas
+Remove-RegraTailscale
 
 Write-Host ''
 Write-Host 'Pastas Inicializar e registro...' -ForegroundColor Cyan

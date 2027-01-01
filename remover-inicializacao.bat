@@ -1,26 +1,28 @@
 @echo off
 setlocal enabledelayedexpansion
 :: =========================================================
-::  remover-inicializacao.bat                          v1.0.1
+::  remover-inicializacao.bat                          v1.0.2
 ::  Autor: Ruda Gabriel
 ::  Desfaz o instalar-na-inicializacao.bat: remove TUDO o que
-::  faz o relatorio iniciar sozinho no logon (tarefa agendada,
+::  inicia o relatorio automaticamente no logon (tarefa agendada,
 ::  atalho na pasta Inicializar, chave Run do registro e a
 ::  pasta antiga %LOCALAPPDATA%\RelatoriosBootstrap, das versoes
-::  anteriores do instalador) e
-::  pergunta se tambem deve encerrar os processos do relatorio
-::  (servidor, icone da bandeja e geracoes em andamento).
+::  anteriores do instalador), remove a regra de firewall do
+::  Tailscale criada pelo instalador e pergunta se tambem deve
+::  encerrar os processos do relatorio (servidor, icone da
+::  bandeja e geracoes em andamento).
 ::
 ::  Nao apaga config.json, relatorio.log nem a regra de
-::  firewall. Para reativar: instalar-na-inicializacao.bat.
+::  firewall da rede local. Para reativar:
+::  instalar-na-inicializacao.bat.
 ::
 ::  O trabalho e' feito por _remover-inicializacao.ps1 (mesma
 ::  pasta): so' pede Administrador (UAC) se algum item exigir.
 ::  Codigo de saida: 0 = tudo removido, 1 = sobrou pendencia.
 ::
 ::  (Historico completo das versoes: CHANGELOG.md no repositorio.)
-::  CHANGELOG 1.0.1 - 2026-11-12 - Texto atualizado: a pasta
-::   RelatoriosBootstrap so' existe em instalacoes antigas.
+::  CHANGELOG 1.0.2 - 2027-01-01 - Texto atualizado: a regra de
+::   firewall do Tailscale tambem e' removida.
 ::   Mantem CRLF e somente ASCII - edite com editor que
 ::   preserve CRLF.
 :: =========================================================
@@ -54,14 +56,15 @@ echo =======================================================
 echo   Remover inicializacao automatica do relatorio
 echo =======================================================
 echo.
-echo Sera removido tudo o que inicia o relatorio sozinho
-echo ao ligar/entrar no Windows:
+echo Sera removido tudo o que inicia o relatorio automaticamente
+echo ao ligar o computador ou entrar no Windows:
 echo   - tarefa agendada
 echo   - atalho na pasta Inicializar e chave Run do registro
 echo   - pasta antiga ^(%%LOCALAPPDATA%%\RelatoriosBootstrap^), se existir
+echo A regra de firewall do Tailscale tambem sera removida.
 echo.
-echo Configuracoes ^(config.json^), log e regra de firewall
-echo NAO sao apagados.
+echo Configuracoes ^(config.json^), log e regra de firewall da rede
+echo local NAO sao apagados.
 echo.
 
 :: Pergunta repetida ate uma resposta valida. RESP e' zerada a

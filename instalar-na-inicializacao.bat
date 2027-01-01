@@ -142,14 +142,14 @@ timeout /t 5 >nul
 :ja_elevado
 
 :: =========================================================
-:: instalar-na-inicializacao.bat                       v1.17.0
+:: instalar-na-inicializacao.bat                       v1.18.0
 ::  Autor: Ruda Gabriel
 :: Configura o servidor para iniciar automaticamente no logon.
 ::
 :: (Historico completo das versoes: CHANGELOG.md no repositorio.)
-:: CHANGELOG 1.17.0 - 2027-01-01 - Nunca regrava um config.json vazio ou com erro so' com nome e porta
-::   (vale a copia config.json.bak); firewall liberado so' em redes privadas e de dominio;
-::   recomenda o PIN de acesso.
+:: CHANGELOG 1.18.0 - 2027-01-01 - Libera a porta tambem para o Tailscale, em qualquer tipo de rede; a
+::   falha do auxiliar _config-instalador.js tem mensagem propria, diferente da de um
+::   config.json com erro.
 ::
 :: =========================================================
 
@@ -265,7 +265,10 @@ echo.
 ::    o arquivo vazio ou com erro, o nome era pedido novamente e o arquivo era
 ::    regravado so' com nome e porta. Agora vale a copia config.json.bak e, sem
 ::    ela, nada e' alterado.
-::    CFG_ESTADO: 0 = lido; 2 = instalacao nova; outro = nao pode ser usado.
+::    CFG_ESTADO: 0 = lido; 2 = instalacao nova; 3 = ha uma configuracao, mas nao
+::    pode ser usada; outro = o auxiliar ou o Node.js falhou (v1.18.0), e nada se
+::    sabe do config.json: antes, a mensagem culpava o arquivo, que podia estar
+::    integro, e sugeria renomea-lo.
 :: ---------------------------------------------------------------------------
 set "CFG_AUX=%~dp0_config-instalador.js"
 set "_TMP=%TEMP%\_relcfg_%RANDOM%.txt"
@@ -291,6 +294,7 @@ if defined APP_NAME set "APP_NAME_LEGADO=!APP_NAME: =!"
 
 if "!CFG_ESTADO!"=="0" goto :config_lido
 if "!CFG_ESTADO!"=="2" goto :pedir_nome
+if not "!CFG_ESTADO!"=="3" goto :auxiliar_falhou
 
 echo.
 echo ERRO: o config.json nao pode ser usado, e nao ha uma copia valida
@@ -306,6 +310,25 @@ echo.
 set "_LT=%TIME: =0%"
 set "_LT=!_LT:~0,8!"
 >>"%LOGF%" echo [!_LD!] [!_LT!] [INSTALL] ERRO: config.json nao pode ser usado e nao ha copia valida - instalacao interrompida, nada foi alterado.
+pause
+exit /b 1
+
+:auxiliar_falhou
+echo.
+echo ERRO: nao foi possivel conferir as configuracoes ^(codigo !CFG_ESTADO!^).
+echo A falha foi ao executar o auxiliar _config-instalador.js pelo Node.js, e
+echo nao no config.json. Nada foi alterado. O que fazer:
+echo.
+echo   1. Execute este instalador novamente: o antivirus pode ter interrompido o
+echo      Node.js naquele instante.
+echo   2. Se o erro continuar, copie novamente os arquivos do sistema para esta
+echo      pasta. O config.json nao vem com eles e nao e' substituido.
+echo   3. Confira se ha espaco livre no disco e se o Node.js funciona: no Prompt
+echo      de Comando, node --version deve mostrar a versao 18 ou superior.
+echo.
+set "_LT=%TIME: =0%"
+set "_LT=!_LT:~0,8!"
+>>"%LOGF%" echo [!_LD!] [!_LT!] [INSTALL] ERRO: o auxiliar _config-instalador.js falhou ^(codigo !CFG_ESTADO!^) - instalacao interrompida, nada foi alterado.
 pause
 exit /b 1
 
@@ -515,17 +538,25 @@ if exist "!SHORTCUT!" (
 ::    Efeito: o Windows costuma marcar redes novas como publicas. Enquanto a
 ::    rede da loja estiver assim, os outros aparelhos nao abrem o relatorio;
 ::    por isso o aviso logo abaixo, com o caminho para marca-la como privada.
+::    v1.18.0: segunda regra, para a mesma porta, so' para os enderecos do
+::    Tailscale (100.64.0.0/10) e em qualquer tipo de rede. O Windows pode marcar
+::    a rede do Tailscale como publica, e a primeira regra deixaria de fora quem
+::    acessa por ele. A rede do hotel ou do cafe continua sem acesso. Esta regra
+::    sai com o remover-inicializacao.bat.
 :: ---------------------------------------------------------------------------
 set "PORTA=7734"
 for /f "usebackq delims=" %%P in (`node "%~dp0_config-instalador.js" porta 2^>nul`) do set "PORTA=%%P"
 
 echo Liberando porta !PORTA! no Firewall do Windows...
 set "FW_NOME=!APP_NAME! - Relatorios (porta !PORTA!)"
+set "FW_TAIL=!APP_NAME! - Relatorios pelo Tailscale (porta !PORTA!)"
 netsh advfirewall firewall delete rule name="!FW_NOME!" >nul 2>&1
+netsh advfirewall firewall delete rule name="!FW_TAIL!" >nul 2>&1
 if defined APP_NAME_LEGADO if not "!APP_NAME_LEGADO!"=="!APP_NAME!" netsh advfirewall firewall delete rule name="!APP_NAME_LEGADO! - Relatorios (porta !PORTA!)" >nul 2>&1
 :: Regras desta porta criadas por este instalador com outro nome do sistema (o
-:: nome mudou depois) continuariam valendo em qualquer rede: tambem saem.
-powershell -NoProfile -Command "Get-NetFirewallRule -DisplayName '* - Relatorios (porta !PORTA!)' -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue" >nul 2>&1
+:: nome mudou depois) continuariam valendo em qualquer rede: tambem saem. A do
+:: Tailscale sai ainda quando foi a porta que mudou.
+powershell -NoProfile -Command "Get-NetFirewallRule -DisplayName '* - Relatorios (porta !PORTA!)','* - Relatorios pelo Tailscale (porta !PORTA!)',($env:APP_NAME + ' - Relatorios pelo Tailscale (porta *)') -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue" >nul 2>&1
 netsh advfirewall firewall add rule name="!FW_NOME!" dir=in action=allow protocol=TCP localport=!PORTA! profile=private,domain >nul 2>&1
 if %errorlevel% equ 0 (
     echo   [OK] Porta !PORTA! liberada em redes privadas e de dominio.
@@ -540,21 +571,33 @@ if %errorlevel% equ 0 (
     echo   Administrador:
     echo     netsh advfirewall firewall add rule name="!FW_NOME!" dir=in action=allow protocol=TCP localport=!PORTA! profile=private,domain
 )
-:: Confere se alguma rede em uso esta marcada como publica (codigo 5 = sim). Se
-:: o Windows nao souber responder, fica so' a orientacao geral.
-powershell -NoProfile -Command "try{if(@(Get-NetConnectionProfile -ErrorAction Stop | Where-Object { $_.NetworkCategory -eq 'Public' }).Count -gt 0){exit 5}else{exit 0}}catch{exit 1}" >nul 2>&1
+netsh advfirewall firewall add rule name="!FW_TAIL!" dir=in action=allow protocol=TCP localport=!PORTA! remoteip=100.64.0.0/10 profile=any >nul 2>&1
+if %errorlevel% equ 0 (
+    echo   [OK] Porta !PORTA! liberada para o Tailscale em qualquer tipo de rede.
+    set "_LT=%TIME: =0%"
+    set "_LT=!_LT:~0,8!"
+    >>"%LOGF%" echo [!_LD!] [!_LT!] [INSTALL] Firewall: porta !PORTA! liberada para o Tailscale ^(100.64.0.0/10^) em qualquer tipo de rede.
+) else (
+    echo   [AVISO] A regra do firewall para o Tailscale nao foi criada. Se o
+    echo   relatorio nao abrir por ele, execute como Administrador:
+    echo     netsh advfirewall firewall add rule name="!FW_TAIL!" dir=in action=allow protocol=TCP localport=!PORTA! remoteip=100.64.0.0/10 profile=any
+)
+:: Confere se alguma rede em uso esta marcada como publica (codigo 5 = sim), sem
+:: contar a do Tailscale, que tem a propria regra. Se o Windows nao souber
+:: responder, fica so' a orientacao geral.
+powershell -NoProfile -Command "try{if(@(Get-NetConnectionProfile -ErrorAction Stop | Where-Object { $_.NetworkCategory -eq 'Public' -and $_.InterfaceAlias -notlike '*Tailscale*' }).Count -gt 0){exit 5}else{exit 0}}catch{exit 1}" >nul 2>&1
 if "!errorlevel!"=="5" (
     echo.
     echo   [ATENCAO] Este computador esta em uma rede marcada como PUBLICA, como
     echo   o Windows costuma fazer em redes novas. Nela, os outros computadores e
-    echo   celulares NAO abrem o relatorio. Se e' a rede da loja, abra as
-    echo   Configuracoes do Windows, Rede e Internet, Propriedades da rede e,
-    echo   em Tipo de perfil de rede, escolha Rede privada.
+    echo   celulares NAO abrem o relatorio, a nao ser pelo Tailscale. Se e' a rede
+    echo   da loja, abra as Configuracoes do Windows, Rede e Internet, Propriedades
+    echo   da rede e, em Tipo de perfil de rede, escolha Rede privada.
     set "_LT=%TIME: =0%"
     set "_LT=!_LT:~0,8!"
-    >>"%LOGF%" echo [!_LD!] [!_LT!] [INSTALL] AVISO: ha uma rede marcada como publica; nela os outros aparelhos nao acessam ate marca-la como privada.
+    >>"%LOGF%" echo [!_LD!] [!_LT!] [INSTALL] AVISO: ha uma rede marcada como publica; nela os outros aparelhos so' acessam pelo Tailscale, ate marca-la como privada.
 ) else (
-    echo   Em redes marcadas como publicas no Windows, o acesso fica bloqueado.
+    echo   Em redes marcadas como publicas no Windows, so' o Tailscale tem acesso.
 )
 echo.
 

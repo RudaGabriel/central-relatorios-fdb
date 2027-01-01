@@ -833,21 +833,35 @@ function defeitosDoBat(texto) {
     return defeitos;
 }
 
-test("windows: instalador com firewall só em redes privadas e de domínio, PIN recomendado e blocos que o cmd entende", () => {
+test("windows: instalador com firewall só em redes privadas e de domínio e, em qualquer rede, só para o Tailscale; PIN recomendado e blocos que o cmd entende", () => {
     for (const f of fs.readdirSync(RAIZ_PROJETO).filter(n => n.endsWith(".bat"))) assert.deepStrictEqual(defeitosDoBat(ler(RAIZ_PROJETO, f)), [], f);
     assert.strictEqual(defeitosDoBat("if 1==1 (\r\n  echo f(x)\r\n  :: nota\r\n)\r\ngoto :sumiu\r\n").length, 3, "o próprio conferidor acusa os três defeitos");
     const bat = ler(RAIZ_PROJETO, "instalar-na-inicializacao.bat");
     const regras = bat.match(/firewall add rule[^\r\n]*/g) || [];
-    assert.ok(regras.length >= 2, "a regra e o comando sugerido na mensagem de erro");
-    for (const r of regras) assert.match(r, /profile=private,domain/);
-    assert.doesNotMatch(bat, /profile=any/);
-    const apaga = bat.indexOf("firewall delete rule name=\"!FW_NOME!\""), cria = bat.indexOf("firewall add rule name=\"!FW_NOME!\"");
-    assert.ok(apaga > 0 && apaga < cria, "a regra antiga, aberta em qualquer rede, sai antes de a nova entrar");
+    assert.strictEqual(regras.length, 4, "as duas regras e o comando sugerido na mensagem de erro de cada uma");
+    for (const r of regras) {
+        if (r.includes("!FW_TAIL!")) assert.match(r, /^firewall add rule name="!FW_TAIL!" dir=in action=allow protocol=TCP localport=!PORTA! remoteip=100\.64\.0\.0\/10 profile=any/);
+        else assert.match(r, /^firewall add rule name="!FW_NOME!" dir=in action=allow protocol=TCP localport=!PORTA! profile=private,domain/);
+    }
+    assert.strictEqual(regras.filter(r => r.includes("!FW_TAIL!")).length, 2);
+    for (const regra of ["FW_NOME", "FW_TAIL"]) {
+        const apaga = bat.indexOf("firewall delete rule name=\"!" + regra + "!\""), cria = bat.indexOf("firewall add rule name=\"!" + regra + "!\"");
+        assert.ok(apaga > 0 && apaga < cria, regra + ": a regra anterior sai antes de a nova entrar");
+    }
+    // A regra do Tailscale tem nome próprio, é atualizada se o nome do sistema ou a porta mudar e é a única que o removedor apaga.
+    const meio = " - Relatorios pelo Tailscale (porta ", remover = ler(RAIZ_PROJETO, "_remover-inicializacao.ps1");
+    assert.ok(bat.includes("set \"FW_TAIL=!APP_NAME!" + meio + "!PORTA!)\""));
+    assert.ok(bat.includes("'*" + meio + "!PORTA!)',($env:APP_NAME + '" + meio + "*)')"), "nome ou porta anteriores");
+    assert.ok(remover.includes("$meio = '" + meio + "'"), "o removedor usa o mesmo nome");
+    assert.strictEqual((remover.match(/Get-NetFirewallRule|netsh/g) || []).length, 1, "a regra da rede local não é tocada");
+    assert.ok(remover.indexOf("\nRemove-RegraTailscale") > remover.indexOf("\nRemove-TarefasAgendadas") && remover.indexOf("\nRemove-RegraTailscale") < remover.indexOf("# INSTANCIA ELEVADA"), "também na etapa com Administrador");
     assert.match(bat, /rede marcada como PUBLICA/, "avisa o efeito em rede marcada como pública");
+    assert.match(bat, /-notlike '\*Tailscale\*'/, "a rede do próprio Tailscale não provoca o aviso");
     assert.match(bat, /Recomendado: defina um PIN de acesso/);
     // O config.json só é lido e gravado pelo auxiliar; sem poder usá-lo, a instalação para antes de pedir o nome.
     assert.doesNotMatch(bat, /ConvertTo-Json|ConvertFrom-Json|WriteAllText|Set-Content/);
-    const ordem = ["nome > \"!_TMP!\"", "set \"CFG_ESTADO=!errorlevel!\"", "if \"!CFG_ESTADO!\"==\"0\" goto :config_lido", "if \"!CFG_ESTADO!\"==\"2\" goto :pedir_nome", "ERRO: o config.json nao pode ser usado", "exit /b 1\r\n\r\n:config_lido", ":pedir_nome\r\n", "gravar-nome"];
+    const ordem = ["nome > \"!_TMP!\"", "set \"CFG_ESTADO=!errorlevel!\"", "if \"!CFG_ESTADO!\"==\"0\" goto :config_lido", "if \"!CFG_ESTADO!\"==\"2\" goto :pedir_nome", "if not \"!CFG_ESTADO!\"==\"3\" goto :auxiliar_falhou",
+        "ERRO: o config.json nao pode ser usado", "exit /b 1\r\n\r\n:auxiliar_falhou", "ERRO: nao foi possivel conferir as configuracoes ^(codigo !CFG_ESTADO!^)", "nao no config.json. Nada foi alterado.", "exit /b 1\r\n\r\n:config_lido", ":pedir_nome\r\n", "gravar-nome"];
     let pos = 0;
     for (const trecho of ordem) { const p = bat.indexOf(trecho, pos); assert.ok(p > 0, "fora de ordem ou ausente: " + trecho); pos = p; }
 });

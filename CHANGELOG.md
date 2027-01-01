@@ -13,13 +13,13 @@ Versões em uso hoje:
 | [`gerar-relatorio-html.js`](#gerar-relatorio-htmljs) | 3.51.1 |
 | [`api.ps1`](#apips1) | 1.8.2 |
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.10.0 |
-| [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.17.0 |
+| [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.18.0 |
 | [`_config-instalador.js`](#_config-instaladorjs) | 1.0.0 |
 | [`_criar-tarefa.ps1`](#_criar-tarefaps1) | 1.3.0 |
 | [`bootstrap.vbs`](#bootstrapvbs) | removido |
 | [`launcher.vbs`](#launchervbs) | 1.0.2 |
-| [`remover-inicializacao.bat`](#remover-inicializacaobat) | 1.0.1 |
-| [`_remover-inicializacao.ps1`](#_remover-inicializacaops1) | 1.2.2 |
+| [`remover-inicializacao.bat`](#remover-inicializacaobat) | 1.0.2 |
+| [`_remover-inicializacao.ps1`](#_remover-inicializacaops1) | 1.3.0 |
 | [`_instalar-node.ps1`](#_instalar-nodeps1) | 1.3.0 |
 | [`node-firebird.bat`](#node-firebirdbat) | 1.2.0 |
 | [`gerar_relatorio_do_dia.bat`](#gerar_relatorio_do_diabat) | 1.4.3 |
@@ -1545,6 +1545,12 @@ a linha de comando de qualquer processo e' visivel a todos os usuarios da maquin
 
 Instalador da inicialização automática.
 
+### 1.18.0 — 2027-01-01
+
+- **Acesso pelo Tailscale garantido.** Desde a 1.17.0, a porta fica liberada só em redes privadas e de domínio. O Windows pode marcar a rede do Tailscale como pública, e quem acessa por ele ficaria de fora. O instalador passa a criar uma segunda regra, para a mesma porta, só para os endereços do Tailscale (`100.64.0.0/10`) e em qualquer tipo de rede; a rede de um hotel ou café continua sem acesso. A regra é refeita a cada instalação, mesmo que o nome do sistema ou a porta tenha mudado, e sai com o `remover-inicializacao.bat`.
+- O aviso de rede marcada como pública não considera mais a rede do próprio Tailscale e informa que o acesso por ele continua.
+- **Falha do auxiliar com mensagem própria.** Quando o `_config-instalador.js` não conseguia ser executado (antivírus, Node.js com defeito, disco cheio), a mensagem culpava o `config.json`, que podia estar íntegro, e sugeria renomeá-lo. Agora ela informa o código da falha e o que conferir. Nos dois casos, nada é alterado.
+
 ### 1.17.0 — 2027-01-01
 
 **Configurações preservadas e firewall fechado em redes públicas.**
@@ -1747,6 +1753,10 @@ Removidos todos os caracteres nao-ASCII (travessao e seta, que estavam apenas em
 
 Removedor da inicialização automática.
 
+### 1.0.2 — 2027-01-01
+
+- Texto atualizado: a regra de firewall do Tailscale também é removida; a da rede local continua.
+
 ### 1.0.1 — 2026-11-12
 
 **Texto atualizado.** A lista do que é removido dizia "bootstrap local" como se ainda existisse. Agora diz "pasta antiga `%LOCALAPPDATA%\RelatoriosBootstrap`, se existir" (só existe em instalações anteriores à 1.15.0 do instalador). Nenhuma mudança de comportamento.
@@ -1763,6 +1773,10 @@ Mantem CRLF e somente ASCII - edite com editor que preserve CRLF.
 ## `_remover-inicializacao.ps1`
 
 Auxiliar do removedor.
+
+### 1.3.0 — 2027-01-01
+
+- **Remove a regra de firewall do Tailscale**, criada pelo instalador a partir da versão 1.18.0. Ela é reconhecida pelo nome, com a porta ou o nome do sistema da própria pasta, para não afetar outra instalação no mesmo computador. A regra da rede local continua, como antes.
 
 ### 1.2.2 — 2027-01-01
 

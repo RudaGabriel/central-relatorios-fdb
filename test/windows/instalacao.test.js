@@ -1,7 +1,7 @@
 "use strict";
-// Verificação em um Windows de verdade: instala o sistema com o instalar-na-inicializacao.bat, usa a bandeja, o servidor e o
-// api.ps1 como em uma loja e remove a inicialização com o remover-inicializacao.bat. Cria tarefa agendada, regras de firewall e
-// processos no computador em que é executada; por isso só funciona na máquina descartável do GitHub (job "windows" de
+// Verificação em um Windows de verdade: instala o sistema com o instalar-na-inicializacao.bat, usa a bandeja, os atalhos, o
+// servidor e o api.ps1 como em uma loja e remove a inicialização com o remover-inicializacao.bat. Cria tarefa agendada, regras de
+// firewall e processos no computador em que é executada; por isso só funciona na máquina descartável do GitHub (job "windows" de
 // .github/workflows/testes.yml) e não faz parte do "npm test".
 // Uso: npm run test:windows
 const test = require("node:test");
@@ -19,9 +19,11 @@ if (process.platform !== "win32" || process.env.GITHUB_ACTIONS !== "true") {
 
 const PS = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");   // o 5.1, que acompanha o Windows
 const BASE = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), "relatorio-windows-"));
-const PASTA = path.join(BASE, "Relatórios da loja"), PASTA_PAR = path.join(BASE, "Relatórios (1)");
-const NOME = "Loja d'Água & Cia (Centro)", OUTRO_NOME = "Mercado São João";
-const PIN = "4321";
+// Pastas com os sinais que o cmd e o PowerShell leem como parte do comando: acento, espaço, apóstrofo, "&", colchetes e parênteses.
+const PASTA = path.join(BASE, "Relatórios d'Água & Cia [nova] (1)"), PASTA_MENU = path.join(BASE, "Loja d'Oeste & Cia [centro] (2)"), PASTA_ERRO = path.join(BASE, "Relatórios (1)");
+const TEMPORARIA = path.join(BASE, "Usuário D'Ávila (1)");   // a pasta temporária fica dentro da pasta do usuário do Windows
+const NOME = "Loja d'Água & Cia (Centro)", OUTRO_NOME = "Mercado São João 24/7 [A]", OUTRO_NO_WINDOWS = "Mercado São João 24-7 [A]";
+const PIN = "4321", FORA = { "X-Forwarded-For": "203.0.113.5" };
 
 // ── Auxiliares ──────────────────────────────────────────────────────────────
 
@@ -59,46 +61,58 @@ const regras = () => lista("Get-NetFirewallRule -DisplayName '* - Relatorios*' -
 const regraDaRede = (nome, porta) => ({ nome: nome + " - Relatorios (porta " + porta + ")", regra: "True Inbound Allow", perfil: "Domain, Private", porta: "TCP " + porta, remoto: "Any" });
 const regraDoTailscale = (nome, porta) => ({ nome: nome + " - Relatorios pelo Tailscale (porta " + porta + ")", regra: "True Inbound Allow", perfil: "Any", porta: "TCP " + porta, remoto: "100.64.0.0/255.192.0.0" });
 const tarefas = () => lista("Get-ScheduledTask | Where-Object { $_.TaskName -like '*Relatorios' } | Sort-Object TaskName | ForEach-Object {" +
-    "[pscustomobject]@{ nome = $_.TaskName; acao = (@($_.Actions | ForEach-Object { \"$($_.Execute) $($_.Arguments)\" }) -join ' | '); nivel = \"$($_.Principal.RunLevel) $($_.Principal.LogonType)\" } }");
-// Processos do sistema em execução, de qualquer pasta: a linha de comando cita os arquivos dele.
-const processos = () => lista("Get-CimInstance Win32_Process | Where-Object { $_.Name -match '^(node|powershell|wscript)\\.exe$' -and $_.CommandLine -match 'servidor-relatorio\\.js|iniciar-tray\\.ps1|launcher\\.vbs' } | " +
-    "ForEach-Object { [pscustomobject]@{ pid = $_.ProcessId; nome = $_.Name; sessao = $_.SessionId; linha = $_.CommandLine } }");
+    "[pscustomobject]@{ nome = $_.TaskName; acao = (@($_.Actions | ForEach-Object { \"$($_.Execute) $($_.Arguments)\" }) -join ' | '); nivel = \"$($_.Principal.RunLevel) $($_.Principal.LogonType)\";" +
+    "disparo = (@($_.Triggers | ForEach-Object { $_.CimClass.CimClassName -replace '^MSFT_Task|Trigger$', '' }) -join ' e '); opcoes = \"$($_.Settings.RestartCount)x $($_.Settings.ExecutionTimeLimit) $($_.Settings.DisallowStartIfOnBatteries)\" } }");
+// Tarefa com a configuração completa: ao entrar no Windows e ao ligar, sem janela, sem elevação, sem limite de tempo e também na bateria.
+const tarefaCompleta = (nome, dir) => ({ nome: nome + " - Relatorios", acao: "wscript.exe //B //Nologo \"" + path.join(dir, "launcher.vbs") + "\"", nivel: "Limited Interactive", disparo: "Logon e Boot", opcoes: "99x PT0S False" });
+// Processos em execução com estes nomes cuja linha de comando combina com a expressão; sem argumentos, os do sistema, de qualquer pasta.
+const processos = (nomes, linha) => lista("Get-CimInstance Win32_Process | Where-Object { $_.Name -match $env:NOMES -and $_.CommandLine -match $env:LINHA } | " +
+    "ForEach-Object { [pscustomobject]@{ pid = $_.ProcessId; nome = $_.Name; sessao = $_.SessionId; linha = $_.CommandLine } }",
+    { NOMES: "^(" + (nomes || "node|powershell|wscript") + ")\\.exe$", LINHA: linha || "servidor-relatorio\\.js|iniciar-tray\\.ps1|launcher\\.vbs" });
 const encerrar = pid => spawnSync("taskkill", ["/F", "/T", "/PID", String(pid)], { windowsHide: true });
 function encerrarTudo() {   // a bandeja primeiro: ela religa o servidor
     for (const p of processos().sort((x, y) => (x.nome === "node.exe") - (y.nome === "node.exe"))) encerrar(p.pid);
 }
+const fecharNavegador = () => spawnSync("taskkill", ["/F", "/T", "/IM", "msedge.exe"], { windowsHide: true });   // só este teste o abre nesta máquina
 
 const ler = (dir, nome) => fs.readFileSync(path.join(dir, nome), "utf8");
 const lerLog = dir => { try { return ler(dir, "relatorio.log"); } catch (_) { return "(sem relatorio.log)"; } };
 const fimDoLog = dir => "\n--- fim do relatorio.log ---\n" + lerLog(dir).split(/\r?\n/).slice(-45).join("\n");
+// Repete a consulta até ela devolver algo verdadeiro; devolve o último resultado.
+async function ate(segundos, consulta) {
+    let r = null;
+    for (const fim = Date.now() + segundos * 1000; Date.now() < fim; await esperar(300)) { try { r = await consulta(); if (r) return r; } catch (_) { r = null; } }
+    return r;
+}
 // Espera o relatorio.log conter o texto (ele é gravado em lotes); devolve o log.
 async function esperarLog(dir, regex, segundos) {
-    for (const fim = Date.now() + (segundos || 15) * 1000; Date.now() < fim; await esperar(400)) if (regex.test(lerLog(dir))) return lerLog(dir);
-    assert.fail("o relatorio.log não registrou " + regex + fimDoLog(dir));
+    assert.ok(await ate(segundos || 15, () => regex.test(lerLog(dir))), "o relatorio.log não registrou " + regex + fimDoLog(dir));
+    return lerLog(dir);
 }
 
-function pedir(porta, caminho, { metodo = "GET", corpo, cab = {} } = {}) {
+function pedir(porta, caminho, { metodo = "GET", corpo, cab = {}, espera = 5000 } = {}) {
     return new Promise((ok, erro) => {
-        const r = http.request({ host: "127.0.0.1", port: porta, path: caminho, method: metodo, headers: cab, agent: false, timeout: 5000 }, res => {
+        const r = http.request({ host: "127.0.0.1", port: porta, path: caminho, method: metodo, headers: cab, agent: false, timeout: espera }, res => {
             let txt = "";
             res.setEncoding("utf8");
             res.on("data", c => { txt += c; });
             res.on("end", () => ok({ st: res.statusCode, txt }));
         });
-        r.on("timeout", () => r.destroy(new Error("sem resposta em 5 s")));
+        r.on("timeout", () => r.destroy(new Error("sem resposta em " + espera / 1000 + " s")));
         r.on("error", erro);
         r.end(corpo);
     });
 }
+const json = async (porta, caminho, opcoes) => JSON.parse((await pedir(porta, caminho, opcoes)).txt);
+const ligarPin = async porta => assert.strictEqual((await pedir(porta, "/api/pin", { metodo: "POST", corpo: JSON.stringify({ pin: PIN }), cab: { "Content-Type": "application/json" } })).st, 200, "PIN ligado");
 // Espera o servidor responder na porta; com "outroQue", só vale um processo diferente (servidor reiniciado). Devolve o /api/info.
-async function servidorNoAr(porta, segundos, outroQue) {
-    for (const fim = Date.now() + segundos * 1000; Date.now() < fim; await esperar(400)) {
-        try {
-            const r = await pedir(porta, "/api/info");
-            if (r.st === 200 && JSON.parse(r.txt).pid !== outroQue) return JSON.parse(r.txt);
-        } catch (_) { /* ainda não responde */ }
-    }
-    return null;
+const servidorNoAr = (porta, segundos, outroQue) => ate(segundos, async () => { const i = await json(porta, "/api/info"); return i.pid !== outroQue && i; });
+// Servidor aberto sem a bandeja, com o Firebird simulado: a porta vem do config.json (ou da cópia dele).
+async function ligarServidor(dir, porta) {
+    const proc = spawn(process.execPath, ["servidor-relatorio.js", "--no-browser"], { cwd: dir, env: ambiente(dir), stdio: "ignore" });
+    if (await servidorNoAr(porta, 30)) return proc;
+    proc.kill();
+    assert.fail("o servidor não ligou" + fimDoLog(dir));
 }
 
 // Executa um .bat com as respostas em um ARQUIVO na entrada padrão (com um pipe, o "set /p" pode consumir mais de uma linha) e
@@ -106,42 +120,34 @@ async function servidorNoAr(porta, segundos, outroQue) {
 let execucoes = 0;
 async function bat(nome, respostas, { dir = PASTA, limite = 240, env } = {}) {
     const n = ++execucoes, entrada = path.join(BASE, "entrada-" + n + ".txt"), saida = path.join(BASE, "saida-" + n + ".txt");
+    fs.mkdirSync(TEMPORARIA, { recursive: true });
     fs.writeFileSync(entrada, respostas.map(r => r + "\r\n").join(""));
     const e = fs.openSync(entrada, "r"), s = fs.openSync(saida, "w"), inicio = Date.now();
     const p = spawn("cmd.exe", ["/d", "/s", "/c", "\"\"" + path.join(dir, nome) + "\"\""],
-        { cwd: BASE, stdio: [e, s, s], windowsVerbatimArguments: true, windowsHide: true, env: Object.assign({}, process.env, env) });
+        { cwd: BASE, stdio: [e, s, s], windowsVerbatimArguments: true, windowsHide: true, env: Object.assign({}, process.env, { TEMP: TEMPORARIA, TMP: TEMPORARIA }, env) });
     fs.closeSync(e); fs.closeSync(s);
     const codigo = await new Promise(ok => {
         const t = setTimeout(() => { encerrar(p.pid); ok("tempo esgotado"); }, limite * 1000);
         p.once("error", er => { clearTimeout(t); ok(er.message); });
         p.once("exit", c => { clearTimeout(t); ok(c); });
     });
-    const txt = fs.readFileSync(saida, "utf8"), linhas = txt.split(/\r?\n/);
+    const txt = fs.readFileSync(saida, "utf8"), linhas = txt.split(/\r?\n/).map(l => l.length > 300 ? l.slice(0, 300) + "(" + (l.length - 300) + " caracteres omitidos)" : l);
     console.log("===== " + nome + " | respostas: " + JSON.stringify(respostas) + " | código: " + codigo + " | " + Math.round((Date.now() - inicio) / 1000) + " s\n" +
         (linhas.length > 150 ? linhas.slice(0, 60).concat("(" + (linhas.length - 60) + " linhas omitidas)") : linhas).join("\n") + "\n=====");
     return { codigo, txt };
 }
+// O cmd avisa em inglês nesta máquina quando um arquivo .bat tem um erro que ele percebe.
+const COM_ERRO = /\bERRO\b|\[AVISO\]|AVISO:|was unexpected|not recognized|syntax of the command|cannot find/i;
 
-// api.ps1 pela linha de comando, como em um script da loja. O endereço vem do config.json (maquinaIP), como no uso normal.
+// api.ps1 pela linha de comando, como em um script da loja. O endereço vem do config.json (porta e maquinaIP), como no uso normal.
 function api(...args) {
     const r = spawnSync(PS, ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path.join(PASTA, "api.ps1"), "-Endpoint"].concat(args),
         { encoding: "utf8", windowsHide: true, timeout: 120000, cwd: BASE });
     const txt = r.stdout + r.stderr, i = r.stdout.search(/^\{\r?$/m);
-    let json = null;
-    try { json = JSON.parse(r.stdout.slice(i)); } catch (_) { /* sem JSON na resposta */ }
-    return { codigo: r.status, txt, json };
+    let resposta = null;
+    try { resposta = JSON.parse(r.stdout.slice(i)); } catch (_) { /* sem JSON na resposta */ }
+    return { codigo: r.status, txt, json: resposta };
 }
-
-// Funções da bandeja, retiradas do próprio iniciar-tray.ps1, executadas contra o servidor (o menu depende de cliques).
-const FUNCOES_DA_BANDEJA = `
-$ast = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $env:PASTA 'iniciar-tray.ps1'), [ref]$null, [ref]$null)
-foreach ($f in $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $false)) { . ([scriptblock]::Create($f.Extent.Text)) }
-foreach ($a in $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$CABECALHO' }, $false)) { . ([scriptblock]::Create($a.Extent.Text)) }
-$ErrorActionPreference = 'SilentlyContinue'
-$DIR = $env:PASTA; $LOG_PATH = Join-Path $DIR 'relatorio.log'; $cfgPath = Join-Path $DIR 'config.json'
-$PORT = [int]$env:PORTA; $ADDR = "http://localhost:$PORT"; $ADDR_LOCAL = "http://127.0.0.1:$PORT"; $script:nodeProc = $null
-`;
-const bandeja = (acao, porta, dir) => ps(FUNCOES_DA_BANDEJA + acao, { PASTA: dir || PASTA, PORTA: String(porta) });
 
 // Abre o arquivo sem permitir nenhum outro acesso, como um antivírus ou uma cópia de segurança fazem, até soltar() ser chamado.
 async function travar(arquivo) {
@@ -153,14 +159,136 @@ async function travar(arquivo) {
     return { soltar: async () => { p.stdin.end("\n"); await saiu; } };
 }
 
+// ── Menu da bandeja, janelas e telas abertas ────────────────────────────────
+
+// A bandeja de verdade, com um acréscimo antes de ela começar a esperar os cliques: um relógio abre o menu, clica no item pedido
+// pelo teste e responde o que apareceu e os erros que a bandeja não mostra. As mensagens com um único botão "OK" são anotadas, em
+// vez de ficarem na tela à espera de alguém.
+const CLIQUES = `
+$script:avisosDoTeste = New-Object System.Collections.ArrayList
+function Show-Mensagem([string]$Texto, [string]$Titulo, [string]$Icone = "Information") { [void]$script:avisosDoTeste.Add("$Titulo | $Texto") }
+function Show-Balao([string]$Titulo, [string]$Texto, [string]$Tipo = "Info", [int]$Ms = 3500) { [void]$script:avisosDoTeste.Add("$Titulo | $Texto") }
+$script:relogioDoTeste = New-Object System.Windows.Forms.Timer
+$script:relogioDoTeste.Interval = 100
+$script:relogioDoTeste.Add_Tick({
+    $pedido = Join-Path $DIR 'clique.json'
+    if (-not [System.IO.File]::Exists($pedido)) { return }
+    $script:relogioDoTeste.Stop()
+    $r = @{ clicou = $false; cabecalho = @(); menu = @(); avisos = @(); erros = @() }
+    try {
+        $caminho = @(([System.IO.File]::ReadAllText($pedido) | ConvertFrom-Json).caminho)
+        [System.IO.File]::Delete($pedido)
+        $script:avisosDoTeste.Clear(); $Error.Clear()
+        $menu.Show(20, 20)
+        $r.cabecalho = @($cabTitulo, $cabStatus, $cabContagem | ForEach-Object { $_.AccessibilityObject.Name })
+        $itens = $menu.Items; $item = $null
+        for ($n = 0; $n -lt $caminho.Count; $n++) {
+            $r.menu = @($itens | ForEach-Object { $_.Text }); $item = $null
+            foreach ($i in $itens) { if ($i.Text -ceq $caminho[$n]) { $item = $i; break } }
+            if (-not $item) { break }
+            if ($n -lt $caminho.Count - 1) { $item.ShowDropDown(); $itens = $item.DropDownItems }
+        }
+        if ($item) { $r.clicou = [bool]$item.Enabled; $item.PerformClick() }
+        $menu.Close()
+    } catch { $r.erros += "$_" }
+    $r.avisos = @($script:avisosDoTeste)
+    $r.erros += @($Error | ForEach-Object { "$($_.InvocationInfo.ScriptLineNumber): $_" })
+    $parcial = Join-Path $DIR 'clicado.tmp'
+    [System.IO.File]::WriteAllText($parcial, (ConvertTo-Json $r -Compress -Depth 4))
+    [System.IO.File]::Move($parcial, (Join-Path $DIR 'clicado.json'))
+    $script:relogioDoTeste.Start()
+})
+$script:relogioDoTeste.Start()
+`;
+function prepararCliques(dir) {
+    const arq = path.join(dir, "iniciar-tray.ps1"), original = fs.readFileSync(arq, "utf8"), ultimo = /^\[System\.Windows\.Forms\.Application\]::Run\(\)$/gm;
+    assert.strictEqual((original.match(ultimo) || []).length, 1, "a bandeja espera os cliques em um único ponto");
+    fs.writeFileSync(path.join(dir, "cliques.ps1"), CLIQUES);
+    fs.writeFileSync(arq, original.replace(ultimo, ". (Join-Path $DIR 'cliques.ps1')\n$&"));
+    return () => fs.writeFileSync(arq, original);
+}
+async function clicar(dir, ...caminho) {
+    const pedido = path.join(dir, "clique.json"), resposta = path.join(dir, "clicado.json");
+    fs.rmSync(resposta, { force: true });
+    fs.writeFileSync(pedido + ".tmp", JSON.stringify({ caminho })); fs.renameSync(pedido + ".tmp", pedido);
+    const r = await ate(60, () => fs.existsSync(resposta) && JSON.parse(fs.readFileSync(resposta, "utf8")));
+    assert.ok(r, caminho.join(" > ") + ": a bandeja não respondeu" + fimDoLog(dir));
+    console.log("clique: " + caminho.join(" > ") + " | " + JSON.stringify(r));
+    assert.ok(r.clicou, caminho.join(" > ") + ": item ausente ou desativado");
+    assert.deepStrictEqual(r.erros, [], caminho.join(" > ") + ": erros que a bandeja não mostra");
+    return r;
+}
+
+// Janela do Windows à espera de uma resposta: escreve o texto, se houver um, e aperta o botão (pelo nome ou pelo número dele).
+// Devolve o texto da janela.
+const JANELA = `
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type -Namespace Teste -Name Janela -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string classe, string titulo);'
+$h = [IntPtr]::Zero
+for ($i = 0; $i -lt 150 -and $h -eq [IntPtr]::Zero; $i++) { $h = [Teste.Janela]::FindWindow([NullString]::Value, $env:JANELA); if ($h -eq [IntPtr]::Zero) { Start-Sleep -Milliseconds 200 } }
+if ($h -eq [IntPtr]::Zero) { throw "a janela '$env:JANELA' nao apareceu" }
+Start-Sleep -Milliseconds 500
+$tudo = @([System.Windows.Automation.AutomationElement]::FromHandle($h).FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition))
+if ($env:TEXTO) {
+    $campo = @($tudo | Where-Object { $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Edit -and (-not $env:CAMPO -or $_.Current.AutomationId -eq $env:CAMPO) })[0]
+    $campo.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($env:TEXTO)
+}
+$botao = @($tudo | Where-Object { $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button -and ($_.Current.Name -eq $env:BOTAO -or $_.Current.AutomationId -eq $env:BOTAO) })[0]
+if (-not $botao) { throw ("botao nao encontrado entre: " + (@($tudo | ForEach-Object { "$($_.Current.ControlType.ProgrammaticName) '$($_.Current.Name)' $($_.Current.AutomationId)" }) -join '; ')) }
+($tudo | Where-Object { $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Text } | ForEach-Object { $_.Current.Name }) -join ' '
+$botao.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+`;
+const responder = (janela, botao, texto, campo) => ps(JANELA, { JANELA: janela, BOTAO: botao, TEXTO: texto || "", CAMPO: campo || "" });
+// O que se lê em uma janela de texto (Prompt, Bloco de Notas) cujo título contém o trecho, e o processo dela.
+const LEITURA = `
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+$p = $null
+for ($i = 0; $i -lt 100 -and -not $p; $i++) { $p = @(Get-Process | Where-Object { $_.MainWindowTitle.Contains($env:JANELA) })[0]; if (-not $p) { Start-Sleep -Milliseconds 200 } }
+if (-not $p) { throw "a janela '$env:JANELA' nao apareceu" }
+Start-Sleep -Seconds 3
+$padrao = [System.Windows.Automation.TextPattern]::Pattern; $texto = @()
+foreach ($e in [System.Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle).FindAll('Subtree', [System.Windows.Automation.Condition]::TrueCondition)) {
+    if (@($e.GetSupportedPatterns()) -contains $padrao) { $texto += $e.GetCurrentPattern($padrao).DocumentRange.GetText(20000) }
+}
+ConvertTo-Json -Compress @{ pid = $p.Id; nome = $p.ProcessName; titulo = $p.MainWindowTitle; texto = (($texto -join ' ') -replace '\\s+', ' ') }
+`;
+function lerJanela(titulo) {
+    const j = JSON.parse(ps(LEITURA, { JANELA: titulo }));
+    console.log("janela: " + j.nome + " | " + j.titulo + " | " + j.texto.slice(0, 600));
+    return j;
+}
+
+// Tela aberta no computador do servidor, sem navegador: a mesma conexão de eventos que o relatório mantém com o servidor.
+async function abrirTela(porta) {
+    const eventos = [];
+    const req = http.get({ host: "127.0.0.1", port: porta, path: "/api/events", agent: false });
+    await new Promise((ok, erro) => {
+        req.on("error", erro);
+        req.once("response", res => {
+            let resto = "";
+            res.setEncoding("utf8").on("error", () => {});   // o servidor pode ser encerrado com a tela aberta
+            res.on("data", c => {
+                const partes = (resto + c).split("\n\n"); resto = partes.pop();
+                for (const p of partes) { const m = /^data: (.*)$/m.exec(p); if (m) eventos.push(JSON.parse(m[1])); }
+            });
+            ok();
+        });
+    });
+    // Eventos recebidos desde a última consulta, depois de chegarem pelo menos "quantos".
+    const novos = async quantos => { await ate(5, () => eventos.length >= quantos); return eventos.splice(0); };
+    assert.strictEqual((await novos(1))[0].type, "connected");
+    return { novos, fechar: () => req.destroy() };
+}
+
 test.before(() => {
     const d = JSON.parse(ps("ConvertTo-Json -Compress @{ windows = (Get-CimInstance Win32_OperatingSystem).Caption; build = [Environment]::OSVersion.Version.ToString(); ps = $PSVersionTable.PSVersion.ToString(); " +
         "usuario = \"$env:USERDOMAIN\\$env:USERNAME\"; sessao = [System.Diagnostics.Process]::GetCurrentProcess().SessionId; interativo = [Environment]::UserInteractive; explorer = @(Get-Process explorer -ErrorAction SilentlyContinue).Count }"));
-    console.log("Ambiente: " + JSON.stringify(d) + " | Node " + process.version + " | pasta " + PASTA);
+    console.log("Ambiente: " + JSON.stringify(d) + " | Node " + process.version + " | pasta " + BASE);
     assert.match(d.ps, /^5\.1\./);
 });
 test.after(() => {
     encerrarTudo();
+    fecharNavegador();
     ps("Get-ScheduledTask | Where-Object { $_.TaskName -like '*Relatorios' } | Unregister-ScheduledTask -Confirm:$false; Get-NetFirewallRule -DisplayName '* - Relatorios*' -ErrorAction SilentlyContinue | Remove-NetFirewallRule");
     try { fs.rmSync(BASE, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); } catch (_) { /* a máquina é descartada em seguida */ }
 });
@@ -168,7 +296,7 @@ test.after(() => {
 // ── Arquivos em uso por outro programa ──────────────────────────────────────
 
 test("arquivos em uso: com o config.json travado por outro programa, o gerador, o servidor e o instalador usam a cópia e não o alteram", async () => {
-    const dir = montarPasta({ appName: "LOJA TESTE", proibidos: ["TERMO OCULTO"], pinAcesso: PIN }), arq = path.join(dir, "config.json"), porta = await portaLivre();
+    const porta = await portaLivre(), dir = montarPasta({ appName: "LOJA TESTE", porta, proibidos: ["TERMO OCULTO"], pinAcesso: PIN }), arq = path.join(dir, "config.json");
     copiarSistema(dir);
     const texto = fs.readFileSync(arq, "utf8"), auxiliar = () => spawnSync(process.execPath, [path.join(dir, "_config-instalador.js"), "nome"], { encoding: "utf8" });
     fs.writeFileSync(arq + ".bak", texto);
@@ -179,12 +307,12 @@ test("arquivos em uso: com o config.json travado por outro programa, o gerador, 
         assert.match(r.avisos, /config\.json com problema \(falha de leitura: E\w+\) — em uso a cópia config\.json\.bak/);
         const a = auxiliar();
         assert.deepStrictEqual([a.status, a.stdout], [0, "LOJA TESTE"], a.stderr);
-        proc = spawn(process.execPath, ["servidor-relatorio.js", "--no-browser", "--porta", String(porta)], { cwd: dir, env: ambiente(dir), stdio: "ignore" });
-        assert.ok(await servidorNoAr(porta, 30), "o servidor liga" + fimDoLog(dir));
-        assert.strictEqual((await pedir(porta, "/api/db-status", { cab: { "X-Forwarded-For": "203.0.113.5" } })).st, 401, "o PIN da cópia vale");
+        proc = await ligarServidor(dir, porta);
+        assert.strictEqual((await pedir(porta, "/api/db-status", { cab: FORA })).st, 401, "o PIN da cópia vale");
         await trava.soltar(); trava = null;
         assert.strictEqual(JSON.parse(fs.readFileSync(arq, "utf8")).pinAcesso, PIN, "o arquivo não perdeu nada");
         // Sem a cópia, o instalador para, e nada é gravado.
+        proc.kill(); await esperar(500);
         fs.rmSync(arq + ".bak");
         const antes = fs.readFileSync(arq);
         trava = await travar(arq);
@@ -195,33 +323,27 @@ test("arquivos em uso: com o config.json travado por outro programa, o gerador, 
 });
 
 test("arquivos em uso: com o pin-sessoes.json travado ao ligar, os administradores voltam a ser aceitos sem digitar o PIN", async () => {
-    const dir = montarPasta({ pinAcesso: PIN, pinAdmin: "987654" }), arq = path.join(dir, "pin-sessoes.json");
-    const fora = { "X-Forwarded-For": "203.0.113.5" };
-    const ligar = async () => {
-        const porta = await portaLivre(), proc = spawn(process.execPath, ["servidor-relatorio.js", "--no-browser", "--porta", String(porta)], { cwd: dir, env: ambiente(dir), stdio: "ignore" });
-        assert.ok(await servidorNoAr(porta, 30), "o servidor liga" + fimDoLog(dir));
-        return { porta, proc };
-    };
-    const acesso = (srv, ck) => pedir(srv.porta, "/api/pin", { cab: Object.assign({ Cookie: ck }, fora) }).then(r => r.st);
-    let srv = await ligar(), trava = null;
+    const porta = await portaLivre(), dir = montarPasta({ porta, pinAcesso: PIN, pinAdmin: "987654" }), arq = path.join(dir, "pin-sessoes.json");
+    const acesso = ck => pedir(porta, "/api/pin", { cab: Object.assign({ Cookie: ck }, FORA) }).then(r => r.st);
+    let proc = await ligarServidor(dir, porta), trava = null;
     try {
         const cookie = await new Promise((ok, erro) => {
-            const r = http.request({ host: "127.0.0.1", port: srv.porta, path: "/entrar", method: "POST", agent: false, headers: Object.assign({ "Content-Type": "application/x-www-form-urlencoded" }, fora) },
+            const r = http.request({ host: "127.0.0.1", port: porta, path: "/entrar", method: "POST", agent: false, headers: Object.assign({ "Content-Type": "application/x-www-form-urlencoded" }, FORA) },
                 res => { res.resume(); ok(String((res.headers["set-cookie"] || [""])[0]).split(";")[0]); });
             r.on("error", erro); r.end("pin=987654");
         });
-        assert.strictEqual(await acesso(srv, cookie), 200);
-        srv.proc.kill(); await esperar(500);
+        assert.strictEqual(await acesso(cookie), 200);
+        proc.kill(); await esperar(500);
         const texto = fs.readFileSync(arq, "utf8");
         trava = await travar(arq);
-        srv = await ligar();
-        assert.strictEqual(await acesso(srv, cookie), 401, "sem a lista, nenhum código antigo é aceito");
+        proc = await ligarServidor(dir, porta);
+        assert.strictEqual(await acesso(cookie), 401, "sem a lista, nenhum código antigo é aceito");
         await esperarLog(dir, /pin-sessoes\.json não pôde ser lido \(falha de leitura: E\w+\) e não foi alterado/);
         await trava.soltar(); trava = null;
         assert.strictEqual(fs.readFileSync(arq, "utf8"), texto, "o arquivo continua como estava");
         await esperar(1100);
-        assert.strictEqual(await acesso(srv, cookie), 200, "volta a ser aceito, sem digitar o PIN");
-    } finally { if (trava) await trava.soltar(); srv.proc.kill(); }
+        assert.strictEqual(await acesso(cookie), 200, "volta a ser aceito, sem digitar o PIN");
+    } finally { if (trava) await trava.soltar(); proc.kill(); }
 });
 
 // ── Bandeja e servidor com cada estado do config.json ───────────────────────
@@ -248,8 +370,7 @@ test("bandeja e servidor: pelo launcher.vbs, ligam na porta certa com o config.j
             assert.strictEqual(info.pasta, dir, c.caso);
             const log = await esperarLog(dir, /\[TRAY\] Servidor respondendo na porta \d+/, 30);
             assert.match(log, new RegExp("\\[TRAY\\] Tray iniciando \\| App: " + (c.nome || "Relatorios") + " \\| Porta: " + c.porta), c.caso + ": a bandeja leu o mesmo que o servidor");
-            const rede = await pedir(c.porta, "/api/db-status", { cab: { "X-Forwarded-For": "203.0.113.5", Host: "127.0.0.1" } });
-            assert.strictEqual(rede.st, c.suspensa ? 503 : c.pin ? 401 : 200, c.caso + ": acesso pela rede" + fimDoLog(dir));
+            assert.strictEqual((await pedir(c.porta, "/api/db-status", { cab: FORA })).st, c.suspensa ? 503 : c.pin ? 401 : 200, c.caso + ": acesso pela rede" + fimDoLog(dir));
             if (c.suspensa) assert.strictEqual(fs.readFileSync(arq, "utf8"), c.config, c.caso + ": o arquivo não é alterado");
             else {
                 const salvo = JSON.parse(fs.readFileSync(arq, "utf8"));
@@ -259,16 +380,150 @@ test("bandeja e servidor: pelo launcher.vbs, ligam na porta certa com o config.j
     }
 });
 
+// ── Menu da bandeja e atalhos ───────────────────────────────────────────────
+
+// Loja com o PIN ligado, porta própria e um programa no menu. O banco é o simulado.
+function montarLojaDoMenu() {
+    if (fs.existsSync(PASTA_MENU)) return;
+    copiarSistema(PASTA_MENU, true);
+    fs.writeFileSync(path.join(PASTA_MENU, "gravar.js"), "require('fs').writeFileSync(__filename + '.txt', process.argv[2]);");
+    fs.writeFileSync(path.join(PASTA_MENU, "config.json"), JSON.stringify({ appName: NOME, porta: 7743, pinAcesso: PIN, fbHost: "127.0.0.1", fdbPath: "C:\\Dados do PDV\\xxx.FDB",
+        programas: [{ nome: "Vendas & Estoque", caminho: process.execPath, args: [path.join(PASTA_MENU, "gravar.js"), "aberto pela bandeja"] }] }, null, 2));
+}
+
+test("bandeja: cada opção do menu funciona com o PIN ligado, em uma pasta com sinais no nome", { timeout: 400000 }, async () => {
+    montarLojaDoMenu();
+    const dir = PASTA_MENU, porta = 7743, restaurar = prepararCliques(dir);
+    let tela = null;
+    try {
+        assert.strictEqual(spawnSync("wscript.exe", [path.join(dir, "launcher.vbs")], { timeout: 30000 }).status, 0);
+        let info = await servidorNoAr(porta, 60);
+        assert.ok(info, "o servidor não respondeu" + fimDoLog(dir));
+        assert.strictEqual((await pedir(porta, "/api/db-status", { cab: FORA })).st, 401, "o PIN está ligado");
+        await ate(20, async () => (await json(porta, "/api/db-status")).ok);
+
+        // Sem nenhuma tela aberta, a bandeja abre o navegador.
+        let r = await clicar(dir, "Atualizar dados de hoje");
+        assert.deepStrictEqual(r.cabecalho, [NOME, "No ar · banco conectado", "0 telas abertas · 0 aparelhos na rede"]);
+        assert.ok(await ate(60, async () => (await json(porta, "/api/sse-clients")).clients >= 1), "o navegador abriu o relatório" + fimDoLog(dir));
+        fecharNavegador();
+        assert.ok(await ate(20, async () => (await json(porta, "/api/sse-clients")).clients === 0), "a tela fechada deixa de ser contada");
+
+        // Com uma tela aberta, os pedidos vão para ela.
+        tela = await abrirTela(porta);
+        const foco = { type: "foco" }, temas = (await json(porta, "/api/temas")).temas, tema = temas[temas.length - 1];
+        for (const [caminho, eventos, avisos] of [
+            [["Abrir relatório"], [{ type: "navigate", url: "/" }], []],
+            [["Atualizar dados de hoje"], [{ type: "navigate", url: "/" }, foco], []],
+            [["Gerar por período..."], [{ type: "navigate-hash", hash: "periodo" }, foco], []],
+            [["Telas abertas", "Trazer o relatório para frente"], [foco], []],
+            [["Telas abertas", "Recarregar todas as telas"], [{ type: "reload" }], [NOME + " | Recarregando 1 tela."]],
+            [["Telas abertas", "Tema das telas", tema.nome], [{ type: "tema", id: tema.id, nome: tema.nome }], [NOME + " | Tema “" + tema.nome + "” aplicado em 1 tela."]],
+            [["Configurações", "Editar configurações..."], [{ type: "navigate-hash", hash: "config" }, foco], []]
+        ]) {
+            r = await clicar(dir, ...caminho);
+            assert.deepStrictEqual([await tela.novos(eventos.length), r.avisos], [eventos, avisos], caminho.join(" > "));
+        }
+        assert.strictEqual(r.cabecalho[2], "1 tela aberta · 0 aparelhos na rede");
+
+        r = await clicar(dir, "Configurações", "Status do banco de dados...");
+        assert.deepStrictEqual(r.avisos, [NOME + " | Banco de dados (Firebird)\n\nEstado: Conectado (somente leitura).\nServidor do banco: 127.0.0.1\nArquivo: C:\\Dados do PDV\\xxx.FDB"]);
+        r = await clicar(dir, "Ferramentas", "Informações do sistema...");
+        for (const trecho of [NOME + " - Informações | Servidor: " + info.servidor, "Gerador: " + info.gerador, "Telas abertas: 1", "Pasta: " + dir]) assert.ok(r.avisos[0].includes(trecho), trecho);
+        r = await clicar(dir, "Ferramentas", "Copiar endereço de acesso");
+        const endereco = (/Copiado: (http:\/\/[\d.]+:7743)\n/.exec(r.avisos[0]) || [])[1];
+        assert.ok(endereco, JSON.stringify(r.avisos));
+        assert.strictEqual(ps("Get-Clipboard"), endereco);
+        r = await clicar(dir, "Ferramentas", "Programas", "Vendas && Estoque");   // no menu, "&&" aparece como "&"
+        assert.deepStrictEqual(r.avisos, []);
+        assert.ok(await ate(20, () => fs.existsSync(path.join(dir, "gravar.js.txt"))), "o programa do config.json foi aberto" + fimDoLog(dir));
+        assert.strictEqual(ler(dir, "gravar.js.txt"), "aberto pela bandeja");
+        for (const [item, titulo, trecho] of [["Abrir o log (relatorio.log)", "relatorio.log - ", "[TRAY] Tray iniciando"], ["Acompanhar o log ao vivo", NOME + " - log ao vivo", "[TRAY] Tray iniciando"],
+            ["Cliente da API (api.ps1)", NOME + " - Cliente API", "Servidor ativo: http://127.0.0.1:7743"]]) {
+            await clicar(dir, "Ferramentas", item);
+            const janela = lerJanela(titulo);
+            encerrar(janela.pid);
+            assert.ok(janela.texto.includes(trecho), item + ": " + JSON.stringify(janela));
+        }
+        await clicar(dir, "Dispositivos conectados...");
+        assert.match(responder(NOME + " - Dispositivos conectados", "Fechar"), /^0 aparelhos na rede — atualizado às \d\d:\d\d:\d\d \(esta máquina não aparece\)$/);
+
+        // Janelas que esperam uma resposta: o aviso para as telas, a pergunta antes de trocar o banco e o seletor de arquivos.
+        let clique = clicar(dir, "Telas abertas", "Enviar aviso para as telas...");
+        responder(NOME + " - Enviar aviso", "OK", "Atenção: a loja fecha às 18 h");
+        r = await clique;
+        assert.deepStrictEqual([await tela.novos(1), r.avisos], [[{ type: "aviso", msg: "Atenção: a loja fecha às 18 h", segundos: 15 }], [NOME + " | Aviso enviado para 1 tela."]]);
+        clique = clicar(dir, "Configurações", "Selecionar banco (FDB)...");
+        assert.match(responder(NOME + " - Selecionar banco", "Yes"), /O banco de dados atual está conectado e em funcionamento\./);
+        await clique;
+        assert.deepStrictEqual(await tela.novos(1), [{ type: "navigate", url: "/selecionar-fdb" }]);
+        const banco = path.join(BASE, "Automação & Dados (1)", "xxx.FDB");
+        fs.mkdirSync(path.dirname(banco), { recursive: true }); fs.writeFileSync(banco, "");
+        const seletor = pedir(porta, "/api/abrir-picker-fdb", { cab: { "X-Cliente": "Tela" }, espera: 120000 });
+        await esperar(500);   // o pedido sai antes de o teste esperar pela janela
+        responder(NOME + " — Selecionar banco de dados (.fdb)", "1", banco, "1148");
+        assert.deepStrictEqual(JSON.parse((await seletor).txt), { ok: true, caminho: banco }, "o caminho escolhido chega com os acentos");
+
+        // Reiniciar e sair: saída ordenada, com aviso às telas.
+        await clicar(dir, "Reiniciar servidor");
+        assert.deepStrictEqual(await tela.novos(1), [{ type: "encerrando", reiniciando: true }]);
+        const novo = await servidorNoAr(porta, 30, info.pid);
+        assert.ok(novo, "o servidor voltou" + fimDoLog(dir));
+        info = novo;
+        assert.match(await esperarLog(dir, /reinício solicitado por bandeja/), /Servidor reiniciado manualmente com sucesso/);
+        tela.fechar(); tela = await abrirTela(porta);
+        r = await clicar(dir, "Sair");
+        assert.match(r.avisos[0], /Servidor encerrado \| O servidor de relatórios foi encerrado\./);
+        assert.deepStrictEqual(await tela.novos(1), [{ type: "encerrando", reiniciando: false }]);
+        assert.ok(await ate(30, () => processos().length === 0), "a bandeja e o servidor terminam: " + JSON.stringify(processos()) + fimDoLog(dir));
+        assert.match(lerLog(dir), /\[TRAY\] Servidor encerrado pela bandeja \(ordenado\)/);
+    } finally { if (tela) tela.fechar(); encerrarTudo(); fecharNavegador(); restaurar(); }
+});
+
+test("atalhos: o do dia, o por data e o por intervalo ligam o sistema e abrem o navegador; o node-firebird.bat e o executar-testes.bat terminam certo", { timeout: 400000 }, async () => {
+    montarLojaDoMenu();
+    const dir = PASTA_MENU, porta = 7743, telas = async () => (await json(porta, "/api/sse-clients")).clients;
+    const pronto = async (i, f) => (await json(porta, "/pronto?k=" + encodeURIComponent(i + "|" + f))).pronto;   // só consulta: quem pede o relatório é o navegador
+    try {
+        let r = await bat("gerar_relatorio_do_dia.bat", [], { dir });
+        assert.strictEqual(r.codigo, 0);
+        assert.doesNotMatch(r.txt, COM_ERRO);
+        assert.ok(await servidorNoAr(porta, 10), "o atalho ligou o servidor na porta do config.json" + fimDoLog(dir));
+        assert.ok(await ate(60, async () => await telas() >= 1), "o navegador abriu o relatório do dia" + fimDoLog(dir));
+        r = await bat("gerar_relatorio_por_data.bat", ["15/1/2026"], { dir });
+        assert.deepStrictEqual([r.codigo, /Data: 15\/01\/2026/.test(r.txt), COM_ERRO.test(r.txt)], [0, true, false]);
+        assert.ok(await ate(60, () => pronto("2026-01-15", "2026-01-15")), "o navegador pediu o relatório da data" + fimDoLog(dir));
+        r = await bat("gerar_relatorio_intervalo.bat", ["1-1-2026", "31/01/26"], { dir });
+        assert.deepStrictEqual([r.codigo, /Periodo: 01\/01\/2026 ate 31\/01\/2026/.test(r.txt), COM_ERRO.test(r.txt)], [0, true, false]);
+        assert.ok(await ate(60, () => pronto("2026-01-01", "2026-01-31")), "o navegador pediu o relatório do período" + fimDoLog(dir));
+        for (const [nome, respostas] of [["gerar_relatorio_por_data.bat", ["31/13"]], ["gerar_relatorio_intervalo.bat", ["1/1", "abc"]]]) {
+            r = await bat(nome, respostas, { dir });
+            assert.deepStrictEqual([r.codigo, /Data invalida\./.test(r.txt)], [1, true], nome);
+        }
+
+        r = await bat("node-firebird.bat", [], { dir });
+        assert.deepStrictEqual([r.codigo, /\[OK\] Modulo node-firebird ja esta instalado\./.test(r.txt)], [0, true]);
+        fs.mkdirSync(path.join(dir, "test"), { recursive: true });
+        fs.copyFileSync(path.join(RAIZ_PROJETO, "test", "executar-testes.bat"), path.join(dir, "test", "executar-testes.bat"));
+        fs.writeFileSync(path.join(dir, "test", "apoio.js"), "");
+        for (const [valor, codigo, aviso] of [[1, 0, "[OK] Todos os testes passaram."], [2, 1, "[FALHA] Um ou mais testes falharam"]]) {
+            fs.writeFileSync(path.join(dir, "test", "um.test.js"), "require('node:test')('um', () => require('node:assert').strictEqual(1, " + valor + "));");
+            r = await bat("test\\executar-testes.bat", [], { dir });
+            assert.deepStrictEqual([r.codigo, r.txt.includes(aviso), r.txt.includes("Pasta: " + dir)], [codigo, true, true]);
+        }
+    } finally { encerrarTudo(); fecharNavegador(); }
+});
+
 // ── Instalador ──────────────────────────────────────────────────────────────
 
 test("instalador: auxiliar com falha ou config.json sem condição de uso têm mensagens próprias, e nada é alterado", { timeout: 300000 }, async () => {
-    const dir = copiarSistema(PASTA_PAR, true);
+    const dir = copiarSistema(PASTA_ERRO, true);
     const cfg = path.join(dir, "config.json"), aux = path.join(dir, "_config-instalador.js"), original = fs.readFileSync(aux), cortado = "{\"appName\": \"LOJA\", \"pinAcesso\": \"43";
     fs.writeFileSync(cfg, cortado);
     let r = await bat("instalar-na-inicializacao.bat", [], { dir });
     assert.strictEqual(r.codigo, 1);
     assert.match(r.txt, /ERRO: o config\.json nao pode ser usado/);
-    assert.doesNotMatch(r.txt, /nao foi possivel conferir|43/);
+    assert.doesNotMatch(r.txt, /nao foi possivel conferir|"43|pinAcesso/);
     fs.writeFileSync(aux, "process.exit(7);\n");
     r = await bat("instalar-na-inicializacao.bat", [], { dir });
     fs.writeFileSync(aux, original);
@@ -280,15 +535,45 @@ test("instalador: auxiliar com falha ou config.json sem condição de uso têm m
     assert.deepStrictEqual([regras(), tarefas(), processos()], [[], [], []], "sem firewall, tarefa nem processo");
 });
 
+test("instalador: sem o Agendador de Tarefas, cria o atalho na pasta Inicializar, e o removedor o apaga", { timeout: 400000 }, async () => {
+    const dir = PASTA_ERRO, porta = 7745, falso = path.join(BASE, "sem agendador");
+    fs.rmSync(path.join(dir, "config.json.bak"), { force: true });
+    fs.writeFileSync(path.join(dir, "config.json"), JSON.stringify({ appName: OUTRO_NOME, porta }));
+    // Um schtasks.exe que recusa tudo e a falta do _criar-tarefa.ps1 levam ao último recurso do instalador.
+    fs.rmSync(path.join(dir, "_criar-tarefa.ps1"));
+    fs.mkdirSync(falso);
+    ps("Add-Type -TypeDefinition 'class Falso { static int Main() { return 1; } }' -OutputAssembly (Join-Path $env:FALSO 'schtasks.exe') -OutputType ConsoleApplication", { FALSO: falso });
+    const inicializar = path.join(process.env.APPDATA, "Microsoft", "Windows", "Start Menu", "Programs", "Startup");
+    fs.mkdirSync(inicializar, { recursive: true });
+    const atalhos = () => lista("Get-ChildItem -LiteralPath (Join-Path $env:APPDATA 'Microsoft\\Windows\\Start Menu\\Programs\\Startup') -Filter '*Relatorios.lnk' | ForEach-Object { $a = (New-Object -ComObject WScript.Shell).CreateShortcut($_.FullName);" +
+        "[pscustomobject]@{ nome = $_.Name; alvo = \"$($a.TargetPath) $($a.Arguments)\".ToLower() } }");
+    try {
+        let r = await bat("instalar-na-inicializacao.bat", [], { dir, env: { PATH: falso + ";" + process.env.PATH } });
+        assert.strictEqual(r.codigo, 0, fimDoLog(dir));
+        assert.match(r.txt, /Usando pasta de Inicializacao como fallback/);
+        assert.deepStrictEqual(atalhos(), [{ nome: OUTRO_NO_WINDOWS + " Relatorios.lnk", alvo: path.join(process.env.SystemRoot, "System32", "wscript.exe").toLowerCase() + " \"" + path.join(dir, "launcher.vbs").toLowerCase() + "\"" }]);
+        assert.deepStrictEqual(tarefas(), []);
+        assert.ok(await servidorNoAr(porta, 60), "o instalador ligou o sistema" + fimDoLog(dir));
+        r = await bat("remover-inicializacao.bat", ["S"], { dir });
+        assert.strictEqual(r.codigo, 0, fimDoLog(dir));
+        assert.ok(r.txt.includes("atalho de inicializacao (usuario): " + OUTRO_NO_WINDOWS + " Relatorios.lnk") || /atalho de inicializacao \([^)]+\): /.test(r.txt), r.txt);
+        assert.deepStrictEqual([atalhos(), processos()], [[], []]);
+    } finally {
+        encerrarTudo();
+        for (const f of fs.readdirSync(inicializar)) if (/Relatorios\.lnk$/.test(f)) fs.rmSync(path.join(inicializar, f));
+        ps("Get-NetFirewallRule -DisplayName '* - Relatorios*' -ErrorAction SilentlyContinue | Remove-NetFirewallRule");
+    }
+});
+
 test("instalador: instalação nova pede o nome, libera o firewall, cria a tarefa e deixa a bandeja e o servidor ligados", { timeout: 400000 }, async () => {
     copiarSistema(PASTA);   // sem o node-firebird: o próprio instalador o instala
     const r = await bat("instalar-na-inicializacao.bat", [NOME]);
     assert.strictEqual(r.codigo, 0, fimDoLog(PASTA));
     for (const trecho of ["[OK] node-firebird pronto.", "Sistema: " + NOME, "Sucesso!", "[OK] Porta 7734 liberada em redes privadas e de dominio.", "[OK] Porta 7734 liberada para o Tailscale em qualquer tipo de rede.",
         "Pronto! O icone aparecera na bandeja em instantes.", "Recomendado: defina um PIN de acesso"]) assert.ok(r.txt.includes(trecho), "a janela mostra: " + trecho);
-    assert.doesNotMatch(r.txt, /\bERRO\b|\[AVISO\]|AVISO:|was unexpected|not recognized|syntax/i);
+    assert.doesNotMatch(r.txt, COM_ERRO);
     assert.deepStrictEqual(regras(), [regraDaRede(NOME, 7734), regraDoTailscale(NOME, 7734)]);
-    assert.deepStrictEqual(tarefas(), [{ nome: NOME + " - Relatorios", acao: "wscript.exe //B //Nologo \"" + path.join(PASTA, "launcher.vbs") + "\"", nivel: "Limited Interactive" }]);
+    assert.deepStrictEqual(tarefas(), [tarefaCompleta(NOME, PASTA)]);
     const info = await servidorNoAr(7734, 90);
     assert.ok(info, "a tarefa agendada abriu a bandeja, e a bandeja ligou o servidor: " + JSON.stringify(processos()) + fimDoLog(PASTA));
     assert.strictEqual(info.pasta, PASTA);
@@ -299,11 +584,12 @@ test("instalador: instalação nova pede o nome, libera o firewall, cria a taref
         "[INSTALL] Instalacao concluida - iniciando servidor via launcher.", "[TRAY] Tray iniciando | App: " + NOME + " | Porta: 7734"]) assert.ok(log.includes(trecho), trecho + fimDoLog(PASTA));
 });
 
-// ── Bandeja e api.ps1 nas rotas protegidas ──────────────────────────────────
+// ── api.ps1 e a vigia da bandeja, com o sistema instalado ───────────────────
 
-test("api.ps1: consulta, navega, reinicia e encerra o servidor; a bandeja o liga novamente", { timeout: 300000 }, async () => {
+test("api.ps1: com o PIN ligado, consulta, navega, reinicia e encerra o servidor; a bandeja o liga novamente", { timeout: 300000 }, async () => {
     let info = await servidorNoAr(7734, 30);
     assert.ok(info, "servidor da instalação" + fimDoLog(PASTA));
+    await ligarPin(7734);
     let r = api("info");
     assert.ok(r.codigo === 0 && r.json && r.json.pid === info.pid, r.txt);
     for (const comando of ["status", "config", "navigate-hoje", "navigate-config", "foco", "recarregar-abas"]) { r = api(comando); assert.strictEqual(r.codigo, 0, comando + ":\n" + r.txt); }
@@ -317,32 +603,19 @@ test("api.ps1: consulta, navega, reinicia e encerra o servidor; a bandeja o liga
         assert.match(await esperarLog(PASTA, motivo), motivo);
         info = novo;
     }
-    assert.match(lerLog(PASTA), /\[TRAY\] O processo do servidor terminou \(codigo de saida 0, /);
+    assert.match(lerLog(PASTA), /\[TRAY\] AVISO: O processo do servidor terminou \(codigo de saida 0, /);
 });
 
-test("bandeja: os comandos são aceitos com o PIN ligado, outro site é recusado e um servidor derrubado volta", { timeout: 300000 }, async () => {
-    let info = await servidorNoAr(7734, 30);
+test("bandeja: outro site não encerra o servidor, e um servidor derrubado volta", { timeout: 300000 }, async () => {
+    const info = await servidorNoAr(7734, 30);
     assert.ok(info, "servidor da instalação" + fimDoLog(PASTA));
-    const pin = await pedir(7734, "/api/pin", { metodo: "POST", corpo: JSON.stringify({ pinAcesso: PIN }), cab: { "Content-Type": "application/json" } });
-    assert.strictEqual(pin.st, 200, pin.txt);
-    assert.strictEqual(api("navigate-hoje").codigo, 0, "api.ps1 no computador do servidor, com o PIN ligado");
-    const estado = JSON.parse(bandeja("ConvertTo-Json -Compress @{ porta = (Get-EstadoPorta -Porta $PORT); ativo = (Test-ServidorAtivo); telas = (Get-SseClients); foco = (Invoke-Api '/api/navigate/foco').ok;" +
-        "aviso = (Invoke-Api '/api/navigate/aviso' -Metodo POST -Corpo @{ msg = [regex]::Unescape('Aten\\u00e7\\u00e3o'); segundos = 5 }).ok; erro = $script:ultimoErroApi; nome = (Read-Config).appName }", 7734));
-    assert.deepStrictEqual(estado, { porta: "ocupada", ativo: true, telas: 0, foco: true, aviso: true, erro: "", nome: NOME });
     const site = await pedir(7734, "/api/encerrar", { cab: { "Sec-Fetch-Site": "cross-site", "User-Agent": "Mozilla/5.0" } });
     assert.strictEqual(site.st, 403, "pedido de outro site");
     assert.strictEqual((await servidorNoAr(7734, 10)).pid, info.pid);
-    // "Reiniciar servidor" do menu: o pedido da bandeja é aceito, e o servidor sai de forma ordenada.
-    assert.strictEqual(bandeja("Stop-ServidorOrdenado -Reiniciar", 7734), "ordenado");
-    let novo = await servidorNoAr(7734, 60, info.pid);
-    assert.ok(novo, "volta depois do reinício" + fimDoLog(PASTA));
-    await esperarLog(PASTA, /reinício solicitado por bandeja/);
-    // Processo derrubado: a vigia da bandeja o liga novamente.
-    info = novo;
     process.kill(info.pid);
-    novo = await servidorNoAr(7734, 60, info.pid);
-    assert.ok(novo, "volta depois de derrubado" + fimDoLog(PASTA));
-    assert.strictEqual(processos().filter(p => p.nome === "node.exe").length, 1, "um único servidor");
+    // Depois de três saídas em menos de 30 s no ar (contando as do teste anterior), a bandeja espera 1 min antes de ligá-lo.
+    assert.ok(await servidorNoAr(7734, 110, info.pid), "volta depois de derrubado" + fimDoLog(PASTA));
+    assert.strictEqual(processos("node", "servidor-relatorio\\.js").length, 1, "um único servidor");
 });
 
 // ── Instalação repetida e remoção ───────────────────────────────────────────
@@ -356,23 +629,29 @@ test("instalador: executado novamente, com outro nome e depois outra porta, troc
     let r = await bat("instalar-na-inicializacao.bat", []);
     assert.strictEqual(r.codigo, 0);
     assert.doesNotMatch(r.txt, /Nome do sistema:/);
-    assert.deepStrictEqual(regras(), [regraDaRede(OUTRO_NOME, 7734), regraDoTailscale(OUTRO_NOME, 7734)], "só as regras com o nome atual");
+    assert.doesNotMatch(r.txt, COM_ERRO);
+    assert.ok(r.txt.includes("Sistema: " + OUTRO_NOME), "na janela, o nome aparece como foi digitado");
+    assert.deepStrictEqual(regras(), [regraDaRede(OUTRO_NO_WINDOWS, 7734), regraDoTailscale(OUTRO_NO_WINDOWS, 7734)], "só as regras com o nome atual");
+    assert.ok(tarefas().some(t => JSON.stringify(t) === JSON.stringify(tarefaCompleta(OUTRO_NO_WINDOWS, PASTA))), JSON.stringify(tarefas()));
     assert.ok(await servidorNoAr(7734, 90), "ligado novamente" + fimDoLog(PASTA));
     encerrarTudo();
     gravar({ porta: 7750 });
     r = await bat("instalar-na-inicializacao.bat", []);
     assert.strictEqual(r.codigo, 0);
-    assert.deepStrictEqual(regras().filter(x => /Tailscale/.test(x.nome)), [regraDoTailscale(OUTRO_NOME, 7750)], "a do Tailscale acompanha a porta");
+    assert.deepStrictEqual(regras().filter(x => /Tailscale/.test(x.nome)), [regraDoTailscale(OUTRO_NO_WINDOWS, 7750)], "a do Tailscale acompanha a porta");
     assert.ok(await servidorNoAr(7750, 90), "ligado na porta nova" + fimDoLog(PASTA));
     const c = JSON.parse(fs.readFileSync(cfg, "utf8"));
     assert.deepStrictEqual([c.appName, c.porta, c.pinAcesso], [OUTRO_NOME, 7750, PIN], "o PIN e as demais configurações continuam");
+    r = api("info");
+    assert.ok(r.codigo === 0 && r.json && r.json.porta === 7750, "o api.ps1 usa a porta do config.json:\n" + r.txt);
 });
 
 test("removedor: sem resposta, não remove nada; com N, mantém os processos; com S, encerra tudo; as configurações ficam", { timeout: 400000 }, async () => {
     const info = await servidorNoAr(7750, 30), antes = regras();
     assert.ok(info, "servidor da instalação" + fimDoLog(PASTA));
     let r = await bat("remover-inicializacao.bat", [], { limite: 30 });
-    assert.strictEqual(r.codigo, 1, "termina sozinho, sem repetir a pergunta para sempre");
+    assert.strictEqual(r.codigo, 1, "termina sem uma resposta, em vez de repetir a pergunta para sempre");
+    assert.match(r.txt, /nada foi removido nem encerrado\./);
     assert.ok(tarefas().length >= 1, "a tarefa continua");
     assert.deepStrictEqual(regras(), antes);
 

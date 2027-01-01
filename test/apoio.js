@@ -22,11 +22,13 @@ const hojeISO = () => { const d = new Date(); return d.getFullYear() + "-" + pad
 const horaHaMin = m => { const d = new Date(Date.now() - m * 60000); return [d.getHours(), d.getMinutes(), d.getSeconds()].map(pad).join(":"); };
 const esperar = ms => new Promise(r => setTimeout(r, ms));
 
-const portaLivre = () => new Promise((resolve, reject) => {
+const sortearPorta = () => new Promise((resolve, reject) => {
     const s = net.createServer();
     s.once("error", reject);
     s.listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => resolve(p)); });
 });
+// Nunca uma porta com "4321" (34321, 43210...): é o PIN usado nos testes, que conferem se ele não aparece no log, onde a porta aparece.
+const portaLivre = async () => { let p; do p = await sortearPorta(); while (String(p).includes("4321")); return p; };
 
 // "raiz" (opcional): pasta de onde copiar o servidor, o gerador e as pastas de apoio (usada pelo "npm run comparar"
 // para montar a instalação de outra versão do projeto); por padrão, o próprio projeto.

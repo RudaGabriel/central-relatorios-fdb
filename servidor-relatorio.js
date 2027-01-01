@@ -12,7 +12,8 @@ if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "16";
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
  *   2.47.1 - 2027-01-01 - pin-sessoes.json que não pôde ser lido por instantes não é regravado (os administradores continuam conectados), e
- *                         um domínio desconhecido só é aceito com o PIN ligado quando o túnel está instalado neste computador.
+ *                         um domínio desconhecido só é aceito com o PIN ligado quando o túnel está instalado neste computador. No
+ *                         seletor de arquivos do Windows, o banco pode estar em uma pasta com acento no nome.
  */
 
 
@@ -4620,7 +4621,6 @@ var abrirPickerFdbWindows = function(cb) {
         return;
     }
 
-    // Escapa aspas simples para PowerShell (single-quoted strings: ' → '')
     // v2.38.0: nome e ícone vão por variáveis de ambiente do processo, nunca concatenados no
     // script (aspas tipográficas ou apóstrofos no nome já quebravam o script ou o injetavam).
     var psNome  = "$env:FDB_PICKER_NOME";
@@ -4641,7 +4641,8 @@ var abrirPickerFdbWindows = function(cb) {
         "$d.Title = " + psNome + " + ' \u2014 Selecionar banco de dados (.fdb)';",
         "$d.Filter = 'Banco Firebird (*.fdb)|*.fdb|Todos os arquivos (*.*)|*.*';",
         "$d.InitialDirectory = 'C:\\';",
-        "if ($d.ShowDialog($f) -eq 'OK') { Write-Output $d.FileName } else { Write-Output '__CANCELADO__' };",
+        // Os bytes saem em UTF-8: pelo Write-Output, iriam na página de código do Windows, e os acentos do caminho se perderiam.
+        "if ($d.ShowDialog($f) -eq 'OK') { $b = [System.Text.Encoding]::UTF8.GetBytes($d.FileName); $s = [Console]::OpenStandardOutput(); $s.Write($b, 0, $b.Length); $s.Flush() } else { Write-Output '__CANCELADO__' };",
         "$f.Close()"
     ].join(" ");
 
@@ -4683,7 +4684,7 @@ var abrirPickerFdbWindows = function(cb) {
         _chamarCb({ ok: false, erro: "Seletor de arquivos não respondeu a tempo (5 min)." });
     }, 5 * 60 * 1000);
 
-    if (proc.stdout) proc.stdout.on("data", function(d) { resultado += d.toString(); });
+    if (proc.stdout) { proc.stdout.setEncoding("utf8"); proc.stdout.on("data", function(d) { resultado += d; }); }
     if (proc.stderr) proc.stderr.on("data", function(){}); // drena para não travar o pipe
 
     proc.on("error", function(e) {

@@ -1,5 +1,5 @@
 # =============================================================================
-# _criar-tarefa.ps1                                                   v1.3.0
+# _criar-tarefa.ps1                                                   v1.3.1
 # Autor: Ruda Gabriel
 # -----------------------------------------------------------------------------
 # Auxiliar do instalar-na-inicializacao.bat (nao precisa ser executado direto).
@@ -42,13 +42,10 @@
 # Codigo de saida: 0 = criada e conferida, 1 = falhou (o .bat cai no schtasks).
 #
 # (Historico completo das versoes: CHANGELOG.md no repositorio.)
-# CHANGELOG 1.3.0 - 2026-11-16 - Tarefa do usuario da sessao, nao da janela elevada.
-#   - Quando o UAC era respondido com outra conta (usuario comum digitando a
-#     senha de um administrador), a tarefa ficava registrada para o
-#     administrador e nunca disparava no logon do usuario da loja. Agora usa
-#     o dono do explorer.exe desta sessao (ou o -Usuario informado) e avisa
-#     quando a janela elevada e' de outra conta. -SoUsuario so' informa o
-#     usuario (usado pelo instalador na tarefa basica do schtasks).
+# CHANGELOG 1.3.1 - 2027-01-01 - Nome do sistema com colchetes, como "Loja [Centro]".
+#   - A tarefa era criada, mas a conferencia lia os colchetes como curinga, nao
+#     a encontrava, e o instalador a trocava pela tarefa basica (so' no logon).
+#     Agora ela e' comparada pelo nome exato.
 # =============================================================================
 
 param(
@@ -177,7 +174,9 @@ try {
     Register-ScheduledTask -TaskName $Nome -InputObject $tarefa -Force | Out-Null
 
     # Confere o que ficou gravado (nao confia so' no retorno do Register).
-    $t = Get-ScheduledTask -TaskName $Nome
+    # Comparacao exata: -TaskName leria colchetes no nome como curinga.
+    $t = @(Get-ScheduledTask -TaskPath '\' | Where-Object { $_.TaskName -eq $Nome })[0]
+    if (-not $t) { throw 'a tarefa gravada nao foi encontrada' }
     $tipos = @($t.Triggers | ForEach-Object { $_.CimClass.CimClassName })
     if (-not ($tipos -contains 'MSFT_TaskLogonTrigger') -or -not ($tipos -contains 'MSFT_TaskBootTrigger')) {
         throw "disparadores gravados incompletos: $($tipos -join ', ')"

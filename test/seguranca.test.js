@@ -832,7 +832,8 @@ function defeitosDoBat(texto) {
         if (/^rem\b/i.test(limpa)) return;
         const semAspas = linha.replace(/"[^"]*"/g, '""').replace(/%%/g, "");
         if (/%~[a-z]*[pf][a-z]*0|%CD%/i.test(semAspas) || (nivel && /%(?:TE?MP|(?:LOCAL)?APPDATA|USERPROFILE|ProgramFiles[^%]*)%/i.test(semAspas))) defeitos.push("caminho sem aspas" + onde);
-        if (/'%(?:~[a-z]*[pf][a-z]*0|CD%)/i.test(linha)) defeitos.push("caminho entre aspas simples" + onde);
+        // As variáveis terminadas em _PS já têm o apóstrofo dobrado, como o PowerShell exige.
+        if (/'%(?:~[a-z]*[pf][a-z]*0|CD%)/i.test(linha) || /'!(?!\w*_PS!)\w*(?:TE?MP|PASTA|DIR|PATH|ARQ|NAME|NOME)\w*!'/i.test(linha)) defeitos.push("caminho entre aspas simples" + onde);
         if (/^chcp\b/i.test(limpa) && !/<nul\b/.test(limpa)) defeitos.push("chcp sem <nul" + onde);
         for (const g of limpa.matchAll(/\b(?:goto|call) :([a-z_]+)/gi)) destinos.add(g[1]);
         if (/^(?:>>""\s*)?echo\b/i.test(limpa)) { if (nivel && limpa.includes(")")) defeitos.push("parêntese sem ^" + onde); return; }
@@ -846,7 +847,7 @@ function defeitosDoBat(texto) {
 test("windows: instalador com firewall só em redes privadas e de domínio e, em qualquer rede, só para o Tailscale; PIN recomendado e blocos que o cmd entende", () => {
     for (const f of fs.readdirSync(RAIZ_PROJETO).filter(n => n.endsWith(".bat")).concat("test/executar-testes.bat")) assert.deepStrictEqual(defeitosDoBat(ler(RAIZ_PROJETO, f)), [], f);
     assert.strictEqual(defeitosDoBat("if 1==1 (\r\n  echo f(x)\r\n  :: nota\r\n)\r\ngoto :sumiu\r\n").length, 3, "o próprio conferidor acusa os três defeitos");
-    assert.strictEqual(defeitosDoBat("chcp 65001 >nul\r\necho %~dp0\r\nif 1==1 (\r\n  echo %TEMP%\r\n)\r\npowershell \"Get-Content '%~dp0a'\"\r\necho \"%~dp0\" %~nx0 %%TEMP%% %TEMP%\r\n").length, 4, "e os quatro do caminho e do chcp");
+    assert.strictEqual(defeitosDoBat("chcp 65001 >nul\r\necho %~dp0\r\nif 1==1 (\r\n  echo %TEMP%\r\n)\r\npowershell \"Get-Content '%~dp0a'; Start-Process '!PASTA_PS!'\"\r\npowershell \"Get-Content '!_TMPURL!'\"\r\necho \"%~dp0\" %~nx0 %%TEMP%% %TEMP%\r\n").length, 5, "e os cinco do caminho e do chcp");
     const bat = ler(RAIZ_PROJETO, "instalar-na-inicializacao.bat");
     const regras = bat.match(/firewall add rule[^\r\n]*/g) || [];
     assert.strictEqual(regras.length, 4, "as duas regras e o comando sugerido na mensagem de erro de cada uma");
@@ -900,6 +901,35 @@ test("windows: o removedor desiste de perguntar depois de 5 tentativas, sem remo
     assert.ok(ler(RAIZ_PROJETO, "api.ps1").includes("if ([string]::IsNullOrWhiteSpace($ConfigPath)) { $ConfigPath = Join-Path $PSScriptRoot \"config.json\" }"));
 });
 
+test("windows: nomes com colchetes, apóstrofo, \"&\" e acentos na tarefa agendada, nos atalhos, no menu da bandeja e no seletor de banco", () => {
+    const [instalar, criar, remover, bandeja, servidor] = ["instalar-na-inicializacao.bat", "_criar-tarefa.ps1", "_remover-inicializacao.ps1", "iniciar-tray.ps1", "servidor-relatorio.js"].map(f => ler(RAIZ_PROJETO, f));
+    // Em Get- e Unregister-ScheduledTask, -TaskName lê colchetes como curinga: a tarefa é comparada pelo nome exato.
+    for (const texto of [instalar, criar, remover, bandeja]) assert.doesNotMatch(texto, /\b(?:Get|Set|Unregister)-ScheduledTask(?:Info)?\b[^|\r\n]* -TaskName\b/);
+    assert.ok(criar.includes("Where-Object { $_.TaskName -eq $Nome }") && instalar.includes("Where-Object { $_.TaskName -eq $env:TASK_NAME }") && remover.includes("$t | Unregister-ScheduledTask "));
+    // O schtasks lê o apóstrofo do caminho como aspas: nessa pasta, em vez da tarefa básica, vale o atalho.
+    assert.match(instalar, /\r\nif not "!LAUNCHER_PATH:'=!"=="!LAUNCHER_PATH!" goto :tarefa_falhou\r\necho   Criando tarefa basica pelo schtasks/);
+    // Os atalhos abrem o endereço direto, sem arquivo temporário, e só depois de ligar o servidor.
+    for (const [nome, fim] of [["por_data", "!ISO!"], ["intervalo", "!ISO_F!"]]) {
+        const bat = ler(RAIZ_PROJETO, "gerar_relatorio_" + nome + ".bat");
+        assert.match(bat, /\r\ncall :iniciar_servidor\r\nif %errorlevel% neq 0 exit \/b 1\r\n/, nome);
+        assert.ok(bat.includes("\r\nstart \"\" \"http://localhost:!PORTA!/periodo?i=!ISO" + (nome === "intervalo" ? "_I" : "") + "!&f=" + fim + "\"\r\nexit /b 0\r\n"), nome);
+        assert.doesNotMatch(bat, /%TEMP%|Set-Content/, nome);
+    }
+    // No menu do Windows, "&" só aparece dobrado; o texto do ícone aceita no máximo 63 letras.
+    assert.ok(bandeja.includes("$cabTitulo.Text = $APP_NAME.Replace('&', '&&')") && bandeja.includes("ToolStripMenuItem(([string]$pg.nome).Replace('&', '&&'))"));
+    assert.ok(bandeja.includes("$tray.Text    = $APP_NAME.Substring(0, [Math]::Min(63, $APP_NAME.Length))"));
+    // Caminho lido da ação da tarefa: o da pasta local, o da tarefa básica e o da espera pela pasta de rede, com o apóstrofo dobrado.
+    const padrao = new RegExp(/\[regex\]::Match\(\$acao, '((?:[^']|'')+)', /.exec(bandeja)[1].replace(/''/g, "'"), "i");
+    for (const [acao, caminho] of [["wscript.exe //B //Nologo \"C:\\Loja d'Oeste (1)\\launcher.vbs\"", "C:\\Loja d'Oeste (1)\\launcher.vbs"], ["wscript.exe \"D:\\Loja\\Launcher.vbs\"", "D:\\Loja\\Launcher.vbs"],
+        ["conhost.exe --headless powershell.exe -Command \"$p='\\\\SERVIDOR\\Loja d''Oeste\\launcher.vbs';for($i=0;$i -lt 120;$i++){if(Test-Path -LiteralPath $p){& wscript.exe $p;exit 0}}\"", "\\\\SERVIDOR\\Loja d'Oeste\\launcher.vbs"]]) {
+        const m = padrao.exec(acao);
+        assert.strictEqual(m && (m[1] || m[2].replace(/''/g, "'")), caminho);
+    }
+    // O caminho escolhido no seletor chega em UTF-8, sem passar pela página de código do Windows.
+    const seletor = servidor.slice(servidor.indexOf("var abrirPickerFdbWindows"), servidor.indexOf("var _aplicandoFdb"));
+    assert.ok(seletor.includes("[System.Text.Encoding]::UTF8.GetBytes($d.FileName)") && seletor.includes("proc.stdout.setEncoding(\"utf8\")") && !seletor.includes("Write-Output $d.FileName"));
+});
+
 test("windows: bandeja, removedor e api.ps1 identificam-se em todo comando e usam a cópia do config.json", () => {
     const comando = /\/api\/(?:encerrar|restart|abrir-picker-fdb|navigate\/)/;
     for (const f of fs.readdirSync(RAIZ_PROJETO).filter(n => /\.(ps1|bat|vbs)$/.test(n))) {
@@ -912,6 +942,11 @@ test("windows: bandeja, removedor e api.ps1 identificam-se em todo comando e usa
     assert.match(tray, /\$CABECALHO\s*=\s*@\{ 'X-Cliente' = 'Bandeja' \}/);
     assert.match(tray, /Headers = \$CABECALHO/, "Invoke-Api também");
     assert.match(api, /Headers = @\{[^}]*"X-Cliente"/, "Invoke-ApiCall também");
+    // No computador do servidor, o api.ps1 chega por 127.0.0.1, onde o PIN não é pedido; o endereço é montado em um único lugar.
+    assert.match(api, /if \(\$i\.mesmaMaquinaDoServidor\) \{ \$pedidos = '127\.0\.0\.1'; \$navegador = 'localhost' \}/);
+    assert.deepStrictEqual(api.match(/"http:\/\/\$\{\w+\}/g), ["\"http://${pedidos}", "\"http://${navegador}"]);
+    // As respostas do servidor não informam o tamanho: no PowerShell 5.1, o motivo da recusa só existe na resposta da exceção.
+    for (const [nome, texto] of [["bandeja", tray], ["api.ps1", api]]) assert.match(texto, /GetResponseStream\(\), \[System\.Text\.Encoding\]::UTF8\)/, nome + ": mostra o motivo");
     for (const [nome, texto] of [["bandeja", tray], ["removedor", remover]]) assert.match(texto, /config\.json\.bak|\$cfgPath\.bak/, nome + ": usa a cópia");
     assert.strictEqual((tray.match(/ReadAllText\(\$cfgPath/g) || []).length, 0, "a bandeja lê o config.json só por Read-Config");
 });

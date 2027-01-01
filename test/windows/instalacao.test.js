@@ -73,6 +73,8 @@ const encerrar = pid => spawnSync("taskkill", ["/F", "/T", "/PID", String(pid)],
 function encerrarTudo() {   // a bandeja primeiro: ela religa o servidor
     for (const p of processos().sort((x, y) => (x.nome === "node.exe") - (y.nome === "node.exe"))) encerrar(p.pid);
 }
+// Tarefas e regras de firewall criadas pelo instalador.
+const desfazer = () => ps("Get-ScheduledTask | Where-Object { $_.TaskName -like '*Relatorios' } | Unregister-ScheduledTask -Confirm:$false; Get-NetFirewallRule -DisplayName '* - Relatorios*' -ErrorAction SilentlyContinue | Remove-NetFirewallRule");
 const fecharNavegador = () => spawnSync("taskkill", ["/F", "/T", "/IM", "msedge.exe"], { windowsHide: true });   // só este teste o abre nesta máquina
 
 const ler = (dir, nome) => fs.readFileSync(path.join(dir, nome), "utf8");
@@ -140,8 +142,9 @@ async function bat(nome, respostas, { dir = PASTA, limite = 240, env } = {}) {
 const COM_ERRO = /\bERRO\b|\[AVISO\]|AVISO:|was unexpected|not recognized|syntax of the command|cannot find/i;
 
 // api.ps1 pela linha de comando, como em um script da loja. O endereço vem do config.json (porta e maquinaIP), como no uso normal.
-function api(...args) {
-    const r = spawnSync(PS, ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path.join(PASTA, "api.ps1"), "-Endpoint"].concat(args),
+const api = (...args) => apiEm(PASTA, ...args);
+function apiEm(dir, ...args) {
+    const r = spawnSync(PS, ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path.join(dir, "api.ps1"), "-Endpoint"].concat(args),
         { encoding: "utf8", windowsHide: true, timeout: 120000, cwd: BASE });
     const txt = r.stdout + r.stderr, i = r.stdout.search(/^\{\r?$/m);
     let resposta = null;
@@ -289,7 +292,7 @@ test.before(() => {
 test.after(() => {
     encerrarTudo();
     fecharNavegador();
-    ps("Get-ScheduledTask | Where-Object { $_.TaskName -like '*Relatorios' } | Unregister-ScheduledTask -Confirm:$false; Get-NetFirewallRule -DisplayName '* - Relatorios*' -ErrorAction SilentlyContinue | Remove-NetFirewallRule");
+    desfazer();
     try { fs.rmSync(BASE, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); } catch (_) { /* a máquina é descartada em seguida */ }
 });
 
@@ -485,6 +488,15 @@ test("atalhos: o do dia, o por data e o por intervalo ligam o sistema e abrem o 
     const dir = PASTA_MENU, porta = 7743, telas = async () => (await json(porta, "/api/sse-clients")).clients;
     const pronto = async (i, f) => (await json(porta, "/pronto?k=" + encodeURIComponent(i + "|" + f))).pronto;   // só consulta: quem pede o relatório é o navegador
     try {
+        // Sem o launcher.vbs, cada atalho avisa e termina, em vez de abrir uma página que não responde.
+        const launcher = path.join(dir, "launcher.vbs");
+        fs.renameSync(launcher, launcher + ".guardado");
+        for (const [nome, respostas] of [["gerar_relatorio_do_dia.bat", []], ["gerar_relatorio_por_data.bat", ["15/1"]], ["gerar_relatorio_intervalo.bat", ["1/1", "31/1"]]]) {
+            const r = await bat(nome, respostas, { dir });
+            assert.deepStrictEqual([r.codigo, r.txt.includes("ERRO: launcher.vbs nao encontrado em:"), r.txt.includes("  " + dir + "\\")], [1, true, true], nome);
+        }
+        fs.renameSync(launcher + ".guardado", launcher);
+
         let r = await bat("gerar_relatorio_do_dia.bat", [], { dir });
         assert.strictEqual(r.codigo, 0);
         assert.doesNotMatch(r.txt, COM_ERRO);
@@ -500,6 +512,11 @@ test("atalhos: o do dia, o por data e o por intervalo ligam o sistema e abrem o 
             r = await bat(nome, respostas, { dir });
             assert.deepStrictEqual([r.codigo, /Data invalida\./.test(r.txt)], [1, true], nome);
         }
+        fecharNavegador();
+        assert.ok(await ate(20, async () => await telas() === 0), "a tela fechada deixa de ser contada");
+        r = apiEm(dir, "abrir-navegador");
+        assert.ok(r.codigo === 0 && r.json.msg.includes("http://localhost:" + porta + "/"), r.txt);
+        assert.ok(await ate(60, async () => await telas() >= 1), "o api.ps1 abriu o relatório no navegador, sem pedir o PIN" + fimDoLog(dir));
 
         r = await bat("node-firebird.bat", [], { dir });
         assert.deepStrictEqual([r.codigo, /\[OK\] Modulo node-firebird ja esta instalado\./.test(r.txt)], [0, true]);
@@ -535,33 +552,41 @@ test("instalador: auxiliar com falha ou config.json sem condição de uso têm m
     assert.deepStrictEqual([regras(), tarefas(), processos()], [[], [], []], "sem firewall, tarefa nem processo");
 });
 
-test("instalador: sem o Agendador de Tarefas, cria o atalho na pasta Inicializar, e o removedor o apaga", { timeout: 400000 }, async () => {
-    const dir = PASTA_ERRO, porta = 7745, falso = path.join(BASE, "sem agendador");
-    fs.rmSync(path.join(dir, "config.json.bak"), { force: true });
-    fs.writeFileSync(path.join(dir, "config.json"), JSON.stringify({ appName: OUTRO_NOME, porta }));
-    // Um schtasks.exe que recusa tudo e a falta do _criar-tarefa.ps1 levam ao último recurso do instalador.
-    fs.rmSync(path.join(dir, "_criar-tarefa.ps1"));
+test("instalador: sem o _criar-tarefa.ps1, usa a tarefa básica ou, com apóstrofo na pasta ou sem o Agendador, um atalho na pasta Inicializar; o removedor os apaga", { timeout: 600000 }, async () => {
+    montarLojaDoMenu();
+    copiarSistema(PASTA_ERRO, true);
+    fs.rmSync(path.join(PASTA_ERRO, "config.json.bak"), { force: true });
+    fs.writeFileSync(path.join(PASTA_ERRO, "config.json"), JSON.stringify({ appName: OUTRO_NOME, porta: 7745 }));
+    for (const dir of [PASTA_ERRO, PASTA_MENU]) fs.rmSync(path.join(dir, "_criar-tarefa.ps1"), { force: true });
+    const falso = path.join(BASE, "sem agendador");   // um schtasks.exe que recusa tudo
     fs.mkdirSync(falso);
     ps("Add-Type -TypeDefinition 'class Falso { static int Main() { return 1; } }' -OutputAssembly (Join-Path $env:FALSO 'schtasks.exe') -OutputType ConsoleApplication", { FALSO: falso });
     const inicializar = path.join(process.env.APPDATA, "Microsoft", "Windows", "Start Menu", "Programs", "Startup");
     fs.mkdirSync(inicializar, { recursive: true });
     const atalhos = () => lista("Get-ChildItem -LiteralPath (Join-Path $env:APPDATA 'Microsoft\\Windows\\Start Menu\\Programs\\Startup') -Filter '*Relatorios.lnk' | ForEach-Object { $a = (New-Object -ComObject WScript.Shell).CreateShortcut($_.FullName);" +
         "[pscustomobject]@{ nome = $_.Name; alvo = \"$($a.TargetPath) $($a.Arguments)\".ToLower() } }");
+    // TEMPORÁRIO: o que o schtasks grava quando o caminho tem apóstrofo.
+    spawnSync("schtasks", ["/create", "/tn", "Diagnostico", "/tr", "wscript.exe \"C:\\Loja d'Oeste\\launcher.vbs\"", "/sc", "ONLOGON", "/it", "/f"]);
+    console.log("diagnóstico schtasks: " + JSON.stringify(lista("Get-ScheduledTask -TaskName 'Diagnostico' | ForEach-Object { $_.Actions } | ForEach-Object { [pscustomobject]@{ programa = $_.Execute; argumentos = $_.Arguments } }")));
+    spawnSync("schtasks", ["/delete", "/tn", "Diagnostico", "/f"]);
     try {
-        let r = await bat("instalar-na-inicializacao.bat", [], { dir, env: { PATH: falso + ";" + process.env.PATH } });
-        assert.strictEqual(r.codigo, 0, fimDoLog(dir));
-        assert.match(r.txt, /Usando pasta de Inicializacao como fallback/);
-        assert.deepStrictEqual(atalhos(), [{ nome: OUTRO_NO_WINDOWS + " Relatorios.lnk", alvo: path.join(process.env.SystemRoot, "System32", "wscript.exe").toLowerCase() + " \"" + path.join(dir, "launcher.vbs").toLowerCase() + "\"" }]);
-        assert.deepStrictEqual(tarefas(), []);
-        assert.ok(await servidorNoAr(porta, 60), "o instalador ligou o sistema" + fimDoLog(dir));
-        r = await bat("remover-inicializacao.bat", ["S"], { dir });
-        assert.strictEqual(r.codigo, 0, fimDoLog(dir));
-        assert.ok(r.txt.includes("atalho de inicializacao (usuario): " + OUTRO_NO_WINDOWS + " Relatorios.lnk") || /atalho de inicializacao \([^)]+\): /.test(r.txt), r.txt);
-        assert.deepStrictEqual([atalhos(), processos()], [[], []]);
+        for (const [caso, dir, porta, nome, env] of [["tarefa básica", PASTA_ERRO, 7745, OUTRO_NO_WINDOWS], ["apóstrofo na pasta", PASTA_MENU, 7743, NOME], ["sem o Agendador", PASTA_ERRO, 7745, OUTRO_NO_WINDOWS, { PATH: falso + ";" + process.env.PATH }]]) {
+            const basica = caso === "tarefa básica", launcher = "\"" + path.join(dir, "launcher.vbs") + "\"";
+            let r = await bat("instalar-na-inicializacao.bat", [], { dir, env });
+            assert.strictEqual(r.codigo, 0, caso + fimDoLog(dir));
+            assert.match(r.txt, basica ? /\[OK\] Tarefa ajustada: inicia tambem na bateria e sem limite de tempo\./ : /Tarefa agendada nao criada\. Usando um atalho na pasta Inicializar/, caso);
+            assert.doesNotMatch(r.txt, COM_ERRO, caso);
+            assert.deepStrictEqual(tarefas(), basica ? [{ nome: nome + " - Relatorios", acao: "wscript.exe " + launcher, nivel: "Limited Interactive", disparo: "Logon", opcoes: "0x PT0S False" }] : [], caso);
+            assert.deepStrictEqual(atalhos(), basica ? [] : [{ nome: nome + " Relatorios.lnk", alvo: (path.join(process.env.SystemRoot, "System32", "wscript.exe") + " " + launcher).toLowerCase() }], caso);
+            assert.ok(await servidorNoAr(porta, 60), caso + ": o instalador ligou o sistema" + fimDoLog(dir));
+            r = await bat("remover-inicializacao.bat", ["S"], { dir });
+            assert.strictEqual(r.codigo, 0, caso + fimDoLog(dir));
+            assert.deepStrictEqual([tarefas(), atalhos(), processos()], [[], [], []], caso);
+        }
     } finally {
         encerrarTudo();
         for (const f of fs.readdirSync(inicializar)) if (/Relatorios\.lnk$/.test(f)) fs.rmSync(path.join(inicializar, f));
-        ps("Get-NetFirewallRule -DisplayName '* - Relatorios*' -ErrorAction SilentlyContinue | Remove-NetFirewallRule");
+        desfazer();
     }
 });
 
@@ -595,6 +620,20 @@ test("api.ps1: com o PIN ligado, consulta, navega, reinicia e encerra o servidor
     for (const comando of ["status", "config", "navigate-hoje", "navigate-config", "foco", "recarregar-abas"]) { r = api(comando); assert.strictEqual(r.codigo, 0, comando + ":\n" + r.txt); }
     r = api("encerrar", "-Payload", "NAO");
     assert.ok(r.codigo === 1 && /Cancelado/.test(r.txt), r.txt);
+    r = api("tema", "-Payload", "inexistente");
+    assert.ok(r.codigo === 1 && /HTTP 400 - .* \| servidor: Tema desconhecido: inexistente\./.test(r.txt), "o motivo enviado pelo servidor aparece:\n" + r.txt);
+    // De outro computador, o servidor pede o PIN. Aqui, uma ponte leva o pedido até ele pelo IP da rede.
+    const ponte = spawn(process.execPath, ["-e", "const n = require('net'), ip = process.argv[1]; n.createServer(a => { const b = n.connect(7734, ip); a.on('error', () => b.destroy()).pipe(b).on('error', () => a.destroy()).pipe(a); }).listen(7799, '127.0.0.1');", info.ip], { stdio: "ignore", windowsHide: true });
+    try {
+        const cfgPonte = path.join(BASE, "ponte.json");
+        fs.writeFileSync(cfgPonte, "{\"porta\": 7799}");
+        assert.ok(await ate(20, async () => (await pedir(7799, "/api/status")).st === 401), "pelo IP da rede, o servidor pede o PIN");
+        for (const [comando, codigo] of [["status", 401], ["restart", 401], ["atualizar", 303]]) {
+            r = api(comando, "-MaquinaIP", "127.0.0.1", "-ConfigPath", cfgPonte);
+            assert.ok(r.codigo === 1 && r.txt.includes("HTTP " + codigo + " - o servidor pede o PIN de acesso, que o api.ps1 nao envia. Execute o api.ps1 no computador do servidor"), comando + ":\n" + r.txt);
+        }
+    } finally { ponte.kill(); }
+    assert.strictEqual((await servidorNoAr(7734, 10)).pid, info.pid, "nenhuma recusa afetou o servidor");
     for (const [comando, motivo] of [[["restart"], /reinício solicitado via API/], [["encerrar", "-Payload", "SIM"], /encerramento solicitado por api\.ps1 em /]]) {
         r = api(...comando);
         assert.ok(r.codigo === 0 && r.json && r.json.ok === true, comando[0] + ":\n" + r.txt);
@@ -654,6 +693,9 @@ test("removedor: sem resposta, não remove nada; com N, mantém os processos; co
     assert.match(r.txt, /nada foi removido nem encerrado\./);
     assert.ok(tarefas().length >= 1, "a tarefa continua");
     assert.deepStrictEqual(regras(), antes);
+    // Meio minuto depois de abrir, a bandeja confere se o sistema inicia com o Windows.
+    await esperarLog(PASTA, /\[TRAY\] Inicializacao automatica: tarefa 'Mercado São João 24-7 \[A\] - Relatorios' - estado /, 45);
+    assert.doesNotMatch(lerLog(PASTA), /AVISO: Inicializacao automatica/, "a bandeja reconhece a tarefa desta pasta");
 
     r = await bat("remover-inicializacao.bat", ["talvez", "N"]);
     assert.strictEqual(r.codigo, 0, fimDoLog(PASTA));

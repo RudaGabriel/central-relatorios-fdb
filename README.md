@@ -15,7 +15,7 @@
   <img alt="servidor: v2.47.1" src="https://img.shields.io/badge/servidor-v2.47.1-2563EB?style=flat">
   <img alt="gerador: v3.51.1" src="https://img.shields.io/badge/gerador-v3.51.1-2563EB?style=flat">
   <img alt="bandeja: v1.10.0" src="https://img.shields.io/badge/bandeja-v1.10.0-2563EB?style=flat">
-  <img alt="testes: 142 passando" src="https://img.shields.io/badge/testes-142%20passando-22C55E?style=flat">
+  <img alt="testes: 144 passando" src="https://img.shields.io/badge/testes-144%20passando-22C55E?style=flat">
   <img alt="plataforma: Windows 10 | 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D4?style=flat">
   <img alt="banco: somente leitura" src="https://img.shields.io/badge/banco-somente%20leitura-DC2626?style=flat">
   <a href="LICENSE"><img alt="licença: proprietária" src="https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-6B7280?style=flat"></a>
@@ -466,7 +466,7 @@ A janela fica em *Configurações → Janela de correção de horário* ou em `j
 <a id="api"></a>
 ## API e linha de comando
 
-Tudo responde na porta configurada (padrão `7734`). O **`api.ps1`** (PowerShell) dá acesso a todas as rotas, com menu interativo, na própria máquina ou em outro computador da rede. Os comandos (`/api/encerrar`, `/api/restart`, `/api/abrir-picker-fdb` e `/api/navigate/...`) são recusados quando digitados no navegador pelo IP: em programas próprios, envie o cabeçalho `X-Cliente` com o nome do programa.
+Tudo responde na porta configurada (padrão `7734`). O **`api.ps1`** (PowerShell) dá acesso a todas as rotas, com menu interativo, na própria máquina ou em outro computador da rede. Com o PIN de acesso ligado, ele funciona no computador do servidor, onde o PIN não é pedido; em outro computador, os comandos são recusados. Os comandos (`/api/encerrar`, `/api/restart`, `/api/abrir-picker-fdb` e `/api/navigate/...`) são recusados quando digitados no navegador pelo IP: em programas próprios, envie o cabeçalho `X-Cliente` com o nome do programa.
 
 ```powershell
 .\api.ps1                                   # menu interativo (H = listar comandos)
@@ -586,8 +586,9 @@ gerar_relatorio_do_dia.bat · _por_data.bat · _intervalo.bat
 api.ps1                   Cliente de linha de comando da API.
 _instalar-node.ps1 · node-firebird.bat
                           Instalam o Node.js e o node-firebird (versão fixa).
-test/                     Testes automáticos por assunto, auxiliares (apoio.js), executar-testes.bat e o
-                          Firebird simulado (mock-firebird/).
+test/                     Testes automáticos por assunto, auxiliares (apoio.js), executar-testes.bat, o
+                          Firebird simulado (mock-firebird/) e a verificação em um Windows de verdade
+                          (windows/), feita só nas máquinas do GitHub.
 scripts/                  lint.js (verificação estática), capturas.js (imagens deste README), auditar-layout.js (alinhamento e encaixe em todos os tamanhos de tela) e comparar.js (compara a saída com a de outra versão).
 docs/                     Capturas de tela e ícone do projeto.
 CHANGELOG.md              Histórico completo de versões de cada arquivo.
@@ -621,7 +622,7 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 | Bandeja do Windows | **PowerShell 5.1**, **WinForms/.NET** (com trechos em C#) e **VBScript** | Ícone, menu, watchdog, janela *Dispositivos conectados* e inicialização automática |
 | Acesso de fora (opcional) | **[Tailscale](https://tailscale.com)** (aplicativo externo, gratuito) | Rede privada entre a loja e os celulares, sem nada exposto na internet |
 | Testes e capturas | **`node:test`** (nativo, Node.js 22+), Firebird simulado em `test/mock-firebird` e **[Playwright](https://playwright.dev)** (só para gerar as capturas e auditar o layout) | `npm test`, sem banco real; `npm run capturas`; `npm run layout` |
-| Lint e automação | **`scripts/lint.js`** (Node puro) e **[GitHub Actions](https://github.com/features/actions)** | `npm run lint`; lint e testes a cada envio ao GitHub |
+| Lint e automação | **`scripts/lint.js`** (Node puro) e **[GitHub Actions](https://github.com/features/actions)** | `npm run lint`; lint e testes a cada envio ao GitHub, no Linux e no Windows |
 
 ## Limitações conhecidas
 
@@ -684,6 +685,12 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 | Instalação nova: "Node.js não foi instalado corretamente" na primeira vez | Corrigido no instalador 1.14.1; se ainda acontecer, execute o instalador novamente |
 | O removedor mostra `[ADMIN] … será feito com permissão de Administrador` | É normal: aceite o pedido do Windows (UAC) e a remoção é concluída |
 | O sistema continua iniciando após a remoção | Execute `remover-inicializacao.bat` como administrador e veja as linhas `[REMOVER]` |
+| O instalador, o removedor ou um atalho `.bat` abre e fecha em seguida, sem fazer nada | Acontecia em pasta com parênteses no nome, como `central-relatorios (1)`, comum quando o arquivo é baixado duas vezes. Atualize o sistema (instalador 1.18.1, removedor 1.0.3 e atalhos 1.4.4 e 1.5.2, ou mais novos) |
+| O ícone da bandeja não aparece, e o `relatorio.log` não mostra nenhuma linha `[TRAY]` | Acontecia em pasta com colchetes no nome, como `Relatórios [loja]`. Atualize o `iniciar-tray.ps1` para a 1.10.1 ou mais nova |
+| A tarefa agendada não é criada, ou só na versão básica, em um sistema com sinais no nome, como "Loja 24/7" ou "Loja [Centro]" | Execute `instalar-na-inicializacao.bat` novamente (versão 1.18.1 ou mais nova) |
+| O atalho por data ou por intervalo liga o servidor, mas não abre o relatório | Acontecia quando o nome do usuário do Windows tinha apóstrofo. Atualize os atalhos para a 1.5.2 ou mais nova |
+| O `api.ps1` responde "HTTP 401" no próprio computador do servidor | Acontecia com o PIN de acesso ligado. Atualize o `api.ps1` para a 1.8.3 ou mais nova |
+| No seletor de arquivos do Windows, o banco é escolhido e aparece "Arquivo não encontrado" | Acontecia em pasta com acento no nome. Atualize o `servidor-relatorio.js` para a 2.47.1 ou mais nova |
 | O antivírus acusa o `bootstrap.vbs` | Era um falso positivo com um arquivo de versões antigas, que não existe mais: baixe o projeto novamente e execute `instalar-na-inicializacao.bat` |
 
 </details>
@@ -693,16 +700,17 @@ Uma única biblioteca externa em produção; o resto é do próprio Node.js, do 
 Os testes rodam **sem Firebird real**: um banco simulado em `test/mock-firebird` responde às consultas.
 
 ```bash
-npm test          # 142 testes (Node.js 22 ou superior)
+npm test          # 144 testes (Node.js 22 ou superior)
 npm run lint      # verificação estática, sem dependências
 npm run layout    # confere alinhamento e encaixe em 25 tamanhos de tela (celular, tablet e computador)
 npm run comparar  # compara o relatório e as páginas gerados agora com os de outra versão do projeto (padrão: a main do GitHub); serve de prova nas mudanças que só reorganizam o código
 npm run capturas  # refaz as imagens deste README com dados fictícios (requer o Playwright: npm install --no-save playwright && npx playwright install chromium)
 ```
 
-- **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso`, `seguranca`, `atualizacao`, `banco`, `contrato` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 142 testes cobrem a garantia de somente leitura, a proteção do `config.json` contra perda (no servidor, no gerador e no instalador), o limite de tentativas do PIN com envios simultâneos, o endereço digitado, os comandos enviados por outros sites, as sessões de administrador, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip (inclusive com pedidos simultâneos), o PIN de acesso, a recusa de requisições de outros sites, o limite de tempo para um User-Agent hostil, o fluxo de eventos em tempo real com gzip, a recusa de ícone que não seja imagem e de períodos acima de 366 dias, o teto de consultas simultâneas dos itens da venda, os níveis de acesso pelo Tailscale, os painéis de tela única (inclusive o Cockpit nas telas médias e os valores de dinheiro grandes), o botão Atualizar (hoje e período), o detalhe da venda no celular, o layout do tablet na horizontal, os limites de desconto por grupo (análise, grupos lidos do banco, tabela de grupos localizada automaticamente, aviso de itens sem grupo e validação) e o contrato entre o servidor e o gerador (versão, lista de temas, busca dos painéis e sintaxe de todos os scripts entregues ao navegador). Alguns testes de horário são pulados de propósito logo depois da meia-noite.
+- **Testes** em `test/`, separados por assunto (`gerador`, `servidor`, `busca`, `paineis`, `acesso`, `seguranca`, `atualizacao`, `banco`, `contrato` e `outros`), com os auxiliares em `test/apoio.js`; rodam um arquivo por vez. No Windows, há também o atalho `test\executar-testes.bat`. Os 144 testes cobrem a garantia de somente leitura, a proteção do `config.json` contra perda (no servidor, no gerador e no instalador), o limite de tentativas do PIN com envios simultâneos, o endereço digitado, os comandos enviados por outros sites, as sessões de administrador, a atualização numa rajada de vendas, XSS, o cache e a correção de horário, as duplicatas e as conversões em nota fiscal, os dispositivos e as preferências por aparelho, o controle remoto, a validação das rotas, a proteção contra túnel e proxy, a inicialização automática, o logo e as fotos dos painéis, a ausência de emojis, a tela com os últimos dados quando a pasta de rede oscila, a busca (horário e teto da soma), a compressão gzip (inclusive com pedidos simultâneos), o PIN de acesso, a recusa de requisições de outros sites, o limite de tempo para um User-Agent hostil, o fluxo de eventos em tempo real com gzip, a recusa de ícone que não seja imagem e de períodos acima de 366 dias, o teto de consultas simultâneas dos itens da venda, os níveis de acesso pelo Tailscale, os painéis de tela única (inclusive o Cockpit nas telas médias e os valores de dinheiro grandes), o botão Atualizar (hoje e período), o detalhe da venda no celular, o layout do tablet na horizontal, os limites de desconto por grupo (análise, grupos lidos do banco, tabela de grupos localizada automaticamente, aviso de itens sem grupo e validação) e o contrato entre o servidor e o gerador (versão, lista de temas, busca dos painéis e sintaxe de todos os scripts entregues ao navegador). Alguns testes de horário são pulados de propósito logo depois da meia-noite.
 - **Lint** (`scripts/lint.js`): sintaxe de todo JavaScript, arquivos do Windows 100% ASCII, CRLF nos `.bat` e `.vbs`, ausência de emojis e nenhum arquivo criado automaticamente pelo sistema (`config.json` e as cópias dele, logs, caches, ícones, fotos, chave do PIN, sessões de administrador) dentro do repositório.
-- **Automação:** a cada envio ao GitHub, o lint e os testes rodam no GitHub Actions (`.github/workflows/testes.yml`), com permissão somente de leitura no repositório.
+- **Automação:** a cada envio ao GitHub, o lint e os testes rodam no GitHub Actions (`.github/workflows/testes.yml`), com permissão somente de leitura no repositório, em duas máquinas: uma Linux e uma Windows.
+- **Verificação em um Windows de verdade** (`test/windows/`, pelo comando `npm run test:windows`): na máquina Windows, além do lint e dos testes, o GitHub confere a sintaxe dos `.ps1` no Windows PowerShell 5.1 e usa o sistema como uma loja usaria: executa o instalador, confere as regras do firewall, a tarefa agendada e o atalho de inicialização, clica em cada opção do menu da bandeja, abre os atalhos do dia, por data e por intervalo no navegador, usa o `api.ps1`, liga o servidor com o `config.json` ausente, antigo, vazio, com erro e em uso por outro programa e, no fim, executa o removedor. As pastas, o usuário e o nome do sistema têm acentos, apóstrofo, `&`, colchetes e parênteses. Como instala e remove o sistema de verdade, o comando se recusa a rodar fora do GitHub.
 - **Histórico:** cada arquivo traz no cabeçalho só a versão atual; o histórico completo fica no [`CHANGELOG.md`](CHANGELOG.md).
 - **Regras do projeto** para o assistente de código ficam no `CLAUDE.md`, e os agentes e a skill de verificação, em `.claude/`.
 

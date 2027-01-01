@@ -36,8 +36,8 @@
 # Codigo de saida: 0 = tudo removido/encerrado, 1 = sobrou algo (listado).
 #
 # (Historico completo das versoes: CHANGELOG.md no repositorio.)
-# CHANGELOG 1.3.1 - 2027-01-01 - Reconhece a tarefa e a regra de firewall de um sistema com barra, dois pontos
-#   ou aspas no nome; em pasta com colchetes no nome, o registro volta a ser gravado no relatorio.log dela.
+# CHANGELOG 1.3.1 - 2027-01-01 - Reconhece a tarefa e a regra de firewall de um sistema com barra, dois pontos,
+#   aspas ou colchetes no nome; em pasta com colchetes no nome, o registro volta a ser gravado no relatorio.log dela.
 # =============================================================================
 
 param(
@@ -270,7 +270,8 @@ function Remove-TarefasAgendadas {
             [void]$vistas.Add([string]$t.TaskName)
             $nome = "$($t.TaskPath)$($t.TaskName)"
             try {
-                Unregister-ScheduledTask -TaskName $t.TaskName -TaskPath $t.TaskPath -Confirm:$false -ErrorAction Stop
+                # A propria tarefa, e nao o nome dela: -TaskName leria colchetes como curinga.
+                $t | Unregister-ScheduledTask -Confirm:$false -ErrorAction Stop
                 Add-Removido "tarefa agendada '$nome'"
             } catch {
                 Add-Falha "tarefa agendada '$nome' - $($_.Exception.Message)"

@@ -8,7 +8,8 @@
 # @changelog
 #   (Historico completo das versoes: CHANGELOG.md no repositorio.)
 #   1.10.1 - 2027-01-01 - Funciona em pasta com colchetes no nome: antes, a bandeja nao encontrava os arquivos do
-#                         sistema e esperava 30 minutos por eles.
+#                         sistema e esperava 30 minutos por eles. O "&" do nome do sistema aparece no menu, e um
+#                         nome longo nao deixa mais o icone sem texto.
 
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -1216,7 +1217,8 @@ function Show-Dispositivos {
 # Icone da bandeja
 # ---------------------------------------------------------------------------
 $tray         = New-Object System.Windows.Forms.NotifyIcon
-$tray.Text    = $APP_NAME
+# O Windows recusa mais de 63 letras aqui, e o texto ficaria vazio.
+$tray.Text    = $APP_NAME.Substring(0, [Math]::Min(63, $APP_NAME.Length))
 $tray.Visible = $true
 
 $faviconPath = Join-Path $DIR "favicon.png"
@@ -1274,7 +1276,8 @@ $menu.ShowImageMargin = $true
 
 # --- Cabecalho: nome + status (atualizado toda vez que o menu abre) ---
 $cabTitulo = New-Object System.Windows.Forms.ToolStripLabel
-$cabTitulo.Text = $APP_NAME
+# No menu, um "&" isolado vira sublinhado da letra seguinte e some do texto; dois mostram um "&".
+$cabTitulo.Text = $APP_NAME.Replace('&', '&&')
 $cabTitulo.Font = New-Object System.Drawing.Font($menu.Font.FontFamily, ($menu.Font.Size + 0.5), [System.Drawing.FontStyle]::Bold)
 $cabTitulo.ForeColor = [System.Drawing.Color]::FromArgb(17, 24, 39)
 $cabTitulo.Padding = New-Object System.Windows.Forms.Padding(2, 6, 2, 0)
@@ -1531,9 +1534,9 @@ $subProg.Add_DropDownOpening({
         $alvo.DropDownItems.Add($vazio) | Out-Null; return
     }
     foreach ($pg in @($p.programas)) {
-        $it = New-Object System.Windows.Forms.ToolStripMenuItem([string]$pg.nome)
+        $it = New-Object System.Windows.Forms.ToolStripMenuItem(([string]$pg.nome).Replace('&', '&&'))
         $it.Tag = [string]$pg.nome
-        if (-not $pg.existe) { $it.Enabled = $false; $it.Text = [string]$pg.nome + (L "  (arquivo n\u00e3o encontrado)") }
+        if (-not $pg.existe) { $it.Enabled = $false; $it.Text += (L "  (arquivo n\u00e3o encontrado)") }
         $it.Add_Click({
             param($s, $e)
             $r = Invoke-Api "/api/programas/abrir" -Metodo POST -Corpo @{ nome = [string]$s.Tag } -Timeout 5
@@ -1792,7 +1795,8 @@ function Write-DiagnosticoInicio {
         # com a inicializacao deste sistema funcionando.
         $abreAqui = {
             param($tt)
-            $ac = (@($tt.Actions | ForEach-Object { ("" + $_.Execute + " " + $_.Arguments).Trim() }) -join " | ")
+            # Na espera pela pasta de rede, o apostrofo do caminho vem dobrado.
+            $ac = (@($tt.Actions | ForEach-Object { ("" + $_.Execute + " " + $_.Arguments).Trim() }) -join " | ").Replace("''", "'")
             foreach ($a in $alvos) { if ($ac.IndexOf($a, [StringComparison]::OrdinalIgnoreCase) -ge 0) { return $true } }
             return $false
         }
@@ -1826,9 +1830,12 @@ function Write-DiagnosticoInicio {
             if ($usu -and $usu -notmatch '^S-1-' -and $nomeUsu -ne $env:USERNAME) {
                 Write-TrayLog ("Inicializacao automatica: a tarefa '" + $t.TaskName + "' e' do usuario " + $usu + ", mas quem esta usando o computador e' " + $eu + " - ela nao dispara no logon deste usuario. Execute instalar-na-inicializacao.bat novamente (versao 1.16.0 ou mais nova).") "AVISO"
             }
-            $m = [regex]::Match($acao, "[`"']([^`"']*launcher\.vbs)[`"']", [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
-            if ($m.Success -and -not (Test-Path -LiteralPath $m.Groups[1].Value)) {
-                Write-TrayLog ("Inicializacao automatica: a tarefa '" + $t.TaskName + "' abre um launcher.vbs que nao existe mais (" + $m.Groups[1].Value + ") - o sistema nao inicia com o Windows. Execute instalar-na-inicializacao.bat nesta pasta ($DIR).") "AVISO"
+            # Caminho entre aspas ou, na espera pela pasta de rede, entre apostrofos. v1.10.1: o apostrofo
+            # do nome da pasta encerrava o caminho antes da hora, e saia um aviso falso.
+            $m = [regex]::Match($acao, '"([^"]*launcher\.vbs)"|''((?:[^'']|'''')*launcher\.vbs)''', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+            $abre = if ($m.Groups[1].Success) { $m.Groups[1].Value } else { $m.Groups[2].Value.Replace("''", "'") }
+            if ($m.Success -and -not (Test-Path -LiteralPath $abre)) {
+                Write-TrayLog ("Inicializacao automatica: a tarefa '" + $t.TaskName + "' abre um launcher.vbs que nao existe mais (" + $abre + ") - o sistema nao inicia com o Windows. Execute instalar-na-inicializacao.bat nesta pasta ($DIR).") "AVISO"
             } elseif (-not $estaPasta) {
                 Write-TrayLog ("Inicializacao automatica: a tarefa '" + $t.TaskName + "' abre o sistema de outra pasta, nao desta ($DIR). Se esta e' a pasta em uso, execute instalar-na-inicializacao.bat nela.") "AVISO"
             }

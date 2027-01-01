@@ -16,7 +16,8 @@ chcp 65001 <nul >nul 2>&1
 ::  CHANGELOG 1.5.2 - 2027-01-01 - Funciona em pasta com parenteses ou
 ::   apostrofo no nome. Com "(1)" e o servidor desligado, a janela fechava sem
 ::   abrir o relatorio; com apostrofo, a porta configurada nao era lida. A porta
-::   e o nome passam a ser lidos pelo auxiliar _config-instalador.js.
+::   e o nome passam a ser lidos pelo auxiliar _config-instalador.js. Com
+::   apostrofo no nome do usuario do Windows, o navegador volta a abrir.
 
 call :verificar_node
 if %errorlevel% neq 0 exit /b 1
@@ -57,14 +58,10 @@ echo  Periodo: !DI!/!MI!/!YI! ate !DF!/!MF!/!YF!
 
 :: Garante que o servidor esta rodando
 call :iniciar_servidor
+if %errorlevel% neq 0 exit /b 1
 
-:: Abre URL com & de forma segura via PowerShell
-set "_TMPURL=%TEMP%\_rel_url_%RANDOM%.txt"
-set "_ISO_I=!ISO_I!"
-set "_ISO_F=!ISO_F!"
-powershell -NoProfile -Command "$i='!_ISO_I!'; $f='!_ISO_F!'; Set-Content -Path '!_TMPURL!' -Value ('http://localhost:!PORTA!/periodo?i='+$i+'&f='+$f) -Encoding UTF8"
-powershell -NoProfile -Command "$u=(Get-Content '!_TMPURL!' -Encoding UTF8 | Select-Object -First 1).Trim(); Start-Process $u"
-del "!_TMPURL!" >nul 2>&1
+:: Entre aspas, o & do endereco nao e' lido pelo cmd como outro comando.
+start "" "http://localhost:!PORTA!/periodo?i=!ISO_I!&f=!ISO_F!"
 exit /b 0
 
 :data_invalida

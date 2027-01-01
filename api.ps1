@@ -14,7 +14,8 @@ PowerShell 5.1+ ou 7+ | Salvar como UTF-8 sem BOM
 @changelog
   (Historico completo das versoes: CHANGELOG.md no repositorio.)
   1.8.3 - 2027-01-01 - Aberto com "powershell -File" (pela bandeja ou por um script), volta a ler o config.json
-                       da pasta: antes, valia sempre a porta padrao 7734.
+                       da pasta: antes, valia sempre a porta padrao 7734. No computador do servidor, funciona
+                       com o PIN de acesso ligado. O motivo de uma recusa aparece tambem no PowerShell 5.1.
 #>
 [CmdletBinding()]
 param(
@@ -93,8 +94,6 @@ if ($IpDefinido -notmatch "^[a-zA-Z0-9.\-_:]+$") {
     Write-Warning "Formato atipico: '${IpDefinido}'. Tentando conexao..."
 }
 
-$BaseUri = "http://${IpDefinido}:$($Config.porta)"
-
 # ===========================================================================
 # 2.1 IP DESTA MAQUINA (a que abriu o api.ps1)
 # ===========================================================================
@@ -130,11 +129,9 @@ function Get-IpLocal {
                         [System.Net.Sockets.SocketType]::Dgram, [System.Net.Sockets.ProtocolType]::Udp)
             $sock.Connect($alvo, 9)
             $local = $sock.LocalEndPoint.Address.ToString()
-            if ($local -match '^127\.') {
-                $info.mesmaMaquinaDoServidor = $true   # servidor apontado como 127.x
-            } elseif ($local -ne '0.0.0.0') {
-                $info.ip = $local
-            }
+            # Servidor apontado como 127.x ou pelo nome ou IP desta propria maquina.
+            if ($local -match '^127\.' -or $local -eq $alvo.ToString()) { $info.mesmaMaquinaDoServidor = $true }
+            if ($local -notmatch '^(127\.|0\.0\.0\.0$)') { $info.ip = $local }
         }
     } catch {
     } finally {
@@ -147,14 +144,28 @@ function Get-IpLocal {
     return $info
 }
 function Get-TextoIpLocal {
-    $i = Get-IpLocal -Destino $IpDefinido
+    param($i)
     $txt = "$($i.computador) | IP: " + $(if ($i.ip) { $i.ip } else { "(nao detectado)" })
     $outros = @($i.todos | Where-Object { $_ -ne $i.ip })
     if ($outros.Count -gt 0) { $txt += " (outros: " + ($outros -join ", ") + ")" }
     if ($i.mesmaMaquinaDoServidor) { $txt += " - e' a propria maquina do servidor" }
     return $txt
 }
-$TextoIpLocal = Get-TextoIpLocal
+# Enderecos do servidor: definidos aqui e novamente na opcao 19 do menu (v1.8.3).
+# No computador do servidor, os pedidos vao por 127.0.0.1, como os da bandeja. Pelo
+# IP da rede, ele e' tratado como qualquer aparelho e, com o PIN de acesso ligado,
+# todos os comandos eram recusados. O navegador usa "localhost", como os atalhos.
+function Set-Servidor {
+    param([string]$Ip)
+    $i = Get-IpLocal -Destino $Ip
+    $pedidos = $Ip; $navegador = $Ip
+    if ($i.mesmaMaquinaDoServidor) { $pedidos = '127.0.0.1'; $navegador = 'localhost' }
+    $script:IpDefinido   = $Ip
+    $script:BaseUri      = "http://${pedidos}:$($Config.porta)"
+    $script:UriNavegador = "http://${navegador}:$($Config.porta)"
+    $script:TextoIpLocal = Get-TextoIpLocal $i
+}
+Set-Servidor -Ip $IpDefinido
 Write-Host "[CONFIG] Esta maquina: ${TextoIpLocal}" -ForegroundColor DarkGray
 
 # Anuncia a sessao no relatorio.log do SERVIDOR (v1.3.0). Feito via
@@ -177,6 +188,7 @@ Write-Host "[CONFIG] Servidor ativo: ${BaseUri}" -ForegroundColor Cyan
 # ===========================================================================
 # 3. ENGINE HTTP COM RETRY EXPONENCIAL
 # ===========================================================================
+$AVISO_PIN = "o servidor pede o PIN de acesso, que o api.ps1 nao envia. Execute o api.ps1 no computador do servidor, onde o PIN nao e' pedido."
 function Invoke-ApiCall {
     param(
         [Parameter(Mandatory=$true)][string]$Rota,
@@ -224,7 +236,14 @@ function Invoke-ApiCall {
             # motivo real (ex: "Table unknown ALTERACA") ficava escondido.
             $motivo = ""
             try {
-                $corpoErro = $_.ErrorDetails.Message
+                $corpoErro = ""
+                if ($_.ErrorDetails) { $corpoErro = [string]$_.ErrorDetails.Message }
+                # O Windows PowerShell 5.1 deixa ErrorDetails vazio quando a resposta nao
+                # informa o tamanho, como as deste servidor: o texto vem da propria excecao.
+                if (-not $corpoErro -and $_.Exception.Response -is [System.Net.HttpWebResponse]) {
+                    $leitor = New-Object System.IO.StreamReader($_.Exception.Response.GetResponseStream(), [System.Text.Encoding]::UTF8)
+                    try { $corpoErro = $leitor.ReadToEnd() } finally { $leitor.Close() }
+                }
                 if ($corpoErro) {
                     $j = $null
                     try { $j = $corpoErro | ConvertFrom-Json -ErrorAction Stop } catch {}
@@ -234,6 +253,7 @@ function Invoke-ApiCall {
                 }
             } catch {}
             $sufixo = if ($motivo) { " | servidor: $motivo" } else { "" }
+            if ($codigoHttp -eq 401) { throw "HTTP 401 - $AVISO_PIN" }
             if ($codigoHttp -ge 400 -and $codigoHttp -lt 500) {
                 # Erro definitivo do cliente - repetir nao muda o resultado.
                 throw "HTTP $codigoHttp - $($_.Exception.Message)$sufixo"
@@ -408,15 +428,7 @@ function Executar-Endpoint {
                 # qualquer resposta HTTP do servidor e' repassada como erro real.
                 $_msgErro = $_.Exception.Message
                 $_respondeuHttp = ($_msgErro -match "\(\d{3}\)") -or ($_msgErro -match "HTTP \d{3}")
-                if ($_respondeuHttp) {
-                    if ($_msgErro -match "403") {
-                        throw ("Restart negado pelo servidor (403). O servidor esta no ar, mas so' aceita " +
-                               "restart de si mesmo ou da maquina registrada em 'maquinaIP' no config.json. " +
-                               "Rode o api.ps1 na propria maquina do servidor, ou atualize " +
-                               "servidor-relatorio.js para v2.7.8+, que passou a aceitar tambem a rede local.")
-                    }
-                    throw $_msgErro
-                }
+                if ($_respondeuHttp) { throw $_msgErro }
                 if ($_msgErro -notmatch "Falha de rede") { throw }
                 Write-Warning "Servidor nao respondeu - ja estava fora do ar (isso e' um START do zero, nao um restart de verdade)."
                 $launcherPath = Join-Path $PSScriptRoot "launcher.vbs"
@@ -516,6 +528,7 @@ function Executar-Endpoint {
             } finally {
                 try { if ($res) { $res.Close() } } catch {}
             }
+            if ($codigo -eq 303) { throw "HTTP 303 - $AVISO_PIN" }
             if ($codigo -ne 302 -and ($codigo -lt 200 -or $codigo -ge 300)) { throw "Servidor respondeu HTTP $codigo." }
             try { Invoke-WebRequest -Uri "${BaseUri}/" -UseBasicParsing -TimeoutSec 10 -ErrorAction Stop | Out-Null } catch {}
             return @{ ok = $true; msg = "Relatorio de hoje sendo gerado novamente; as abas abertas atualizam sozinhas ao terminar." }
@@ -534,8 +547,8 @@ function Executar-Endpoint {
             return Invoke-ApiCall -Rota "/api/itens-detalhe?${q}" -Timeout 15
         }
         "abrir-navegador" {
-            Start-Process "${BaseUri}/"
-            return @{ ok = $true; msg = "Relatorio de hoje aberto no navegador desta maquina: ${BaseUri}/" }
+            Start-Process "${UriNavegador}/"
+            return @{ ok = $true; msg = "Relatorio de hoje aberto no navegador desta maquina: ${UriNavegador}/" }
         }
         "abrir-periodo" {
             if ($Data -isnot [array] -or $Data.Count -ne 2) { throw "Informe 2 datas: @('AAAA-MM-DD','AAAA-MM-DD')" }
@@ -548,7 +561,7 @@ function Executar-Endpoint {
                 }
             }
             if ($p1 -gt $p2) { throw "A data inicial ($p1) e posterior a final ($p2)." }
-            $urlP = "${BaseUri}/periodo?i=${p1}&f=${p2}"
+            $urlP = "${UriNavegador}/periodo?i=${p1}&f=${p2}"
             Start-Process $urlP
             return @{ ok = $true; msg = "Relatorio do periodo aberto no navegador desta maquina: $urlP" }
         }
@@ -678,9 +691,7 @@ if ($Endpoint -eq "menu") {
         if ($escolha -eq "19") {
             $novoIp = Read-Host "Novo IP do servidor"
             if (-not [string]::IsNullOrWhiteSpace($novoIp)) {
-                $IpDefinido = $novoIp.Trim()
-                $BaseUri = "http://${IpDefinido}:$($Config.porta)"
-                $TextoIpLocal = Get-TextoIpLocal   # a rota ate o novo servidor pode usar outra placa
+                Set-Servidor -Ip $novoIp.Trim()   # a rota ate o novo servidor pode usar outra placa
                 Write-Host "[SUCESSO] IP alterado para ${IpDefinido}" -ForegroundColor Green
                 Mostrar-Menu
             } else {

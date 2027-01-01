@@ -158,7 +158,8 @@ timeout /t 5 >nul
 ::   "(1)" que o navegador acrescenta a um arquivo baixado duas vezes: antes, o
 ::   instalador terminava sem fazer nada. Aceita nome do sistema com barra, dois
 ::   pontos ou aspas ("Loja 24/7"), que o Agendador de Tarefas recusava, e
-::   respostas enviadas por outro programa.
+::   respostas enviadas por outro programa. Em pasta com apostrofo no nome, a
+::   tarefa basica, que nao abria o sistema, da lugar a um atalho.
 ::
 :: =========================================================
 
@@ -472,6 +473,10 @@ set "_LT=!_LT:~0,8!"
 goto :tarefa_criada
 
 :tarefa_schtasks
+:: v1.18.1: o schtasks le o apostrofo do comando como aspas. Em uma pasta como
+:: "Loja d'Oeste", a tarefa era criada sem erro, mas nunca achava o launcher.vbs.
+:: Nesse caso vale o atalho da pasta Inicializar, que aceita qualquer caminho.
+if not "!LAUNCHER_PATH:'=!"=="!LAUNCHER_PATH!" goto :tarefa_falhou
 echo   Criando tarefa basica pelo schtasks ^(somente no logon^)...
 :: Tarefa basica abre o launcher direto (o schtasks limita o comando a 261
 :: caracteres, curto demais para a espera). Se a pasta de rede ainda nao
@@ -516,7 +521,7 @@ goto :iniciar_agora
 :: gerado, outro padrao que antivirus costuma bloquear). O atalho abre o
 :: launcher.vbs pelo wscript (v1.15.0: sem bootstrap). Caminhos por variavel
 :: de ambiente: Unicode e sem escape.
-echo  schtasks falhou. Usando pasta de Inicializacao como fallback...
+echo   Tarefa agendada nao criada. Usando um atalho na pasta Inicializar...
 set "STARTUP=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup"
 set "SHORTCUT=!STARTUP!\!APP_ARQ! Relatorios.lnk"
 
@@ -664,8 +669,7 @@ exit /b 0
 :: imediatos, e comentarios "::" sao seguros.
 :: ---------------------------------------------------------------------------
 :ajustar_tarefa
-set "TASK_NAME_PS=!TASK_NAME:'=''!"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "try{$t=Get-ScheduledTask -TaskName '!TASK_NAME_PS!' -ErrorAction Stop; $t.Settings.DisallowStartIfOnBatteries=$false; $t.Settings.StopIfGoingOnBatteries=$false; $t.Settings.ExecutionTimeLimit='PT0S'; Set-ScheduledTask -InputObject $t -ErrorAction Stop | Out-Null; exit 0}catch{exit 1}" >nul 2>&1
+powershell -NoProfile -ExecutionPolicy Bypass -Command "try{$t=@(Get-ScheduledTask -TaskPath '\' -ErrorAction Stop | Where-Object { $_.TaskName -eq $env:TASK_NAME })[0]; if(-not $t){exit 1}; $t.Settings.DisallowStartIfOnBatteries=$false; $t.Settings.StopIfGoingOnBatteries=$false; $t.Settings.ExecutionTimeLimit='PT0S'; Set-ScheduledTask -InputObject $t -ErrorAction Stop | Out-Null; exit 0}catch{exit 1}" >nul 2>&1
 set "_LT=%TIME: =0%"
 set "_LT=!_LT:~0,8!"
 if errorlevel 1 goto :ajustar_tarefa_falhou

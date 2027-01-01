@@ -15,7 +15,7 @@ Versões em uso hoje:
 | [`iniciar-tray.ps1`](#iniciar-trayps1) | 1.10.1 |
 | [`instalar-na-inicializacao.bat`](#instalar-na-inicializacaobat) | 1.18.1 |
 | [`_config-instalador.js`](#_config-instaladorjs) | 1.1.0 |
-| [`_criar-tarefa.ps1`](#_criar-tarefaps1) | 1.3.0 |
+| [`_criar-tarefa.ps1`](#_criar-tarefaps1) | 1.3.1 |
 | [`bootstrap.vbs`](#bootstrapvbs) | removido |
 | [`launcher.vbs`](#launchervbs) | 1.0.2 |
 | [`remover-inicializacao.bat`](#remover-inicializacaobat) | 1.0.3 |
@@ -54,6 +54,7 @@ Versões em uso hoje:
   - quem digita o PIN nesse intervalo entra normalmente e continua conectado; **Sair** e a troca do PIN feitos nele são acrescentados ao arquivo quando ele volta;
   - um arquivo com erro ou que desapareceu continua exigindo o PIN de todos, como antes.
 - **Exceção do túnel restrita a este computador.** Com o PIN de acesso ligado, um domínio fora de `enderecosPermitidos` só é aceito quando o túnel ou proxy está instalado no próprio computador do servidor. Antes, bastava a um aparelho da rede enviar o cabeçalho `X-Forwarded-For` para escapar da conferência do endereço. Túnel em outro computador: inclua o domínio em `enderecosPermitidos`.
+- **Acentos no caminho do banco.** Ao escolher, pelo botão *Procurar*, um banco em uma pasta como `Automação`, aparecia "Arquivo não encontrado", porque o caminho chegava ao servidor com os acentos trocados.
 
 ### 2.47.0 — 2027-01-01
 
@@ -1315,6 +1316,8 @@ Cliente de linha de comando.
 ### 1.8.3 — 2027-01-01
 
 - **Porta do `config.json` respeitada.** Aberto pelo menu da bandeja (*Ferramentas → Cliente da API*) ou por um script com `powershell -File`, o cliente procurava o `config.json` na raiz do disco, não o encontrava e usava sempre a porta padrão 7734: em uma loja com outra porta, todos os comandos falhavam. A causa é uma limitação do Windows PowerShell 5.1, que só informa a pasta do script depois de ler os parâmetros.
+- **PIN de acesso ligado:** no computador do servidor, todos os comandos eram recusados (HTTP 401), porque o cliente chegava pelo endereço da rede gravado no `config.json`. Agora ele usa o endereço local, onde o PIN não é pedido, como a bandeja, e abre o navegador em `localhost`, como os atalhos. Em outro computador, a mensagem explica que o comando deve ser executado no computador do servidor.
+- **Motivo das recusas:** no Windows PowerShell 5.1, aparecia só o código HTTP, sem o texto enviado pelo servidor. A mensagem do `restart` recusado, que descrevia regras de versões antigas, deu lugar a esse texto.
 - Funciona também em pasta com colchetes no nome.
 
 ### 1.8.2 — 2026-12-10
@@ -1388,6 +1391,9 @@ Cliente de linha de comando.
 ### 1.10.1 — 2027-01-01
 
 - **Pasta com colchetes no nome:** em uma pasta como `Relatorios [loja]`, a bandeja não encontrava o `servidor-relatorio.js`, esperava 30 minutos por ele, não gravava nada no `relatorio.log` e terminava com erro. O PowerShell lia os colchetes como curinga.
+- **"&" no nome do sistema ou de um programa da lista:** o menu mostra "Loja & Cia"; antes, o sinal desaparecia.
+- **Nome do sistema com mais de 63 letras:** o texto que aparece com o mouse sobre o ícone ficava vazio; agora mostra o começo do nome.
+- **Pasta com apóstrofo no nome**, como `Loja d'Oeste`: a conferência da inicialização automática não avisa mais, por engano, que a tarefa abre um `launcher.vbs` que não existe.
 
 ### 1.10.0 — 2027-01-01
 
@@ -1560,6 +1566,8 @@ Correções encontradas ao executar o instalador em um Windows de verdade, pelo 
 
 - **Pasta com parênteses no nome:** em uma pasta como `central-relatorios (1)`, nome comum quando o arquivo é baixado duas vezes, a janela fechava sem instalar nada.
 - **Nome do sistema com barra, dois pontos, aspas ou outro sinal que o Windows recusa em nome de arquivo** (`\ / : * ? " < > |`): em uma "Loja 24/7", a tarefa agendada não era criada, e a instalação parava antes de liberar a porta e de ligar o servidor. Na tarefa, no atalho e no firewall, cada sinal vira um traço ("Loja 24-7"); na tela, o nome não muda.
+- **Nome do sistema com colchetes**, como "Loja [Centro]": a tarefa agendada completa é mantida (`_criar-tarefa.ps1` 1.3.1), e a básica, usada quando a completa não pode ser criada, recebe os ajustes de bateria e de limite de tempo.
+- **Pasta com apóstrofo no nome**, como `Loja d'Oeste`: quando a tarefa completa não podia ser criada, a básica era criada sem erro, mas não abria o sistema, porque o `schtasks` do Windows lê o apóstrofo como aspas. Nesse caso, o instalador usa o atalho na pasta Inicializar.
 - **Respostas enviadas por outro programa** chegam às perguntas: o comando que ajusta a acentuação da janela as descartava.
 
 ### 1.18.0 — 2027-01-01
@@ -1693,6 +1701,10 @@ Auxiliar do instalador (leitura e gravação do `config.json`).
 
 Auxiliar do instalador (tarefa agendada).
 
+### 1.3.1 — 2027-01-01
+
+- **Nome do sistema com colchetes**, como "Loja [Centro]": a tarefa completa era criada, mas a conferência não a encontrava, porque o PowerShell lia os colchetes como curinga, e o instalador a trocava pela tarefa básica, que só dispara no logon.
+
 ### 1.3.0 — 2026-11-16
 
 **Tarefa do usuário da sessão, e não da janela elevada.**
@@ -1805,6 +1817,7 @@ Auxiliar do removedor.
 ### 1.3.1 — 2027-01-01
 
 - Reconhece a tarefa agendada e a regra de firewall de um sistema com sinais que o Windows recusa em nome de arquivo, como "Loja 24/7", criadas pelo instalador com um traço no lugar de cada um.
+- Remove a tarefa agendada de um sistema com colchetes no nome, como "Loja [Centro]": antes, ela não era encontrada.
 - Em pasta com colchetes no nome, as linhas `[REMOVER]` voltam a ser gravadas no `relatorio.log` da própria pasta.
 
 ### 1.3.0 — 2027-01-01
@@ -1923,6 +1936,8 @@ Atalho: relatório por data.
 - **Pasta com parênteses no nome:** em uma pasta como `central-relatorios (1)` e com o servidor desligado, a janela fechava sem abrir o relatório.
 - **Pasta com apóstrofo no nome:** a porta e o nome do `config.json` não eram lidos, e o atalho procurava o servidor na porta padrão 7734.
 - A porta e o nome passam a ser lidos pelo auxiliar `_config-instalador.js`, com as regras do servidor: com o `config.json` vazio, com erro ou em uso, vale a cópia `config.json.bak`.
+- **Usuário do Windows com apóstrofo no nome**, como `D'Ávila`: o servidor ligava, mas o relatório não abria. O endereço passava por um arquivo na pasta temporária, que fica dentro da pasta do usuário; agora o navegador o recebe diretamente.
+- Com o `launcher.vbs` ausente, o atalho termina depois do aviso, em vez de abrir uma página que não responde.
 - A data enviada por outro programa chega à pergunta: o comando que ajusta a acentuação da janela a descartava.
 
 ### 1.5.1 — 2026-12-04
@@ -1952,6 +1967,8 @@ Atalho: relatório por intervalo.
 - **Pasta com parênteses no nome:** em uma pasta como `central-relatorios (1)` e com o servidor desligado, a janela fechava sem abrir o relatório.
 - **Pasta com apóstrofo no nome:** a porta e o nome do `config.json` não eram lidos, e o atalho procurava o servidor na porta padrão 7734.
 - A porta e o nome passam a ser lidos pelo auxiliar `_config-instalador.js`, com as regras do servidor: com o `config.json` vazio, com erro ou em uso, vale a cópia `config.json.bak`.
+- **Usuário do Windows com apóstrofo no nome**, como `D'Ávila`: o servidor ligava, mas o relatório não abria. O endereço passava por um arquivo na pasta temporária, que fica dentro da pasta do usuário; agora o navegador o recebe diretamente.
+- Com o `launcher.vbs` ausente, o atalho termina depois do aviso, em vez de abrir uma página que não responde.
 - As datas enviadas por outro programa chegam às perguntas: o comando que ajusta a acentuação da janela as descartava.
 
 ### 1.5.1 — 2026-12-04
